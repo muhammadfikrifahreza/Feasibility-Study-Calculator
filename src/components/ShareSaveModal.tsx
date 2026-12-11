@@ -149,22 +149,22 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-md p-3 sm:p-6 print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-3 sm:p-6 overscroll-contain print:hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-save-title"
     >
-      <div className="bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-[26px] shadow-[0_24px_60px_rgba(0,0,0,0.28)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#121722] border border-slate-900/[0.1] dark:border-white/[0.1] rounded-[18px] shadow-[0_24px_60px_rgba(15,23,42,0.28)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden overscroll-contain">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-900/[0.07] dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-[11px] bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-[10px] bg-[#1D4ED8] text-white flex items-center justify-center shrink-0">
               <Share2 className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h2
                 id="share-save-title"
-                className="text-base sm:text-lg font-bold text-[#1C1C1E] dark:text-white truncate"
+                className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-white truncate"
               >
                 Simpan, Ekspor & Bagikan Data
               </h2>
@@ -178,7 +178,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela simpan dan bagikan"
-            className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14] flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

@@ -163,18 +163,20 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
             >
               Nama Proyek / Bisnis
             </label>
-            <input
-              id="project-name"
-              type="text"
-              value={general.projectName}
-              onChange={(e) => onChange({ projectName: e.target.value })}
-              placeholder="Contoh: Kedai Kopi Nusantara atau Pabrik Roti"
-              className={`w-full rounded-[13px] border px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-[#1C1C1E] dark:text-white bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] focus:outline-none focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
-                errors.projectName
-                  ? 'border-[#FF3B30] focus:border-[#FF3B30] focus:ring-[#FF3B30]/20'
-                  : 'border-black/[0.07] dark:border-white/[0.11] focus:border-[#007AFF] dark:focus:border-[#0A84FF]'
-              }`}
-            />
+              <input
+                id="project-name"
+                name="projectName"
+                type="text"
+                autoComplete="off"
+                value={general.projectName}
+                onChange={(e) => onChange({ projectName: e.target.value })}
+                placeholder="Contoh: Kedai Kopi Nusantara atau Pabrik Roti…"
+                className={`w-full rounded-[11px] border px-3.5 py-2 min-h-[42px] text-sm font-medium text-[#0F172A] dark:text-white bg-slate-50/90 dark:bg-[#1A2130] focus:bg-white dark:focus:bg-[#1F283B] focus:outline-none focus:ring-[3px] focus:ring-[#1D4ED8]/18 transition-colors duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
+                  errors.projectName
+                    ? 'border-[#BE123C] focus:border-[#BE123C] focus:ring-[#BE123C]/20'
+                    : 'border-slate-900/[0.1] dark:border-white/[0.12] focus:border-[#1D4ED8] dark:focus:border-[#3B82F6]'
+                }`}
+              />
             {errors.projectName && (
               <p className="mt-1 text-xs text-[#C81E1E] dark:text-[#FF6961]">
                 {errors.projectName}
@@ -197,10 +199,10 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     key={yr}
                     type="button"
                     onClick={() => onDurationChange(yr)}
-                    className={`px-2 py-0.5 rounded-[8px] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-[7px] text-xs font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                       general.duration === yr
-                        ? 'bg-[#007AFF] text-white'
-                        : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                        ? 'bg-[#1D4ED8] text-white'
+                        : 'bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14]'
                     }`}
                   >
                     {yr} Thn

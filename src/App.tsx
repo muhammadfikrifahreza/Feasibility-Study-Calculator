@@ -69,12 +69,12 @@ import {
 const THEME_STORAGE_KEY = 'feasibility_study_theme_v1';
 
 const STEPS = [
-  { id: 0, title: 'Ringkasan', shortLabel: 'Ringkasan', dotColor: 'bg-[#007AFF]', activeText: 'text-[#007AFF] dark:text-[#64D2FF]' },
-  { id: 1, title: 'Info & Asumsi Dasar', shortLabel: 'Info Dasar', dotColor: 'bg-[#007AFF]', activeText: 'text-[#007AFF] dark:text-[#0A84FF]' },
-  { id: 2, title: 'Proyeksi Pendapatan', shortLabel: 'Pendapatan', dotColor: 'bg-[#34C759]', activeText: 'text-[#15803D] dark:text-[#30D158]' },
-  { id: 3, title: 'Biaya Investasi', shortLabel: 'Investasi', dotColor: 'bg-[#FF9500]', activeText: 'text-[#C2410C] dark:text-[#FF9F0A]' },
-  { id: 4, title: 'Biaya Operasional', shortLabel: 'Biaya Ops', dotColor: 'bg-[#AF52DE]', activeText: 'text-[#7E22CE] dark:text-[#BF5AF2]' },
-  { id: 5, title: 'Hasil & Grafik', shortLabel: 'Hasil & Grafik', dotColor: 'bg-[#00C7BE]', activeText: 'text-[#0F766E] dark:text-[#64D2FF]' },
+  { id: 0, title: 'Ringkasan', shortLabel: 'Ringkasan' },
+  { id: 1, title: 'Info & Asumsi Dasar', shortLabel: 'Info Dasar' },
+  { id: 2, title: 'Proyeksi Pendapatan', shortLabel: 'Pendapatan' },
+  { id: 3, title: 'Biaya Investasi', shortLabel: 'Investasi' },
+  { id: 4, title: 'Biaya Operasional', shortLabel: 'Biaya Ops' },
+  { id: 5, title: 'Hasil & Grafik', shortLabel: 'Hasil & Grafik' },
 ] as const;
 
 function loadInitialDarkMode(): boolean {
@@ -168,9 +168,13 @@ export default function App() {
     });
   };
 
-  // Sync dark mode class on <html> and persist preference
+  // Sync dark mode class and theme-color meta tag on <html> and persist preference
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#0B0E14' : '#F6F7F9');
+    }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
     } catch {
@@ -396,29 +400,39 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col transition-colors duration-200">
-      {/* Clean Translucent Top Bar */}
-      <header className="bg-white/85 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl border-b border-black/[0.06] dark:border-white/[0.08] print:hidden transition-colors relative z-40">
-        <div className="w-full px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 space-y-2 sm:space-y-0">
-          <div className="flex items-center justify-between gap-2 sm:gap-3">
+    <div className="min-h-screen bg-[#F6F7F9] dark:bg-[#0B0E14] text-[#0F172A] dark:text-[#F1F5F9] flex flex-col transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#1D4ED8] focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+      >
+        Langsung ke konten utama
+      </a>
+
+      {/* Institutional Top Navigation Bar */}
+      <header className="bg-white/92 dark:bg-[#121722]/92 backdrop-blur-xl border-b border-slate-900/[0.08] dark:border-white/[0.08] print:hidden transition-colors relative z-40">
+        <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-2.5 space-y-2 sm:space-y-0">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             {/* Left: Brand & Desktop Active Project Switcher */}
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
+            <div className="flex items-center gap-3 min-w-0 flex-1 sm:flex-initial">
               <a
                 href="#top"
                 onClick={(e) => {
                   e.preventDefault();
                   setActiveStep(0);
                 }}
-                className="inline-flex items-center gap-2 sm:gap-2.5 group min-w-0"
+                className="inline-flex items-center gap-2.5 group min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA]"
               >
-                <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] sm:rounded-[11px] bg-gradient-to-br from-[#007AFF] via-[#2563EB] to-[#5856D6] text-white flex items-center justify-center shadow-[0_2px_8px_rgba(0,122,255,0.24)] group-hover:scale-[1.03] transition-transform duration-150 shrink-0">
+                <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-[#0F172A] dark:bg-[#1D4ED8] text-white flex items-center justify-center shadow-xs group-hover:bg-[#1D4ED8] dark:group-hover:bg-[#2563EB] transition-colors shrink-0">
                   <TrendingUp className="w-4 h-4 sm:w-4.5 sm:h-4.5" aria-hidden="true" />
                 </span>
                 <span className="flex flex-col min-w-0">
-                  <span className="text-sm sm:text-lg font-bold tracking-tight text-[#1C1C1E] dark:text-white leading-tight truncate">
+                  <span
+                    translate="no"
+                    className="text-sm sm:text-base font-extrabold font-kpi tracking-tight text-[#0F172A] dark:text-white leading-tight truncate"
+                  >
                     Feasibility Study
                   </span>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-tight hidden md:block">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight hidden md:block">
                     Kalkulator Kelayakan Bisnis
                   </span>
                 </span>
@@ -426,17 +440,17 @@ export default function App() {
 
               <span
                 aria-hidden="true"
-                className="hidden sm:inline-block w-px h-5 bg-black/[0.08] dark:bg-white/[0.12] shrink-0"
+                className="hidden sm:inline-block w-px h-5 bg-slate-900/[0.1] dark:bg-white/[0.12] shrink-0"
               />
 
               <button
                 type="button"
                 onClick={() => setIsProjectsModalOpen(true)}
                 title="Kelola daftar proyek atau bandingkan proyek"
-                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors min-w-0 max-w-[220px] md:max-w-[290px] cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 min-h-[38px] rounded-[10px] bg-slate-100/90 dark:bg-white/[0.06] border border-slate-900/[0.06] dark:border-white/[0.08] hover:bg-slate-200/75 dark:hover:bg-white/[0.1] text-left transition-colors min-w-0 max-w-[220px] md:max-w-[300px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA]"
               >
-                <FolderKanban className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
-                <span className="truncate text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                <FolderKanban className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                <span className="truncate text-sm font-semibold text-[#0F172A] dark:text-white">
                   {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
                 </span>
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
@@ -451,11 +465,11 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Impor otomatis dari dokumen dengan AI"
-                title="Impor AI"
+                title="Impor Dokumen AI"
                 onClick={() => setIsAiImportOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#5856D6]/10 dark:bg-[#5E5CE6]/22 text-[#4F46E5] dark:text-[#A78BFA] text-xs sm:text-sm font-semibold hover:bg-[#5856D6]/18 dark:hover:bg-[#5E5CE6]/32 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 sm:min-h-[38px] rounded-[10px] border border-slate-900/[0.09] dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-[#0F172A] dark:text-slate-100 text-xs sm:text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/[0.09] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA]"
               >
-                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Sparkles className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Impor AI</span>
               </button>
 
@@ -464,7 +478,7 @@ export default function App() {
                 aria-label="Simpan dan bagikan proyek"
                 title="Simpan & Bagikan"
                 onClick={() => setIsShareSaveOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.22)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-1.5 sm:min-h-[38px] rounded-[10px] bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-xs sm:text-sm font-semibold hover:bg-[#1E40AF] dark:hover:bg-[#3B82F6] shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#121722]"
               >
                 <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Simpan & Bagikan</span>
@@ -477,98 +491,99 @@ export default function App() {
                   type="button"
                   aria-label="Alat dan opsi lainnya"
                   aria-expanded={isMoreMenuOpen}
+                  aria-haspopup="menu"
                   onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-                  className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] sm:min-w-[40px] rounded-[11px] sm:rounded-[12px] text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 sm:min-h-[38px] sm:min-w-[38px] rounded-[10px] border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA] ${
                     isMoreMenuOpen
-                      ? 'bg-[#E5E5EA] dark:bg-[#3A3A3C] text-[#1C1C1E] dark:text-white'
-                      : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                      ? 'bg-slate-200/80 dark:bg-white/[0.12] border-slate-900/[0.1] dark:border-white/[0.14] text-[#0F172A] dark:text-white'
+                      : 'bg-slate-100/85 dark:bg-white/[0.05] border-slate-900/[0.06] dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/[0.1]'
                   }`}
                 >
                   <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="hidden md:inline">Alat</span>
                 </button>
 
-              {isMoreMenuOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-60 rounded-[18px] bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.16)] p-1.5 z-50"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      setIsPitchViewOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                {isMoreMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-60 rounded-[14px] bg-white dark:bg-[#171E2E] border border-slate-900/[0.1] dark:border-white/[0.12] shadow-[0_12px_32px_rgba(15,23,42,0.14)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.45)] p-1.5 z-50"
                   >
-                    <Presentation className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
-                    <span>Mode Presentasi (Pitch)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleOpenChartBuilder}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
-                  >
-                    <BarChart3 className="w-4 h-4 text-[#0F766E] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
-                    <span>Buat Grafik Kustom</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      handleLoadSample();
-                      setIsMoreMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
-                  >
-                    <Database className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" aria-hidden="true" />
-                    <span>Muat Contoh Data Proyek</span>
-                  </button>
-
-                  <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      if (confirmReset) {
-                        handleReset();
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
                         setIsMoreMenuOpen(false);
-                      } else {
-                        handleReset();
-                      }
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                      confirmReset
-                        ? 'bg-[#FF3B30] text-white'
-                        : 'text-[#C81E1E] dark:text-[#FF6961] hover:bg-[#FF3B30]/10'
-                    }`}
-                  >
-                    <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{confirmReset ? 'Klik Lagi untuk Reset Kosong' : 'Reset Data Proyek'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
+                        setIsPitchViewOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[38px] rounded-[10px] text-left text-xs sm:text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                    >
+                      <Presentation className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                      <span>Mode Presentasi (Pitch)</span>
+                    </button>
 
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              aria-pressed={isDark}
-              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-800 dark:text-slate-100 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.97] transition-all shrink-0 cursor-pointer"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-[#FFD60A]" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4 text-[#5856D6]" aria-hidden="true" />
-              )}
-            </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleOpenChartBuilder}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[38px] rounded-[10px] text-left text-xs sm:text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                    >
+                      <BarChart3 className="w-4 h-4 text-[#047857] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+                      <span>Buat Grafik Kustom</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        handleLoadSample();
+                        setIsMoreMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[38px] rounded-[10px] text-left text-xs sm:text-sm font-medium text-[#0F172A] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                    >
+                      <Database className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" aria-hidden="true" />
+                      <span>Muat Contoh Data Proyek</span>
+                    </button>
+
+                    <div className="my-1 border-t border-slate-900/[0.07] dark:border-white/[0.08]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        if (confirmReset) {
+                          handleReset();
+                          setIsMoreMenuOpen(false);
+                        } else {
+                          handleReset();
+                        }
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-[38px] rounded-[10px] text-left text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BE123C] ${
+                        confirmReset
+                          ? 'bg-[#BE123C] text-white'
+                          : 'text-[#BE123C] dark:text-[#FB7185] hover:bg-[#BE123C]/10'
+                      }`}
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{confirmReset ? 'Klik Lagi untuk Reset Kosong' : 'Reset Data Proyek'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsDark((prev) => !prev)}
+                aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+                aria-pressed={isDark}
+                title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+                className="inline-flex items-center justify-center w-9 h-9 sm:w-[38px] sm:h-[38px] rounded-[10px] border border-slate-900/[0.06] dark:border-white/[0.08] bg-slate-100/85 dark:bg-white/[0.05] text-slate-700 dark:text-slate-100 hover:bg-slate-200/75 dark:hover:bg-white/[0.1] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA]"
+              >
+                {isDark ? (
+                  <Sun className="w-4 h-4 text-[#FBBF24]" aria-hidden="true" />
+                ) : (
+                  <Moon className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -577,11 +592,11 @@ export default function App() {
             type="button"
             onClick={() => setIsProjectsModalOpen(true)}
             title="Kelola daftar proyek atau bandingkan proyek"
-            className="sm:hidden w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors cursor-pointer"
+            className="sm:hidden w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-[10px] bg-slate-100 dark:bg-white/[0.06] border border-slate-900/[0.06] dark:border-white/[0.08] hover:bg-slate-200/70 dark:hover:bg-white/[0.1] text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
           >
             <span className="inline-flex items-center gap-2 min-w-0">
-              <FolderKanban className="w-3.5 h-3.5 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
-              <span className="truncate text-xs font-semibold text-[#1C1C1E] dark:text-white">
+              <FolderKanban className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+              <span className="truncate text-xs font-semibold text-[#0F172A] dark:text-white">
                 {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
               </span>
             </span>
@@ -606,11 +621,14 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 print:hidden">
-        {/* Clean Step Navigation Bar */}
+      <main
+        id="main-content"
+        className="flex-1 max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 print:hidden"
+      >
+        {/* Unified Institutional Step Navigation Rail */}
         <nav
           aria-label="Langkah Analisis Kelayakan"
-          className="bg-[#E5E5EA]/85 dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] rounded-[16px] p-1 overflow-x-auto transition-colors"
+          className="bg-white dark:bg-[#121722] border border-slate-900/[0.08] dark:border-white/[0.08] rounded-[14px] p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-x-auto no-scrollbar transition-colors"
         >
           <ol className="flex items-center gap-1 min-w-max sm:grid sm:grid-cols-6">
             {STEPS.map((step) => {
@@ -630,29 +648,29 @@ export default function App() {
                     type="button"
                     aria-current={isActive ? 'step' : undefined}
                     onClick={() => setActiveStep(step.id)}
-                    className={`w-full flex items-center justify-center gap-2 px-3 py-2 min-h-[42px] rounded-[12px] text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`w-full flex items-center justify-center gap-2 px-3 py-2 min-h-[40px] rounded-[10px] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA] ${
                       isActive
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-white shadow-[0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35)]'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white'
+                        ? 'bg-[#0F172A] dark:bg-[#1D4ED8] text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {step.id === 0 ? (
                       <LayoutDashboard
                         className={`w-4 h-4 shrink-0 ${
                           isActive
-                            ? 'text-[#007AFF] dark:text-[#64D2FF]'
+                            ? 'text-white'
                             : 'text-slate-500 dark:text-slate-400'
                         }`}
                         aria-hidden="true"
                       />
                     ) : (
                       <span
-                        className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold tabular-nums transition-colors ${
+                        className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold tabular-nums transition-colors ${
                           isActive
-                            ? `${step.dotColor} text-white`
+                            ? 'bg-white/20 text-white'
                             : isPassed && !hasStepError
-                            ? 'bg-[#34C759]/18 text-[#15803D] dark:bg-[#30D158]/22 dark:text-[#30D158]'
-                            : 'bg-black/[0.06] dark:bg-white/[0.1] text-slate-600 dark:text-slate-300'
+                            ? 'bg-[#059669]/15 text-[#047857] dark:bg-[#34D399]/20 dark:text-[#34D399]'
+                            : 'bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {isPassed && !hasStepError ? (
@@ -662,10 +680,12 @@ export default function App() {
                         )}
                       </span>
                     )}
-                    <span className={isActive ? step.activeText : ''}>{step.shortLabel}</span>
+                    <span>{step.shortLabel}</span>
                     {hasStepError && (
                       <AlertTriangle
-                        className="w-3.5 h-3.5 shrink-0 text-[#FF3B30] dark:text-[#FF453A]"
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isActive ? 'text-[#FDA4AF]' : 'text-[#BE123C] dark:text-[#FB7185]'
+                        }`}
                         aria-label="Ada input perlu diperbaiki"
                       />
                     )}
@@ -680,7 +700,8 @@ export default function App() {
         {sharedBanner && (
           <div
             role="status"
-            className="rounded-[18px] border border-[#34C759]/30 bg-[#EFFAF3] dark:bg-[#11281B] px-4 py-3 text-xs sm:text-sm text-[#15803D] dark:text-[#30D158] flex items-center justify-between gap-3 shadow-xs"
+            aria-live="polite"
+            className="rounded-[14px] border border-[#059669]/25 bg-[#ECFDF5] dark:bg-[#0B261F] px-4 py-3 text-xs sm:text-sm text-[#047857] dark:text-[#34D399] flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -693,7 +714,7 @@ export default function App() {
                   setActiveStep(0);
                   setSharedBanner(null);
                 }}
-                className="px-3 py-1.5 rounded-[10px] bg-[#34C759] text-white text-xs font-semibold hover:bg-[#28A745] transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-[8px] bg-[#047857] text-white text-xs font-semibold hover:bg-[#065F46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
               >
                 Lihat Dashboard
               </button>
@@ -701,7 +722,7 @@ export default function App() {
                 type="button"
                 onClick={() => setSharedBanner(null)}
                 aria-label="Tutup notifikasi"
-                className="p-1.5 rounded-[10px] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-[8px] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -713,9 +734,10 @@ export default function App() {
         {validation.hasErrors && (
           <div
             role="alert"
-            className="rounded-[18px] border border-[#FF3B30]/30 bg-[#FFF5F5] dark:bg-[#291517] px-4 py-3 text-xs sm:text-sm text-[#C81E1E] dark:text-[#FF6961] flex items-center gap-2.5"
+            aria-live="polite"
+            className="rounded-[14px] border border-[#BE123C]/25 bg-[#FFF1F2] dark:bg-[#2A1219] px-4 py-3 text-xs sm:text-sm text-[#BE123C] dark:text-[#FB7185] flex items-center gap-2.5"
           >
-            <AlertTriangle className="w-4 h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               Terdapat input yang tidak valid (angka negatif atau kolom wajib kosong). Periksa kolom bertanda merah untuk memastikan hasil akurat.
             </span>
@@ -846,15 +868,15 @@ export default function App() {
         )}
 
         {/* Step Navigation Footer */}
-        <div className="flex items-center justify-between gap-3 pt-2 pb-2">
+        <div className="flex items-center justify-between gap-3 pt-3 pb-4 border-t border-slate-900/[0.07] dark:border-white/[0.07]">
           <button
             type="button"
             disabled={activeStep === 0}
             onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-[11px] border border-slate-900/[0.09] dark:border-white/[0.1] bg-white dark:bg-[#121722] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA]"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Langkah Sebelumnya</span>
+            <span>Sebelumnya</span>
           </button>
 
           <span className="hidden sm:inline-block text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
@@ -865,7 +887,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveStep((prev) => Math.min(5, prev + 1))}
-              className="inline-flex items-center gap-1.5 px-4.5 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-[11px] bg-[#1D4ED8] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1E40AF] dark:hover:bg-[#3B82F6] shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0E14]"
             >
               <span>Lanjut: {STEPS[activeStep + 1]?.title}</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -874,9 +896,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveStep(0)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-sm font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-[11px] border border-slate-900/[0.09] dark:border-white/[0.1] bg-white dark:bg-[#121722] text-sm font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
             >
-              <span>Kembali ke Dashboard</span>
+              <span>Kembali ke Ringkasan</span>
             </button>
           )}
         </div>

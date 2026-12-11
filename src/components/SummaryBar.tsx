@@ -33,36 +33,35 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
   return (
     <section
       aria-label="Ringkasan Indikator Kelayakan Real-Time"
-      className="bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl border-b border-black/[0.06] dark:border-white/[0.08] md:sticky md:top-0 md:z-30 print:hidden transition-colors"
+      className="bg-white/95 dark:bg-[#121722]/95 backdrop-blur-xl border-b border-slate-900/[0.07] dark:border-white/[0.08] md:sticky md:top-0 md:z-30 print:hidden transition-colors"
     >
-      <div className="w-full px-3 sm:px-5 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5">
-        {/* Left: Status & Active Project Context */}
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5">
+        {/* Left: Verdict Badge & Active Project Context */}
+        <div className="flex items-center gap-3 min-w-0">
           <span
-            className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-bold whitespace-nowrap shrink-0 ${
               result.overallFeasible
-                ? 'text-[#15803D] dark:text-[#30D158]'
-                : 'text-[#C81E1E] dark:text-[#FF6961]'
+                ? 'bg-[#ECFDF5] text-[#047857] dark:bg-[#059669]/20 dark:text-[#34D399]'
+                : 'bg-[#FFF1F2] text-[#BE123C] dark:bg-[#E11D48]/20 dark:text-[#FB7185]'
             }`}
           >
             {result.overallFeasible ? (
-              <CheckCircle2 className="w-4 h-4 text-[#34C759] dark:text-[#30D158] shrink-0" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{result.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK'}</span>
+            <span>{result.overallFeasible ? 'Layak' : 'Tidak Layak'}</span>
           </span>
 
-          <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
-            ·
-          </span>
+          <span className="h-3.5 w-px bg-slate-900/[0.1] dark:bg-white/[0.12] hidden sm:inline-block shrink-0" aria-hidden="true" />
+
           <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 truncate max-w-[180px] md:max-w-[260px] hidden sm:inline">
             {projectName.trim() || 'Proyek Tanpa Nama'}
           </span>
         </div>
 
         {/* Right: Compact Real-Time KPI Strip */}
-        <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar">
           {/* 1. NPV */}
           <div
             data-testid="kpi-npv"
@@ -79,15 +78,15 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
             <span
               className={`text-xs sm:text-sm font-bold font-kpi tabular-nums ${
                 result.isNpvFeasible
-                  ? 'text-[#15803D] dark:text-[#30D158]'
-                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+                  ? 'text-[#047857] dark:text-[#34D399]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               {formatDisplayCurrency(result.npv, displayCurrency, rateSource, { compact: true })}
             </span>
           </div>
 
-          <span className="h-3.5 w-px bg-black/[0.08] dark:bg-white/[0.12] shrink-0" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-slate-900/[0.09] dark:bg-white/[0.12] shrink-0" aria-hidden="true" />
 
           {/* 2. IRR */}
           <div
@@ -105,15 +104,15 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
             <span
               className={`text-xs sm:text-sm font-bold font-kpi tabular-nums ${
                 result.isIrrFeasible
-                  ? 'text-[#15803D] dark:text-[#30D158]'
-                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+                  ? 'text-[#047857] dark:text-[#34D399]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               {result.irr.value !== null ? formatPercent(result.irr.value, 1) : '—'}
             </span>
           </div>
 
-          <span className="h-3.5 w-px bg-black/[0.08] dark:bg-white/[0.12] shrink-0" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-slate-900/[0.09] dark:bg-white/[0.12] shrink-0" aria-hidden="true" />
 
           {/* 3. Payback Period */}
           <div
@@ -131,15 +130,15 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
             <span
               className={`text-xs sm:text-sm font-bold font-kpi tabular-nums ${
                 result.isPaybackFeasible
-                  ? 'text-[#15803D] dark:text-[#30D158]'
-                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+                  ? 'text-[#047857] dark:text-[#34D399]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               {result.simplePayback.formatted}
             </span>
           </div>
 
-          <span className="h-3.5 w-px bg-black/[0.08] dark:bg-white/[0.12] shrink-0 hidden sm:inline-block" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-slate-900/[0.09] dark:bg-white/[0.12] shrink-0 hidden sm:inline-block" aria-hidden="true" />
 
           {/* 4. Profitability Index */}
           <div
@@ -157,8 +156,8 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
             <span
               className={`text-xs sm:text-sm font-bold font-kpi tabular-nums ${
                 result.isPiFeasible
-                  ? 'text-[#15803D] dark:text-[#30D158]'
-                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+                  ? 'text-[#047857] dark:text-[#34D399]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               {formatIndex(result.pi)}

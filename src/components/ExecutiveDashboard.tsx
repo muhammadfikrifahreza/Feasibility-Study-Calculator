@@ -58,12 +58,12 @@ type TrendChartMode = 'cashflow_curve' | 'income_vs_cost';
 type DriverCategory = 'revenue' | 'opex' | 'investment';
 
 const DRIVER_COLORS = [
-  '#007AFF',
-  '#34C759',
-  '#FF9500',
-  '#AF52DE',
-  '#00C7BE',
-  '#FF3B30',
+  '#1D4ED8',
+  '#059669',
+  '#D97706',
+  '#6366F1',
+  '#0D9488',
+  '#E11D48',
 ];
 
 export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
@@ -129,15 +129,15 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   );
 
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
-  const gridStrokeColor = isDark ? '#2C2C2E' : '#E5E7EB';
+  const gridStrokeColor = isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0';
   const tooltipStyle = useMemo(
     () => ({
-      borderRadius: '14px',
-      border: isDark ? '1px solid #38383A' : '1px solid rgba(0,0,0,0.08)',
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-      color: isDark ? '#F5F5F7' : '#1C1C1E',
+      borderRadius: '12px',
+      border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.09)',
+      backgroundColor: isDark ? '#171E2E' : '#FFFFFF',
+      color: isDark ? '#F1F5F9' : '#0F172A',
       fontSize: '13px',
-      boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.45)' : '0 8px 24px rgba(0,0,0,0.08)',
+      boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.45)' : '0 8px 24px rgba(15,23,42,0.08)',
     }),
     [isDark],
   );
@@ -187,58 +187,50 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5" data-testid="executive-dashboard">
-      {/* Band 1: Executive Verdict Hero Banner */}
-      <section className="ios-surface overflow-hidden transition-colors">
+      {/* Band 1: Architectural Executive Verdict Header (Single Boldness Anchor) */}
+      <section className="rounded-[18px] overflow-hidden border border-slate-900/15 dark:border-white/[0.1] bg-[#0F172A] dark:bg-[#141B2D] text-white shadow-[0_12px_32px_rgba(15,23,42,0.14)] dark:shadow-none transition-colors">
         <div
-          className={`relative px-5 py-5 sm:px-7 sm:py-6 text-white overflow-hidden ${
-            result.overallFeasible
-              ? 'bg-gradient-to-br from-[#0B7268] via-[#059669] to-[#0284C7]'
-              : 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#EA580C]'
+          aria-hidden="true"
+          className={`h-1 w-full ${
+            result.overallFeasible ? 'bg-[#10B981]' : 'bg-[#F43F5E]'
           }`}
-        >
-          <div
-            aria-hidden="true"
-            className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/10 pointer-events-none"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute right-36 -bottom-16 w-36 h-36 rounded-full bg-white/10 pointer-events-none"
-          />
-
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="min-w-0 max-w-3xl space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/90 font-medium">
-                <span className="inline-flex items-center gap-1.5 font-bold tracking-wide text-white">
+        />
+        <div className="px-5 py-5 sm:px-7 sm:py-6">
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
+            <div className="min-w-0 max-w-[68ch] space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-bold ${
+                    result.overallFeasible
+                      ? 'bg-[#10B981]/18 text-[#6EE7B7] ring-1 ring-inset ring-[#10B981]/35'
+                      : 'bg-[#F43F5E]/18 text-[#FDA4AF] ring-1 ring-inset ring-[#F43F5E]/35'
+                  }`}
+                >
                   {result.overallFeasible ? (
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                    <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                   <span>
-                    {result.overallFeasible ? 'PROYEK LAYAK' : 'TIDAK LAYAK'} (
-                    {metrics.feasibleCriteriaCount}/4 Kriteria)
+                    {result.overallFeasible ? 'Proyek Layak' : 'Tidak Layak'} ({metrics.feasibleCriteriaCount}/4 Kriteria)
                   </span>
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-kpi tabular-nums">
-                  {state.general.baseYear}–{state.general.baseYear + state.general.duration} (
-                  {state.general.duration} Thn)
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.07] text-slate-200 font-kpi tabular-nums">
+                  {state.general.baseYear}–{state.general.baseYear + state.general.duration} ({state.general.duration} Thn)
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-kpi tabular-nums">
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.07] text-slate-200 font-kpi tabular-nums">
                   WACC {formatPercent(state.general.discountRate, 1)}
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-kpi tabular-nums">
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.07] text-slate-200 font-kpi tabular-nums">
                   Modal {fmtMoney(result.totalInvestmentNominal, { compact: true })}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance] truncate">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">
                 {state.general.projectName.trim() || 'Proyek Investasi Tanpa Nama'}
               </h1>
 
-              <p className="text-xs sm:text-sm text-white/90 leading-relaxed line-clamp-2">
+              <p className="text-sm text-slate-300 leading-relaxed line-clamp-2">
                 {result.conclusion}
               </p>
             </div>
@@ -249,57 +241,62 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   aria-label="Mata uang ringkasan"
                   value={displayCurrency}
                   onChange={(e) => onChangeDisplayCurrency(e.target.value as CurrencyCode)}
-                  className="px-3 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white text-xs sm:text-sm font-bold border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer"
+                  className="px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] text-white text-xs sm:text-sm font-semibold border border-white/[0.14] hover:bg-white/[0.13] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] transition-colors cursor-pointer"
                 >
                   {SUPPORTED_CURRENCIES.map((code) => (
                     <option
                       key={code}
                       value={code}
-                      className="text-[#1C1C1E] bg-white dark:bg-[#1C1C1E] dark:text-white"
+                      className="text-[#0F172A] bg-white dark:bg-[#121722] dark:text-white"
                     >
                       {CURRENCY_META[code].shortLabel}
                     </option>
                   ))}
                 </select>
               )}
+
+              <button
+                type="button"
+                onClick={handleDownloadExcel}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[10px] bg-white text-[#0F172A] text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                <span>Unduh Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadInfographicPdf}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+              >
+                <Sparkles className="w-4 h-4 text-[#FCD34D]" aria-hidden="true" />
+                <span>Infografis PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+              >
+                <FileText className="w-4 h-4 text-[#FDA4AF]" aria-hidden="true" />
+                <span>Laporan PDF</span>
+              </button>
+
               {onOpenPitchView && (
                 <button
                   type="button"
                   onClick={onOpenPitchView}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E]/80 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/85 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
-                  <Presentation className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
+                  <Presentation className="w-4 h-4 text-[#93C5FD]" aria-hidden="true" />
                   <span>Presentasi</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={handleDownloadExcel}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
-                <span>Unduh Excel</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadInfographicPdf}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#FFFBEB] text-[#92400E] text-xs sm:text-sm font-semibold hover:bg-[#FEF3C7] shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-                <span>Infografis PDF</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/95 text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-[#C81E1E]" aria-hidden="true" />
-                <span>Laporan PDF</span>
-              </button>
+
               <button
                 type="button"
                 onClick={() => onNavigateStep(1)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold hover:bg-[#2563EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Edit Input</span>
@@ -310,7 +307,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           {exportNotice && (
             <div
               role="status"
-              className="relative z-10 mt-3 rounded-xl bg-black/25 backdrop-blur-sm px-3.5 py-1.5 text-xs text-white font-medium inline-block"
+              aria-live="polite"
+              className="mt-3.5 rounded-lg bg-white/[0.1] border border-white/[0.14] px-3.5 py-1.5 text-xs text-slate-100 font-medium inline-block"
             >
               {exportNotice}
             </div>
@@ -322,7 +320,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       {result.totalRevenueNominal === 0 && result.totalInvestmentNominal === 0 && (
         <div className="ios-surface px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
           <div>
-            <p className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
+            <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
               Proyek masih kosong — mulai isi data dalam 4 langkah mudah
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -332,7 +330,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigateStep(1)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-[12px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-[10px] bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold hover:bg-[#1E40AF] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
           >
             <span>Mulai Langkah 1</span>
             <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -340,28 +338,36 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         </div>
       )}
 
-      {/* Band 2: 4 Separate Vivid KPI Cards */}
+      {/* Band 2: 4 Soft-Tinted Institutional KPI Cards */}
       <section
         aria-label="Indikator Utama Kelayakan Investasi"
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
       >
-        {/* 1. NPV — Electric Blue */}
+        {/* 1. NPV — Soft Cobalt Tint */}
         <div
           data-testid="exec-kpi-npv"
-          className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0066FF] via-[#2563EB] to-[#1D4ED8] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(37,99,235,0.28)] transition-transform duration-150 hover:-translate-y-0.5"
+          className="relative overflow-hidden rounded-[16px] bg-gradient-to-b from-[#EFF6FF] to-[#E6F0FE] dark:from-[#13203A] dark:to-[#10192E] border border-[#BFDBFE]/85 dark:border-[#3B82F6]/25 shadow-[0_2px_10px_rgba(29,78,216,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-colors"
         >
           <div
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className={`absolute top-0 inset-x-0 h-[3px] ${
+              result.isNpvFeasible ? 'bg-[#1D4ED8] dark:bg-[#60A5FA]' : 'bg-[#BE123C] dark:bg-[#FB7185]'
+            }`}
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <Wallet className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#1E3A8A] dark:text-[#BFDBFE]">
+              <span className="w-7 h-7 rounded-[8px] bg-white/85 dark:bg-[#1D4ED8]/25 text-[#1D4ED8] dark:text-[#93C5FD] border border-[#BFDBFE]/70 dark:border-[#3B82F6]/30 flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Net Present Value</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                result.isNpvFeasible
+                  ? 'bg-white/85 text-[#047857] dark:bg-[#059669]/25 dark:text-[#34D399]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] dark:bg-[#E11D48]/25 dark:text-[#FB7185]'
+              }`}
+            >
               {result.isNpvFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -370,33 +376,41 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isNpvFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5">
-            <p className="text-xl sm:text-2xl font-bold font-kpi tabular-nums tracking-tight text-white truncate">
+          <div className="mt-4">
+            <p className="text-xl sm:text-2xl font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white truncate">
               {fmtMoney(result.npv)}
             </p>
-            <p className="text-xs text-white/85 mt-1 font-kpi tabular-nums truncate">
+            <p className="text-xs text-[#3B5998] dark:text-slate-300 mt-1 font-kpi tabular-nums truncate">
               PV Masuk {fmtMoney(result.pvOperatingInflow, { compact: true })}
             </p>
           </div>
         </div>
 
-        {/* 2. IRR — Royal Purple */}
+        {/* 2. IRR — Soft Indigo Mist */}
         <div
           data-testid="exec-kpi-irr"
-          className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#9333EA] via-[#7C3AED] to-[#6D28D9] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(124,58,237,0.28)] transition-transform duration-150 hover:-translate-y-0.5"
+          className="relative overflow-hidden rounded-[16px] bg-gradient-to-b from-[#EEF2FF] to-[#E6EBFE] dark:from-[#191C3B] dark:to-[#13162F] border border-[#C7D2FE]/85 dark:border-[#818CF8]/25 shadow-[0_2px_10px_rgba(67,56,202,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-colors"
         >
           <div
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className={`absolute top-0 inset-x-0 h-[3px] ${
+              result.isIrrFeasible ? 'bg-[#4338CA] dark:bg-[#818CF8]' : 'bg-[#BE123C] dark:bg-[#FB7185]'
+            }`}
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#312E81] dark:text-[#C7D2FE]">
+              <span className="w-7 h-7 rounded-[8px] bg-white/85 dark:bg-[#4F46E5]/25 text-[#4338CA] dark:text-[#A5B4FC] border border-[#C7D2FE]/70 dark:border-[#818CF8]/30 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>IRR</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                result.isIrrFeasible
+                  ? 'bg-white/85 text-[#047857] dark:bg-[#059669]/25 dark:text-[#34D399]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] dark:bg-[#E11D48]/25 dark:text-[#FB7185]'
+              }`}
+            >
               {result.isIrrFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -405,11 +419,11 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isIrrFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5">
-            <p className="text-xl sm:text-2xl font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-4">
+            <p className="text-xl sm:text-2xl font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white">
               {result.irr.value !== null ? formatPercent(result.irr.value) : '—'}
             </p>
-            <p className="text-xs text-white/85 mt-1 font-kpi tabular-nums truncate">
+            <p className="text-xs text-[#4338CA]/85 dark:text-slate-300 mt-1 font-kpi tabular-nums truncate">
               {metrics.irrSpreadPct !== null
                 ? `Spread ${metrics.irrSpreadPct >= 0 ? '+' : ''}${formatPercent(metrics.irrSpreadPct, 1)} vs WACC`
                 : `Batas WACC ${formatPercent(state.general.discountRate, 1)}`}
@@ -417,23 +431,31 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           </div>
         </div>
 
-        {/* 3. Payback Period — Vivid Amber Orange */}
+        {/* 3. Payback Period — Soft Warm Sand */}
         <div
           data-testid="exec-kpi-payback"
-          className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#EA580C] via-[#D97706] to-[#B45309] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(217,119,6,0.28)] transition-transform duration-150 hover:-translate-y-0.5"
+          className="relative overflow-hidden rounded-[16px] bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7]/65 dark:from-[#261E11] dark:to-[#1C160D] border border-[#FDE68A]/90 dark:border-[#F59E0B]/25 shadow-[0_2px_10px_rgba(180,83,9,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-colors"
         >
           <div
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className={`absolute top-0 inset-x-0 h-[3px] ${
+              result.isPaybackFeasible ? 'bg-[#D97706] dark:bg-[#FBBF24]' : 'bg-[#BE123C] dark:bg-[#FB7185]'
+            }`}
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#78350F] dark:text-[#FDE68A]">
+              <span className="w-7 h-7 rounded-[8px] bg-white/85 dark:bg-[#D97706]/25 text-[#B45309] dark:text-[#FCD34D] border border-[#FDE68A]/80 dark:border-[#F59E0B]/30 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Payback Period</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                result.isPaybackFeasible
+                  ? 'bg-white/85 text-[#047857] dark:bg-[#059669]/25 dark:text-[#34D399]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] dark:bg-[#E11D48]/25 dark:text-[#FB7185]'
+              }`}
+            >
               {result.isPaybackFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -442,41 +464,49 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isPaybackFeasible ? 'Layak' : 'Belum'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5 space-y-1.5">
-            <p className="text-xl sm:text-2xl font-bold font-kpi tabular-nums tracking-tight text-white truncate">
+          <div className="mt-4 space-y-1.5">
+            <p className="text-xl sm:text-2xl font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white truncate">
               {result.simplePayback.formatted}
             </p>
             {metrics.paybackHorizonRatioPct !== null && (
-              <div className="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#B45309]/15 dark:bg-white/[0.12] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-white"
+                  className="h-full rounded-full bg-[#D97706] dark:bg-[#FBBF24]"
                   style={{ width: `${metrics.paybackHorizonRatioPct}%` }}
                 />
               </div>
             )}
-            <p className="text-xs text-white/85 font-kpi tabular-nums truncate">
+            <p className="text-xs text-[#92400E]/85 dark:text-slate-300 font-kpi tabular-nums truncate">
               Diskonto: {result.discountedPayback.formatted}
             </p>
           </div>
         </div>
 
-        {/* 4. Profitability Index — Vivid Emerald Green */}
+        {/* 4. Profitability Index — Soft Sage Mint */}
         <div
           data-testid="exec-kpi-pi"
-          className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#059669] via-[#0D9488] to-[#047857] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(5,150,105,0.28)] transition-transform duration-150 hover:-translate-y-0.5"
+          className="relative overflow-hidden rounded-[16px] bg-gradient-to-b from-[#ECFDF5] to-[#DCFCE7]/75 dark:from-[#0E261F] dark:to-[#0B1D18] border border-[#A7F3D0]/90 dark:border-[#10B981]/25 shadow-[0_2px_10px_rgba(4,120,87,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-colors"
         >
           <div
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className={`absolute top-0 inset-x-0 h-[3px] ${
+              result.isPiFeasible ? 'bg-[#059669] dark:bg-[#34D399]' : 'bg-[#BE123C] dark:bg-[#FB7185]'
+            }`}
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#065F46] dark:text-[#A7F3D0]">
+              <span className="w-7 h-7 rounded-[8px] bg-white/85 dark:bg-[#059669]/25 text-[#047857] dark:text-[#6EE7B7] border border-[#A7F3D0]/80 dark:border-[#10B981]/30 flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Profitability Index</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                result.isPiFeasible
+                  ? 'bg-white/85 text-[#047857] dark:bg-[#059669]/25 dark:text-[#34D399]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] dark:bg-[#E11D48]/25 dark:text-[#FB7185]'
+              }`}
+            >
               {result.isPiFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -485,11 +515,11 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isPiFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5">
-            <p className="text-xl sm:text-2xl font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-4">
+            <p className="text-xl sm:text-2xl font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white">
               {formatIndex(result.pi)}
             </p>
-            <p className="text-xs text-white/85 mt-1 font-kpi tabular-nums truncate">
+            <p className="text-xs text-[#047857]/85 dark:text-slate-300 mt-1 font-kpi tabular-nums truncate">
               {result.pi !== null
                 ? `${formatIndex(result.pi)} per 1 unit modal`
                 : 'Ambang batas > 1,00x'}
@@ -517,14 +547,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-[10px] bg-slate-100 dark:bg-white/[0.06] shrink-0">
               <button
                 type="button"
                 onClick={() => setTrendMode('cashflow_curve')}
-                className={`px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   trendMode === 'cashflow_curve'
-                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F172A] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 Arus Kas
@@ -532,10 +562,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setTrendMode('income_vs_cost')}
-                className={`px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   trendMode === 'income_vs_cost'
-                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F172A] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 Laba Rugi
@@ -552,8 +582,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 >
                   <defs>
                     <linearGradient id="execCumulativeFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#34C759" stopOpacity={isDark ? 0.34 : 0.25} />
-                      <stop offset="95%" stopColor="#34C759" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="#059669" stopOpacity={isDark ? 0.3 : 0.2} />
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -561,7 +591,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     stroke={gridStrokeColor}
                     vertical={false}
                   />
-                  <XAxis dataKey="name" tick={{ fontSize: 13, fill: axisTickColor }} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: axisTickColor }} />
                   <YAxis
                     tick={{ fontSize: 12, fill: axisTickColor }}
                     width={80}
@@ -572,7 +602,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     labelFormatter={(label) => `Periode ${label}`}
                     contentStyle={tooltipStyle}
                   />
-                  <Legend wrapperStyle={{ fontSize: '13px' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <ReferenceLine
                     y={0}
                     stroke={isDark ? '#64748b' : '#94a3b8'}
@@ -581,27 +611,27 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   {simplePaybackChartLabel && (
                     <ReferenceLine
                       x={simplePaybackChartLabel}
-                      stroke="#34C759"
+                      stroke="#059669"
                       strokeDasharray="3 3"
                       label={{
                         value: `Impas: ${result.simplePayback.formatted}`,
                         position: 'insideTopRight',
-                        fill: isDark ? '#30D158' : '#15803D',
+                        fill: isDark ? '#34D399' : '#047857',
                         fontSize: 12,
                       }}
                     />
                   )}
                   <Bar
                     dataKey="Arus Kas Bersih"
-                    fill="#007AFF"
-                    fillOpacity={0.78}
-                    radius={[5, 5, 0, 0]}
+                    fill="#1D4ED8"
+                    fillOpacity={0.82}
+                    radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Area
                     type="monotone"
                     dataKey="Arus Kas Kumulatif"
-                    stroke="#34C759"
+                    stroke="#059669"
                     strokeWidth={2.5}
                     fill="url(#execCumulativeFill)"
                     isAnimationActive={false}
@@ -609,7 +639,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   <Line
                     type="monotone"
                     dataKey="PV Kumulatif (NPV)"
-                    stroke="#AF52DE"
+                    stroke="#6366F1"
                     strokeWidth={2}
                     strokeDasharray="5 3"
                     dot={{ r: 3 }}
@@ -628,7 +658,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     stroke={gridStrokeColor}
                     vertical={false}
                   />
-                  <XAxis dataKey="name" tick={{ fontSize: 13, fill: axisTickColor }} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: axisTickColor }} />
                   <YAxis
                     tick={{ fontSize: 12, fill: axisTickColor }}
                     width={80}
@@ -639,23 +669,23 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     labelFormatter={(label) => `Periode ${label}`}
                     contentStyle={tooltipStyle}
                   />
-                  <Legend wrapperStyle={{ fontSize: '13px' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <Bar
                     dataKey="Pendapatan"
-                    fill="#34C759"
-                    radius={[5, 5, 0, 0]}
+                    fill="#059669"
+                    radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="Biaya Operasional"
-                    fill="#FF9500"
-                    radius={[5, 5, 0, 0]}
+                    fill="#D97706"
+                    radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="Laba Bersih"
-                    fill="#007AFF"
-                    radius={[5, 5, 0, 0]}
+                    fill="#1D4ED8"
+                    radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -687,17 +717,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
 
           <div className="grid grid-cols-2 gap-3 pt-4 flex-1">
             {/* 1. EBITDA Margin */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Margin EBITDA
               </span>
               <div className="mt-2 space-y-1.5">
-                <span className="block text-xl sm:text-2xl font-bold font-kpi tabular-nums text-[#15803D] dark:text-[#30D158]">
+                <span className="block text-xl font-bold font-kpi tabular-nums text-[#047857] dark:text-[#34D399]">
                   {formatPercent(metrics.avgEbitdaMarginPct, 1)}
                 </span>
-                <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.1] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#34C759] dark:bg-[#30D158]"
+                    className="h-full rounded-full bg-[#059669] dark:bg-[#34D399]"
                     style={{
                       width: `${Math.min(100, Math.max(0, metrics.avgEbitdaMarginPct))}%`,
                     }}
@@ -707,17 +737,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 2. Net Profit Margin */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Margin Laba Bersih
               </span>
               <div className="mt-2 space-y-1.5">
-                <span className="block text-xl sm:text-2xl font-bold font-kpi tabular-nums text-[#007AFF] dark:text-[#64D2FF]">
+                <span className="block text-xl font-bold font-kpi tabular-nums text-[#1D4ED8] dark:text-[#60A5FA]">
                   {formatPercent(metrics.avgNetMarginPct, 1)}
                 </span>
-                <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.1] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#007AFF] dark:bg-[#0A84FF]"
+                    className="h-full rounded-full bg-[#1D4ED8] dark:bg-[#3B82F6]"
                     style={{
                       width: `${Math.min(100, Math.max(0, metrics.avgNetMarginPct))}%`,
                     }}
@@ -727,16 +757,16 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 3. Total ROI */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 ROI Kumulatif
               </span>
               <div className="mt-2">
                 <span
-                  className={`block text-xl sm:text-2xl font-bold font-kpi tabular-nums ${
+                  className={`block text-xl font-bold font-kpi tabular-nums ${
                     metrics.roiPct >= 0
-                      ? 'text-[#1C1C1E] dark:text-white'
-                      : 'text-[#C81E1E] dark:text-[#FF6961]'
+                      ? 'text-[#0F172A] dark:text-white'
+                      : 'text-[#BE123C] dark:text-[#FB7185]'
                   }`}
                 >
                   {formatPercent(metrics.roiPct, 1)}
@@ -748,17 +778,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 4. Opex Ratio */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Opex Ratio
               </span>
               <div className="mt-2 space-y-1.5">
-                <span className="block text-xl sm:text-2xl font-bold font-kpi tabular-nums text-[#C2410C] dark:text-[#FF9F0A]">
+                <span className="block text-xl font-bold font-kpi tabular-nums text-[#B45309] dark:text-[#FBBF24]">
                   {formatPercent(metrics.operatingRatioPct, 1)}
                 </span>
-                <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.1] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#FF9500] dark:bg-[#FF9F0A]"
+                    className="h-full rounded-full bg-[#D97706] dark:bg-[#F59E0B]"
                     style={{
                       width: `${Math.min(100, Math.max(0, metrics.operatingRatioPct))}%`,
                     }}
@@ -768,12 +798,12 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 5. CAGR Pendapatan */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 CAGR Pendapatan
               </span>
               <div className="mt-2">
-                <span className="block text-xl sm:text-2xl font-bold font-kpi tabular-nums text-[#1C1C1E] dark:text-white">
+                <span className="block text-xl font-bold font-kpi tabular-nums text-[#0F172A] dark:text-white">
                   {metrics.revenueCagrPct !== null
                     ? `${metrics.revenueCagrPct >= 0 ? '+' : ''}${formatPercent(metrics.revenueCagrPct, 1)}`
                     : '—'}
@@ -787,12 +817,12 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 6. Sisa Masa Produktif */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
-              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <div className="rounded-[12px] border border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03] p-3.5 flex flex-col justify-between">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Masa Produktif
               </span>
               <div className="mt-2">
-                <span className="block text-xl sm:text-2xl font-bold font-kpi tabular-nums text-[#1C1C1E] dark:text-white">
+                <span className="block text-xl font-bold font-kpi tabular-nums text-[#0F172A] dark:text-white">
                   {metrics.remainingProductiveYears !== null
                     ? `${metrics.remainingProductiveYears.toFixed(1).replace('.', ',')} Thn`
                     : '—'}
@@ -820,14 +850,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-[10px] bg-slate-100 dark:bg-white/[0.06] shrink-0">
               <button
                 type="button"
                 onClick={() => setDriverTab('revenue')}
-                className={`px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   driverTab === 'revenue'
-                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F172A] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 Pendapatan
@@ -835,10 +865,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setDriverTab('opex')}
-                className={`px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   driverTab === 'opex'
-                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F172A] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 Biaya Ops
@@ -846,10 +876,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setDriverTab('investment')}
-                className={`px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   driverTab === 'investment'
-                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F172A] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 Modal
@@ -997,24 +1027,24 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 return (
                   <div
                     key={config.key}
-                    className={`rounded-[16px] p-3.5 flex flex-col justify-between transition-colors ${
+                    className={`rounded-[12px] border p-3.5 flex flex-col justify-between transition-colors ${
                       isModerate
-                        ? 'bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16]'
-                        : 'bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65'
+                        ? 'border-[#1D4ED8]/25 bg-[#EFF6FF]/75 dark:border-[#3B82F6]/30 dark:bg-[#1D4ED8]/[0.14]'
+                        : 'border-slate-900/[0.06] dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.03]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                      <span className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-white">
                         {config.label}
                       </span>
                       {sRes.overallFeasible ? (
                         <CheckCircle2
-                          className="w-4 h-4 text-[#34C759] dark:text-[#30D158] shrink-0"
+                          className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0"
                           aria-label="Layak"
                         />
                       ) : (
                         <AlertCircle
-                          className="w-4 h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0"
+                          className="w-4 h-4 text-[#BE123C] dark:text-[#FB7185] shrink-0"
                           aria-label="Tidak Layak"
                         />
                       )}
@@ -1024,8 +1054,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       <span
                         className={`block text-base sm:text-lg font-bold font-kpi tabular-nums ${
                           sRes.npv >= 0
-                            ? 'text-[#15803D] dark:text-[#30D158]'
-                            : 'text-[#C81E1E] dark:text-[#FF6961]'
+                            ? 'text-[#047857] dark:text-[#34D399]'
+                            : 'text-[#BE123C] dark:text-[#FB7185]'
                         }`}
                       >
                         {fmtMoney(sRes.npv, { compact: true })}
@@ -1035,8 +1065,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       </span>
                     </div>
 
-                    <span className="mt-2.5 block text-xs font-kpi tabular-nums text-slate-400 dark:text-slate-500">
-                      Rev {config.revenueDeltaPct >= 0 ? `+${config.revenueDeltaPct}%` : `${config.revenueDeltaPct}%`} · Opex{' '}
+                    <span className="mt-2.5 block text-[11px] font-kpi tabular-nums text-slate-500 dark:text-slate-400">
+                      Rev {config.revenueDeltaPct >= 0 ? `+${config.revenueDeltaPct}%` : `${config.revenueDeltaPct}%`} / Opex{' '}
                       {config.opexDeltaPct >= 0 ? `+${config.opexDeltaPct}%` : `${config.opexDeltaPct}%`}
                     </span>
                   </div>

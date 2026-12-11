@@ -34,25 +34,25 @@ const SCENARIO_STYLE: Record<
   }
 > = {
   pessimistic: {
-    accentText: 'text-[#C81E1E] dark:text-[#FF6961]',
+    accentText: 'text-[#BE123C] dark:text-[#FB7185]',
     cardTint:
-      'border-[#FF3B30]/30 bg-[#FEF2F2] dark:border-[#FF453A]/35 dark:bg-[#2B1416]',
-    barColor: '#FF453A',
-    badgeBg: 'bg-[#FF3B30]/15 text-[#C81E1E] dark:bg-[#FF453A]/20 dark:text-[#FF6961]',
+      'border-[#BE123C]/20 bg-[#FFF1F2]/70 dark:border-[#FB7185]/25 dark:bg-[#2A1219]/80',
+    barColor: '#E11D48',
+    badgeBg: 'bg-[#BE123C]/12 text-[#BE123C] dark:bg-[#FB7185]/20 dark:text-[#FB7185]',
   },
   moderate: {
-    accentText: 'text-[#007AFF] dark:text-[#64D2FF]',
+    accentText: 'text-[#1D4ED8] dark:text-[#60A5FA]',
     cardTint:
-      'border-[#007AFF]/35 bg-[#EFF6FF] dark:border-[#0A84FF]/40 dark:bg-[#112036]',
-    barColor: '#007AFF',
-    badgeBg: 'bg-[#007AFF]/15 text-[#005BBF] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF]',
+      'border-[#1D4ED8]/25 bg-[#EFF6FF]/75 dark:border-[#3B82F6]/30 dark:bg-[#11203B]/80',
+    barColor: '#1D4ED8',
+    badgeBg: 'bg-[#1D4ED8]/12 text-[#1D4ED8] dark:bg-[#3B82F6]/20 dark:text-[#60A5FA]',
   },
   optimistic: {
-    accentText: 'text-[#15803D] dark:text-[#30D158]',
+    accentText: 'text-[#047857] dark:text-[#34D399]',
     cardTint:
-      'border-[#34C759]/35 bg-[#EFFAF3] dark:border-[#30D158]/35 dark:bg-[#11281B]',
-    barColor: '#34C759',
-    badgeBg: 'bg-[#34C759]/15 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]',
+      'border-[#059669]/25 bg-[#ECFDF5]/75 dark:border-[#34D399]/25 dark:bg-[#0C261F]/80',
+    barColor: '#059669',
+    badgeBg: 'bg-[#059669]/12 text-[#047857] dark:bg-[#34D399]/20 dark:text-[#34D399]',
   },
 };
 
@@ -116,12 +116,12 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#007AFF] to-[#00C7BE] text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-[10px] bg-[#1D4ED8]/10 text-[#1D4ED8] dark:bg-[#3B82F6]/15 dark:text-[#60A5FA] flex items-center justify-center shrink-0">
             <GitCompare className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white flex items-center">
-              Perbandingan Skenario (Pesimis · Moderat · Optimis)
+            <h3 className="text-base sm:text-lg font-semibold text-[#0F172A] dark:text-white flex items-center">
+              Perbandingan Skenario (Pesimis, Moderat & Optimis)
               <InfoTooltip
                 term="Analisis Tiga Skenario"
                 description="Membandingkan ketahanan finansial proyek sekaligus pada kondisi konservatif (Pesimis), dasar (Moderat), dan ekspansif (Optimis)."

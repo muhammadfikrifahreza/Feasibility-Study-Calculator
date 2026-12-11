@@ -107,11 +107,11 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
   return (
     <div className={className}>
       <div
-        className={`flex items-center rounded-[13px] border bg-[#F5F5F7] dark:bg-[#2C2C2E] transition-all duration-150 focus-within:bg-white dark:focus-within:bg-[#3A3A3C] focus-within:ring-[3px] focus-within:ring-[#007AFF]/20 ${
+        className={`flex items-center rounded-[11px] border bg-slate-50/90 dark:bg-[#1A2130] transition-colors duration-150 focus-within:bg-white dark:focus-within:bg-[#1F283B] focus-within:ring-[3px] focus-within:ring-[#1D4ED8]/18 ${
           error || isNegativeInvalid
-            ? 'border-[#FF3B30] focus-within:border-[#FF3B30] focus-within:ring-[#FF3B30]/20'
-            : 'border-black/[0.07] dark:border-white/[0.11] focus-within:border-[#007AFF] dark:focus-within:border-[#0A84FF]'
-        } ${disabled ? 'bg-[#E5E5EA]/70 dark:bg-[#1C1C1E] text-slate-400 dark:text-slate-500 cursor-not-allowed' : ''}`}
+            ? 'border-[#BE123C] focus-within:border-[#BE123C] focus-within:ring-[#BE123C]/20'
+            : 'border-slate-900/[0.1] dark:border-white/[0.12] focus-within:border-[#1D4ED8] dark:focus-within:border-[#3B82F6]'
+        } ${disabled ? 'bg-slate-100 dark:bg-[#121722] text-slate-400 dark:text-slate-500 cursor-not-allowed' : ''}`}
       >
         {prefix && (
           <span className="pl-3 pr-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 select-none shrink-0">
@@ -121,6 +121,8 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
         <input
           id={id}
           type="text"
+          autoComplete="off"
+          spellCheck={false}
           inputMode={allowDecimal ? 'decimal' : 'numeric'}
           aria-label={ariaLabel}
           aria-invalid={Boolean(error || isNegativeInvalid)}
@@ -130,7 +132,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
           onChange={handleChange}
           onBlur={handleBlur}
           placeholder="0"
-          className={`w-full min-w-0 py-2.5 text-sm sm:text-base font-mono tabular-nums font-medium text-right text-[#1C1C1E] dark:text-white bg-transparent focus:outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
+          className={`w-full min-w-0 py-2 text-sm font-mono tabular-nums font-medium text-right text-[#0F172A] dark:text-white bg-transparent focus:outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
             prefix ? 'pl-1' : 'pl-3'
           } ${suffix ? 'pr-1' : 'pr-3'}`}
         />

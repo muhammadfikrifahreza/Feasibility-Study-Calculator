@@ -15,25 +15,30 @@ interface StepVisualBannerProps {
 const THEME_STYLES: Record<
   BannerTheme,
   {
-    kickerText: string;
+    accentBar: string;
+    badge: string;
     metricAccent: string;
   }
 > = {
   blue: {
-    kickerText: 'text-[#007AFF] dark:text-[#64D2FF]',
-    metricAccent: 'text-[#007AFF] dark:text-[#64D2FF]',
+    accentBar: 'bg-[#1D4ED8] dark:bg-[#3B82F6]',
+    badge: 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:bg-[#3B82F6]/15 dark:text-[#93C5FD]',
+    metricAccent: 'text-[#0F172A] dark:text-white',
   },
   emerald: {
-    kickerText: 'text-[#0D9488] dark:text-[#30D158]',
-    metricAccent: 'text-[#15803D] dark:text-[#30D158]',
+    accentBar: 'bg-[#047857] dark:bg-[#34D399]',
+    badge: 'bg-[#059669]/10 text-[#047857] dark:bg-[#34D399]/15 dark:text-[#34D399]',
+    metricAccent: 'text-[#047857] dark:text-[#34D399]',
   },
   amber: {
-    kickerText: 'text-[#D97706] dark:text-[#FBBF24]',
-    metricAccent: 'text-[#B45309] dark:text-[#FBBF24]',
+    accentBar: 'bg-[#B45309] dark:bg-[#F59E0B]',
+    badge: 'bg-[#D97706]/10 text-[#B45309] dark:bg-[#F59E0B]/15 dark:text-[#FCD34D]',
+    metricAccent: 'text-[#B45309] dark:text-[#FCD34D]',
   },
   violet: {
-    kickerText: 'text-[#7C3AED] dark:text-[#C4B5FD]',
-    metricAccent: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+    accentBar: 'bg-[#4338CA] dark:bg-[#818CF8]',
+    badge: 'bg-[#4F46E5]/10 text-[#4338CA] dark:bg-[#818CF8]/15 dark:text-[#C7D2FE]',
+    metricAccent: 'text-[#4338CA] dark:text-[#C7D2FE]',
   },
 };
 
@@ -47,24 +52,31 @@ export const StepVisualBanner: React.FC<StepVisualBannerProps> = ({
   metricValue,
 }) => {
   const styles = THEME_STYLES[theme];
+  const cleanKicker = kicker.replace(/\s*·\s*/g, ' — ');
 
   return (
-    <div className="ios-surface px-5 py-4 sm:px-6 sm:py-5 transition-colors">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="min-w-0 max-w-2xl">
-          <p className={`text-xs sm:text-sm font-semibold tracking-wide ${styles.kickerText}`}>
-            {kicker}
-          </p>
-          <h2 className="text-xl sm:text-2xl leading-snug font-bold text-[#1C1C1E] dark:text-white mt-0.5">
+    <div className="ios-surface relative overflow-hidden px-5 py-4 sm:px-6 sm:py-5 transition-colors">
+      <div
+        aria-hidden="true"
+        className={`absolute left-0 top-0 bottom-0 w-1 ${styles.accentBar}`}
+      />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pl-1.5">
+        <div className="min-w-0 max-w-[65ch]">
+          <span
+            className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold ${styles.badge}`}
+          >
+            {cleanKicker}
+          </span>
+          <h1 className="text-xl sm:text-2xl leading-snug font-bold text-[#0F172A] dark:text-white mt-2">
             {title}
-          </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
             {description}
           </p>
         </div>
 
         {(metricValue || action) && (
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-black/[0.06] dark:border-white/[0.08] shrink-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-slate-900/[0.06] dark:border-white/[0.08] shrink-0">
             {metricLabel && metricValue && (
               <div className="md:text-right">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">

@@ -2,48 +2,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
-  --font-sans: "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Manrope", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     font-size: 16px;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;
   }
 
-  @media (min-width: 768px) {
-    html {
-      font-size: 17px;
-    }
+  html.dark {
+    color-scheme: dark;
   }
 
-  @media (min-width: 1024px) {
+  @media (pointer: fine) {
     html {
-      font-size: 18px;
-    }
-  }
-
-  @media (min-width: 1440px) {
-    html {
-      font-size: 19px;
+      overscroll-behavior: none;
     }
   }
 
   h1, h2 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.024em;
     text-wrap: balance;
+    scroll-margin-top: 5rem;
   }
 
   h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.012em;
+    letter-spacing: -0.015em;
+    scroll-margin-top: 5rem;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  select option {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  .dark select option {
+    background-color: #121722;
+    color: #f1f5f9;
   }
 }
 
@@ -54,7 +67,7 @@
 .font-kpi {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .no-scrollbar {
@@ -66,79 +79,83 @@
   display: none;
 }
 
-/* Tactile iOS Card Surface */
+/* Architectural Elevated Surface */
 .ios-surface {
   background-color: #ffffff;
-  border-radius: 22px;
-  border: 1px solid rgba(0, 0, 0, 0.055);
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 6px 20px rgba(0, 0, 0, 0.035);
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 4px 16px rgba(15, 23, 42, 0.025);
 }
 
 .dark .ios-surface {
-  background-color: #1c1c1e;
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
+  background-color: #121722;
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
 }
 
-/* Authentic iOS Range Slider */
+/* Precision Range Slider with Accessible Focus State */
 input[type="range"].ios-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
   border-radius: 9999px;
-  background: rgba(120, 120, 128, 0.22);
-  outline: none;
+  background: rgba(100, 116, 139, 0.24);
+  cursor: pointer;
 }
 
 .dark input[type="range"].ios-slider {
-  background: rgba(120, 120, 128, 0.36);
+  background: rgba(148, 163, 184, 0.28);
+}
+
+input[type="range"].ios-slider:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 4px;
+}
+
+.dark input[type="range"].ios-slider:focus-visible {
+  outline-color: #60a5fa;
 }
 
 input[type="range"].ios-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 0.5px solid rgba(0, 0, 0, 0.08);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.2),
-    0 0 1px rgba(0, 0, 0, 0.14);
+  border: 1.5px solid rgba(15, 23, 42, 0.2);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
   cursor: pointer;
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease;
 }
 
 input[type="range"].ios-slider::-webkit-slider-thumb:hover {
   transform: scale(1.08);
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.25),
-    0 0 1px rgba(0, 0, 0, 0.16);
+  border-color: #1d4ed8;
 }
 
 input[type="range"].ios-slider::-webkit-slider-thumb:active {
-  transform: scale(1.14);
+  transform: scale(1.12);
 }
 
 input[type="range"].ios-slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 0.5px solid rgba(0, 0, 0, 0.08);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.2),
-    0 0 1px rgba(0, 0, 0, 0.14);
+  border: 1.5px solid rgba(15, 23, 42, 0.2);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
   cursor: pointer;
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

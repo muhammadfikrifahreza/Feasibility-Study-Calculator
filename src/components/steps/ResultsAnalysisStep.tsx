@@ -183,144 +183,145 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
     {
       step: 1,
       title: 'Parameter Umum',
-      metric: `${state.general.duration} Thn · WACC ${formatPercent(state.general.discountRate, 1)}`,
+      metric: `${state.general.duration} Thn — WACC ${formatPercent(state.general.discountRate, 1)}`,
       icon: SlidersHorizontal,
-      iconBg: 'bg-gradient-to-br from-[#007AFF] to-[#5856D6]',
-      tint: 'hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/50',
+      iconBg: 'bg-white/85 text-[#1D4ED8] border border-[#BFDBFE]/70 dark:bg-[#1D4ED8]/25 dark:text-[#93C5FD] dark:border-[#3B82F6]/30',
+      tint: 'bg-gradient-to-b from-[#EFF6FF] to-[#E6F0FE]/85 dark:from-[#13203A] dark:to-[#10192E] border-[#BFDBFE]/80 dark:border-[#3B82F6]/25 hover:border-[#1D4ED8]/50 dark:hover:border-[#60A5FA]/50',
     },
     {
       step: 2,
       title: 'Total Pendapatan',
       metric: formatRupiah(result.totalRevenueNominal, { compact: true }),
       icon: TrendingUp,
-      iconBg: 'bg-gradient-to-br from-[#10B981] to-[#0D9488]',
-      tint: 'hover:border-[#10B981]/50 dark:hover:border-[#34D399]/50',
+      iconBg: 'bg-white/85 text-[#047857] border border-[#A7F3D0]/80 dark:bg-[#059669]/25 dark:text-[#6EE7B7] dark:border-[#10B981]/30',
+      tint: 'bg-gradient-to-b from-[#ECFDF5] to-[#DCFCE7]/75 dark:from-[#0E261F] dark:to-[#0B1D18] border-[#A7F3D0]/85 dark:border-[#10B981]/25 hover:border-[#059669]/50 dark:hover:border-[#34D399]/50',
     },
     {
       step: 3,
       title: 'Total Investasi',
       metric: formatRupiah(result.totalInvestmentNominal, { compact: true }),
       icon: Layers,
-      iconBg: 'bg-gradient-to-br from-[#F59E0B] to-[#EA580C]',
-      tint: 'hover:border-[#F59E0B]/50 dark:hover:border-[#FBBF24]/50',
+      iconBg: 'bg-white/85 text-[#B45309] border border-[#FDE68A]/80 dark:bg-[#D97706]/25 dark:text-[#FCD34D] dark:border-[#F59E0B]/30',
+      tint: 'bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7]/65 dark:from-[#261E11] dark:to-[#1C160D] border-[#FDE68A]/85 dark:border-[#F59E0B]/25 hover:border-[#D97706]/50 dark:hover:border-[#FBBF24]/50',
     },
     {
       step: 4,
       title: 'Biaya Operasional',
       metric: formatRupiah(result.totalOpexNominal, { compact: true }),
       icon: Receipt,
-      iconBg: 'bg-gradient-to-br from-[#8B5CF6] to-[#EC4899]',
-      tint: 'hover:border-[#8B5CF6]/50 dark:hover:border-[#A78BFA]/50',
+      iconBg: 'bg-white/85 text-[#4338CA] border border-[#C7D2FE]/70 dark:bg-[#4F46E5]/25 dark:text-[#A5B4FC] dark:border-[#818CF8]/30',
+      tint: 'bg-gradient-to-b from-[#EEF2FF] to-[#E6EBFE]/85 dark:from-[#191C3B] dark:to-[#13162F] border-[#C7D2FE]/80 dark:border-[#818CF8]/25 hover:border-[#4338CA]/50 dark:hover:border-[#818CF8]/50',
     },
   ];
 
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
-  const gridStrokeColor = isDark ? '#2C2C2E' : '#e2e8f0';
+  const gridStrokeColor = isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0';
   const tooltipStyle = {
     borderRadius: '12px',
-    border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(0,0,0,0.08)',
-    backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.09)',
+    backgroundColor: isDark ? '#171E2E' : '#ffffff',
+    color: isDark ? '#f1f5f9' : '#0f172a',
     fontSize: '13px',
   };
 
   return (
     <div className="space-y-5">
-      {/* Colorful Executive Verdict Card (No Photos) */}
+      {/* Architectural Executive Report Header */}
       <div className="ios-surface overflow-hidden transition-colors">
-        <div
-          className={`relative p-5 sm:p-6 text-white overflow-hidden ${
-            result.overallFeasible
-              ? 'bg-gradient-to-br from-[#0F766E] via-[#059669] to-[#0284C7]'
-              : 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#EA580C]'
-          }`}
-        >
-          {/* Decorative geometric gradient orbs */}
+        <div className="bg-[#0F172A] dark:bg-[#141B2D] text-white">
           <div
             aria-hidden="true"
-            className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/10 pointer-events-none"
+            className={`h-1 w-full ${
+              result.overallFeasible ? 'bg-[#10B981]' : 'bg-[#F43F5E]'
+            }`}
           />
-          <div
-            aria-hidden="true"
-            className="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-white/10 pointer-events-none"
-          />
-
-          <div className="relative z-10 space-y-4">
+          <div className="p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-white/90">
-                Laporan Studi Kelayakan · {state.general.baseYear}–
-                {state.general.baseYear + state.general.duration}
+              <span className="text-xs font-medium text-slate-300 font-kpi tabular-nums">
+                Laporan Studi Kelayakan ({state.general.baseYear}–{state.general.baseYear + state.general.duration})
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-[10px] bg-white/20 backdrop-blur-md text-white tracking-wide">
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-md ${
+                  result.overallFeasible
+                    ? 'bg-[#10B981]/18 text-[#6EE7B7] ring-1 ring-inset ring-[#10B981]/35'
+                    : 'bg-[#F43F5E]/18 text-[#FDA4AF] ring-1 ring-inset ring-[#F43F5E]/35'
+                }`}
+              >
                 {result.overallFeasible ? (
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
                   <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>{result.overallFeasible ? 'PROYEK LAYAK' : 'TIDAK LAYAK'}</span>
+                <span>{result.overallFeasible ? 'Proyek Layak' : 'Tidak Layak'}</span>
               </span>
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="text-xl sm:text-3xl leading-tight font-bold text-white truncate">
+                <h1 className="text-xl sm:text-3xl leading-tight font-extrabold text-white truncate">
                   {state.general.projectName.trim() || 'Laporan Kelayakan Proyek'}
-                </h2>
-                <p className="text-xs sm:text-sm text-white/90 mt-1.5 font-mono tabular-nums">
-                  NPV {formatRupiah(result.npv)} · IRR{' '}
-                  {result.irr.value !== null ? formatPercent(result.irr.value) : '—'} · Payback{' '}
-                  {result.simplePayback.formatted}
-                </p>
+                </h1>
+                <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-200 font-mono tabular-nums">
+                  <span className="px-2 py-0.5 rounded bg-white/[0.07]">
+                    NPV {formatRupiah(result.npv)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white/[0.07]">
+                    IRR {result.irr.value !== null ? formatPercent(result.irr.value) : '—'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white/[0.07]">
+                    Payback {result.simplePayback.formatted}
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {onOpenPitchView && (
-                  <button
-                    type="button"
-                    onClick={onOpenPitchView}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E]/80 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/80 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Presentation className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
-                    <span>Presentasi</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={handleDownloadExcel}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[10px] bg-white text-[#0F172A] text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+                  <FileSpreadsheet className="w-4 h-4 text-[#047857]" aria-hidden="true" />
                   <span>Kertas Kerja Excel</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => exportToCsv(state, result)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/95 text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
-                  <Download className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                  <Download className="w-4 h-4 text-[#93C5FD]" aria-hidden="true" />
                   <span>Ekspor CSV</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadInfographicPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#FFFBEB] text-[#92400E] text-xs sm:text-sm font-semibold hover:bg-[#FEF3C7] shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
-                  <Sparkles className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+                  <Sparkles className="w-4 h-4 text-[#FCD34D]" aria-hidden="true" />
                   <span>Infografis PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/95 text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
-                  <FileText className="w-4 h-4 text-[#C81E1E]" aria-hidden="true" />
+                  <FileText className="w-4 h-4 text-[#FDA4AF]" aria-hidden="true" />
                   <span>Laporan PDF</span>
                 </button>
+                {onOpenPitchView && (
+                  <button
+                    type="button"
+                    onClick={onOpenPitchView}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+                  >
+                    <Presentation className="w-4 h-4 text-[#93C5FD]" aria-hidden="true" />
+                    <span>Presentasi</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleBrowserPrint}
                   aria-label="Cetak halaman via dialog browser"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/30 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/45 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[10px] bg-white/[0.08] border border-white/[0.14] text-white text-xs sm:text-sm font-medium hover:bg-white/[0.15] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
                 >
                   <Printer className="w-4 h-4" aria-hidden="true" />
                   <span>Cetak</span>
@@ -331,7 +332,8 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
             {exportMessage && (
               <div
                 role="status"
-                className="rounded-xl bg-black/25 backdrop-blur-sm px-3.5 py-2 text-xs text-white font-medium"
+                aria-live="polite"
+                className="rounded-lg bg-white/[0.1] border border-white/[0.14] px-3.5 py-2 text-xs text-slate-100 font-medium inline-block"
               >
                 {exportMessage}
               </div>
@@ -391,7 +393,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
         </div>
       </div>
 
-      {/* Colorful Interactive 4-Pillar Quick Jump Cards */}
+      {/* 4-Pillar Quick Jump Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {pillarCards.map((pillar) => {
           const IconComponent = pillar.icon;
@@ -400,10 +402,10 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
               key={pillar.step}
               type="button"
               onClick={() => onNavigateStep(pillar.step)}
-              className={`group text-left ios-surface p-3.5 sm:p-4 flex items-center gap-3 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${pillar.tint}`}
+              className={`group text-left rounded-[16px] border shadow-[0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-none p-3.5 sm:p-4 flex items-center gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA] ${pillar.tint}`}
             >
               <div
-                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-[12px] ${pillar.iconBg} text-white flex items-center justify-center shrink-0 shadow-sm`}
+                className={`w-10 h-10 rounded-[10px] ${pillar.iconBg} flex items-center justify-center shrink-0`}
               >
                 <IconComponent className="w-5 h-5" aria-hidden="true" />
               </div>
@@ -411,12 +413,12 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 <span className="block text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                   {pillar.title}
                 </span>
-                <span className="block text-sm sm:text-base font-bold font-mono tabular-nums text-[#1C1C1E] dark:text-white truncate mt-0.5">
+                <span className="block text-sm sm:text-base font-bold font-kpi tabular-nums text-[#0F172A] dark:text-white truncate mt-0.5">
                   {pillar.metric}
                 </span>
               </div>
               <ChevronRight
-                className="w-4 h-4 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors"
+                className="w-4 h-4 text-slate-400 group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA] shrink-0 transition-colors"
                 aria-hidden="true"
               />
             </button>
@@ -455,20 +457,20 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 <Legend wrapperStyle={{ fontSize: '13px' }} />
                 <Bar
                   dataKey="Pendapatan"
-                  fill="#34C759"
-                  radius={[5, 5, 0, 0]}
+                  fill="#059669"
+                  radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="Biaya Operasional"
-                  fill="#FF9500"
-                  radius={[5, 5, 0, 0]}
+                  fill="#D97706"
+                  radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="Laba Bersih"
-                  fill="#007AFF"
-                  radius={[5, 5, 0, 0]}
+                  fill="#1D4ED8"
+                  radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
               </BarChart>
@@ -530,7 +532,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 <Line
                   type="monotone"
                   dataKey="Arus Kas Kumulatif"
-                  stroke="#34C759"
+                  stroke="#059669"
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
                   isAnimationActive={false}
@@ -538,7 +540,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 <Line
                   type="monotone"
                   dataKey="PV Kumulatif"
-                  stroke="#AF52DE"
+                  stroke="#6366F1"
                   strokeWidth={2}
                   strokeDasharray="5 3"
                   dot={{ r: 3 }}
@@ -852,11 +854,11 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.1] rounded-2xl">
+        <div className="overflow-x-auto border border-slate-900/[0.08] dark:border-white/[0.1] rounded-[14px]">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
-                <th className="sticky left-0 z-10 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-3 text-left font-semibold whitespace-nowrap min-w-[230px] border-r border-slate-200 dark:border-white/[0.1]">
+              <tr className="bg-slate-50 dark:bg-[#171E2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
+                <th className="sticky left-0 z-10 bg-slate-50 dark:bg-[#171E2E] py-2.5 px-3.5 text-left font-semibold whitespace-nowrap min-w-[230px] border-r border-slate-200 dark:border-white/[0.1] shadow-[2px_0_6px_rgba(15,23,42,0.04)]">
                   Komponen Proyeksi
                 </th>
                 {result.cashFlows.map((cf) => (

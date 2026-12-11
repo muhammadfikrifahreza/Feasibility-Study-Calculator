@@ -143,7 +143,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/45 backdrop-blur-md print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 backdrop-blur-sm overscroll-contain print:hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-import-title"
@@ -151,17 +151,17 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
         if (e.target === e.currentTarget && !isLoading) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[90vh] bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-[26px] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[90vh] bg-[#F6F7F9] dark:bg-[#0F141F] rounded-[18px] border border-slate-900/[0.1] dark:border-white/[0.1] shadow-[0_24px_60px_rgba(15,23,42,0.28)] flex flex-col overflow-hidden overscroll-contain">
         {/* Modal Header */}
-        <div className="bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#121722] px-5 py-4 border-b border-slate-900/[0.07] dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#5856D6] to-[#007AFF] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-[10px] bg-[#1D4ED8] text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h2
                 id="ai-import-title"
-                className="text-base sm:text-lg font-bold text-[#1C1C1E] dark:text-white truncate"
+                className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-white truncate"
               >
                 Impor Dokumen Proyek dengan AI (Opsional)
               </h2>

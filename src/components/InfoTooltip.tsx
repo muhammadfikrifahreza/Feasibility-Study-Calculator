@@ -17,8 +17,17 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ term, description }) =
         setOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open]);
 
   return (
@@ -36,14 +45,14 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ term, description }) =
           e.stopPropagation();
           setOpen((prev) => !prev);
         }}
-        className="inline-flex items-center justify-center w-5 h-5 rounded-full text-slate-400 hover:text-[#007AFF] dark:text-slate-400 dark:hover:text-[#0A84FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center w-5 h-5 rounded-full text-slate-400 hover:text-[#1D4ED8] dark:text-slate-400 dark:hover:text-[#60A5FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:focus-visible:ring-[#60A5FA] transition-colors cursor-pointer"
       >
         <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
       {open && (
         <span
           role="tooltip"
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[14px] bg-[#1C1C1E]/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl text-slate-100 border border-white/12 text-xs leading-relaxed shadow-[0_8px_24px_rgba(0,0,0,0.28)] z-50 pointer-events-none text-left font-normal normal-case"
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[12px] bg-[#0F172A] dark:bg-[#1E293B] text-slate-100 border border-white/12 text-xs leading-relaxed shadow-[0_10px_28px_rgba(15,23,42,0.3)] z-50 pointer-events-none text-left font-normal normal-case"
         >
           <span className="block font-semibold text-white mb-1">{term}</span>
           <span>{description}</span>

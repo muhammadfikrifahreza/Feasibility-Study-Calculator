@@ -40,14 +40,14 @@ export const IOSSwitch: React.FC<IOSSwitchProps> = ({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-[31px] w-[51px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1C1C1E] ${
-          checked ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-[#E5E5EA] dark:bg-[#39393D]'
+        className={`relative inline-flex h-[28px] w-[48px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#121722] ${
+          checked ? 'bg-[#059669] dark:bg-[#10B981]' : 'bg-slate-300 dark:bg-slate-600'
         }`}
       >
         <span className="sr-only">{label}</span>
         <span
           aria-hidden="true"
-          className={`pointer-events-none inline-block h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_5px_rgba(0,0,0,0.24),0_0_1px_rgba(0,0,0,0.08)] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`pointer-events-none inline-block h-[24px] w-[24px] rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.22)] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             checked ? 'translate-x-[20px]' : 'translate-x-0'
           }`}
         />
