@@ -263,7 +263,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
           <button
             type="button"
             onClick={handleAddItem}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-[12px] bg-[#007AFF] hover:bg-[#0062CC] text-white text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] w-full sm:w-auto rounded-[12px] bg-[#007AFF] hover:bg-[#0062CC] text-white text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>{addButtonLabel}</span>

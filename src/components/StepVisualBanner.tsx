@@ -72,7 +72,7 @@ export const StepVisualBanner: React.FC<StepVisualBannerProps> = ({
         </div>
 
         {(hasMetric || action) && (
-          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-black/[0.06] dark:border-white/[0.08] shrink-0">
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 sm:gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-black/[0.06] dark:border-white/[0.08] min-w-0 w-full md:w-auto">
             {hasMetric && (
               <div className="md:text-right">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
@@ -87,7 +87,7 @@ export const StepVisualBanner: React.FC<StepVisualBannerProps> = ({
                 </span>
               </div>
             )}
-            {action && <div className="shrink-0">{action}</div>}
+            {action && <div className="min-w-0 max-w-full w-full sm:w-auto">{action}</div>}
           </div>
         )}
       </div>

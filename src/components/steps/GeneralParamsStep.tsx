@@ -202,22 +202,23 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
         metricValue={`${general.baseYear}–${general.baseYear + general.duration} (${general.duration} Thn)`}
         action={
           onOpenAiImport || onExplainSection ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
               {onExplainSection && (
                 <ExplainSectionButton
                   label="Jelaskan Pengaturan"
                   title="Jelaskan arti dan dampak pengaturan asumsi dasar proyek ini dengan AI"
                   testId="explain-general-params"
                   onClick={onExplainSection}
+                  className="w-full sm:w-auto justify-center min-h-[40px] rounded-[12px]"
                 />
               )}
               {onOpenAiImport && (
                 <button
                   type="button"
                   onClick={onOpenAiImport}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] w-full sm:w-auto rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors text-center cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Isi Otomatis dari Dokumen (AI)</span>
                 </button>
               )}
