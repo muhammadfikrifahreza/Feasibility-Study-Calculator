@@ -449,12 +449,22 @@ async function openFsChatStreamWithRetry(
   ai: GoogleGenAI,
   contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }>,
   systemInstruction: string,
+  mode: 'chat' | 'detailed_narrative' = 'chat',
 ) {
-  const attempts: Array<{ model: string; useThinkingLow: boolean; delayBeforeMs: number }> = [
-    { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 0 },
-    { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 450 },
-    { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 250 },
-  ];
+  const attempts: Array<{ model: string; useThinkingLow: boolean; delayBeforeMs: number }> =
+    mode === 'detailed_narrative'
+      ? [
+          { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 0 },
+          { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 650 },
+          { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 250 },
+        ]
+      : [
+          { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 0 },
+          { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 450 },
+          { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 250 },
+        ];
+
+  const maxOutputTokens = mode === 'detailed_narrative' ? 8192 : 4096;
 
   let lastError: unknown;
   for (let i = 0; i < attempts.length; i++) {
@@ -468,6 +478,7 @@ async function openFsChatStreamWithRetry(
         contents,
         config: {
           systemInstruction,
+          maxOutputTokens,
           ...(useThinkingLow
             ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
             : {}),
@@ -826,7 +837,7 @@ async function startServer(): Promise<void> {
     });
 
     try {
-      const stream = await openFsChatStreamWithRetry(ai, contents, systemInstruction);
+      const stream = await openFsChatStreamWithRetry(ai, contents, systemInstruction, mode);
       if (clientAborted) {
         return;
       }
@@ -837,16 +848,44 @@ async function startServer(): Promise<void> {
       res.setHeader('X-Accel-Buffering', 'no');
       res.flushHeaders?.();
 
+      let accumulatedText = '';
+      let lastFinishReason: string | undefined;
+
       for await (const chunk of stream) {
         if (clientAborted) break;
+        const candidateFinish = chunk.candidates?.[0]?.finishReason;
+        if (candidateFinish) {
+          lastFinishReason = String(candidateFinish);
+        }
         const delta = chunk.text;
         if (delta) {
+          accumulatedText += delta;
           res.write(`data: ${JSON.stringify({ delta })}\n\n`);
         }
       }
 
       if (!clientAborted && !res.writableEnded) {
-        res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+        const abnormalFinish =
+          lastFinishReason &&
+          lastFinishReason !== 'STOP' &&
+          lastFinishReason !== 'FINISH_REASON_UNSPECIFIED';
+        const trimmedAccum = accumulatedText.trim();
+        const headingCount = (trimmedAccum.match(/^#{1,3}\s+/gm) ?? []).length;
+        const looksIncompleteNarrative =
+          mode === 'detailed_narrative' &&
+          (trimmedAccum.length < 900 ||
+            headingCount < 5 ||
+            !/[.!?*)"'|\]:]$/.test(trimmedAccum));
+
+        if (abnormalFinish || looksIncompleteNarrative) {
+          res.write(
+            `data: ${JSON.stringify({
+              error: 'Narasi AI terhenti sebelum selesai. Menggunakan ringkasan lengkap atau silakan coba lagi.',
+            })}\n\n`,
+          );
+        } else {
+          res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+        }
         res.end();
       }
     } catch (err) {

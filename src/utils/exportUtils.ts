@@ -190,6 +190,43 @@ function getLastAutoTableFinalY(doc: jsPDF, fallback: number): number {
     : fallback;
 }
 
+function drawJustifiedLines(
+  doc: jsPDF,
+  lines: string[],
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+): void {
+  lines.forEach((rawLine, idx) => {
+    const lineY = y + idx * lineHeight;
+    const trimmed = rawLine.trim();
+    if (!trimmed) return;
+    const isLastLine = idx === lines.length - 1;
+    if (isLastLine) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    const words = trimmed.split(/\s+/);
+    if (words.length < 2) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    const wordsWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
+    const gapTotal = maxWidth - wordsWidth;
+    const spaceGap = gapTotal / (words.length - 1);
+    if (gapTotal <= 0 || wordsWidth < maxWidth * 0.55 || spaceGap > maxWidth * 0.16) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    let cx = x;
+    words.forEach((word) => {
+      doc.text(word, cx, lineY);
+      cx += doc.getTextWidth(word) + spaceGap;
+    });
+  });
+}
+
 function formatPdfMoney(
   amountInIdr: number,
   general: GeneralParams,
@@ -300,21 +337,29 @@ function drawChartCardFrame(
   h: number,
   title: string,
   subtitle: string,
+  accentColor: [number, number, number] = [0, 122, 255],
 ): void {
+  // Subtle elevation shadow
+  doc.setFillColor(229, 234, 242);
+  doc.roundedRect(x + 0.45, y + 0.55, w, h, 2.5, 2.5, 'F');
+
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.3);
+  doc.setLineWidth(0.28);
   doc.roundedRect(x, y, w, h, 2.5, 2.5, 'FD');
+
+  doc.setFillColor(...accentColor);
+  doc.roundedRect(x + 0.4, y + 0.3, w - 0.8, 1.3, 0.65, 0.65, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text(title, x + 4, y + 6);
+  doc.text(title, x + 4.2, y + 6.4);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
-  doc.text(subtitle, x + 4, y + 10.2);
+  doc.text(subtitle, x + 4.2, y + 10.5);
 }
 
 function drawLegendItems(
@@ -365,6 +410,7 @@ function drawRevenueVsCostChart(
     h,
     'Pendapatan vs Biaya Operasional per Tahun',
     `Perbandingan pendapatan, biaya operasional, dan laba bersih (Tahun 1-${Math.max(1, operationalFlows.length)})`,
+    [16, 185, 129],
   );
 
   drawLegendItems(doc, x + w - 4, y + 15.5, [
@@ -384,6 +430,9 @@ function drawRevenueVsCostChart(
   const plotW = w - 27;
   const plotH = h - 27;
 
+  doc.setFillColor(250, 252, 255);
+  doc.roundedRect(plotX, plotY, plotW, plotH, 1.2, 1.2, 'F');
+
   const valueToY = (val: number): number =>
     plotY + plotH - ((val - scale.min) / valRange) * plotH;
 
@@ -395,11 +444,14 @@ function drawRevenueVsCostChart(
     if (tick === 0) {
       doc.setDrawColor(148, 163, 184);
       doc.setLineWidth(0.35);
+      doc.line(plotX, ty, plotX + plotW, ty);
     } else {
       doc.setDrawColor(226, 232, 240);
       doc.setLineWidth(0.2);
+      doc.setLineDashPattern([0.9, 0.9], 0);
+      doc.line(plotX, ty, plotX + plotW, ty);
+      doc.setLineDashPattern([], 0);
     }
-    doc.line(plotX, ty, plotX + plotW, ty);
     doc.setTextColor(100, 116, 139);
     doc.text(formatPdfMoney(tick, general, { compact: true }), plotX - 1.8, ty + 1, { align: 'right' });
   }
@@ -427,7 +479,7 @@ function drawRevenueVsCostChart(
       const rectTop = Math.min(valY, zeroY);
       const rectH = Math.max(0.4, Math.abs(zeroY - valY));
       doc.setFillColor(...s.color);
-      doc.rect(bx, rectTop, barW, rectH, 'F');
+      doc.roundedRect(bx, rectTop, barW, rectH, 0.5, 0.5, 'F');
     });
 
     if (idx % labelStride === 0 || idx === operationalFlows.length - 1) {
@@ -457,6 +509,7 @@ function drawCumulativeCashFlowChart(
     h,
     'Arus Kas Kumulatif & Titik Payback',
     `Pemulihan modal nominal & Present Value (Tahun 0-${duration})`,
+    [139, 92, 246],
   );
 
   drawLegendItems(doc, x + w - 4, y + 15.5, [
@@ -476,6 +529,9 @@ function drawCumulativeCashFlowChart(
   const plotW = w - 28;
   const plotH = h - 27;
 
+  doc.setFillColor(250, 252, 255);
+  doc.roundedRect(plotX, plotY, plotW, plotH, 1.2, 1.2, 'F');
+
   const valueToY = (val: number): number =>
     plotY + plotH - ((val - scale.min) / valRange) * plotH;
   const indexToX = (yearIdx: number): number =>
@@ -489,13 +545,34 @@ function drawCumulativeCashFlowChart(
     if (tick === 0) {
       doc.setDrawColor(100, 116, 139);
       doc.setLineWidth(0.35);
+      doc.line(plotX, ty, plotX + plotW, ty);
     } else {
       doc.setDrawColor(226, 232, 240);
       doc.setLineWidth(0.2);
+      doc.setLineDashPattern([0.9, 0.9], 0);
+      doc.line(plotX, ty, plotX + plotW, ty);
+      doc.setLineDashPattern([], 0);
     }
-    doc.line(plotX, ty, plotX + plotW, ty);
     doc.setTextColor(100, 116, 139);
     doc.text(formatPdfMoney(tick, general, { compact: true }), plotX - 1.8, ty + 1, { align: 'right' });
+  }
+
+  // Soft shaded area above/below zero baseline
+  const zeroBaseY = Math.min(plotY + plotH, Math.max(plotY, valueToY(0)));
+  for (let i = 0; i < flows.length - 1; i++) {
+    const x1 = indexToX(flows[i].yearIndex);
+    const y1 = valueToY(flows[i].cumulativeCashFlow);
+    const x2 = indexToX(flows[i + 1].yearIndex);
+    const y2 = valueToY(flows[i + 1].cumulativeCashFlow);
+    if (flows[i].cumulativeCashFlow >= 0 && flows[i + 1].cumulativeCashFlow >= 0) {
+      doc.setFillColor(220, 252, 231);
+      doc.triangle(x1, zeroBaseY, x1, y1, x2, y2, 'F');
+      doc.triangle(x1, zeroBaseY, x2, y2, x2, zeroBaseY, 'F');
+    } else if (flows[i].cumulativeCashFlow <= 0 && flows[i + 1].cumulativeCashFlow <= 0) {
+      doc.setFillColor(255, 236, 239);
+      doc.triangle(x1, zeroBaseY, x1, y1, x2, y2, 'F');
+      doc.triangle(x1, zeroBaseY, x2, y2, x2, zeroBaseY, 'F');
+    }
   }
 
   // Payback vertical dashed line & badge
@@ -523,7 +600,7 @@ function drawCumulativeCashFlowChart(
 
   // PV Cumulative dashed purple line
   doc.setDrawColor(139, 92, 246);
-  doc.setLineWidth(0.55);
+  doc.setLineWidth(0.6);
   doc.setLineDashPattern([1.6, 1.1], 0);
   for (let i = 0; i < flows.length - 1; i++) {
     doc.line(
@@ -536,8 +613,8 @@ function drawCumulativeCashFlowChart(
   doc.setLineDashPattern([], 0);
 
   // Cumulative Cash Flow solid emerald line
-  doc.setDrawColor(16, 185, 129);
-  doc.setLineWidth(0.75);
+  doc.setDrawColor(5, 150, 105);
+  doc.setLineWidth(0.85);
   for (let i = 0; i < flows.length - 1; i++) {
     doc.line(
       indexToX(flows[i].yearIndex),
@@ -554,11 +631,15 @@ function drawCumulativeCashFlowChart(
     const pyNom = valueToY(cf.cumulativeCashFlow);
     const pyPv = valueToY(cf.cumulativePv);
 
+    doc.setFillColor(255, 255, 255);
+    doc.circle(px, pyPv, 1.15, 'F');
     doc.setFillColor(139, 92, 246);
-    doc.circle(px, pyPv, 0.85, 'F');
+    doc.circle(px, pyPv, 0.8, 'F');
 
-    doc.setFillColor(16, 185, 129);
-    doc.circle(px, pyNom, 1.05, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.circle(px, pyNom, 1.4, 'F');
+    doc.setFillColor(5, 150, 105);
+    doc.circle(px, pyNom, 1.0, 'F');
 
     if (idx % labelStride === 0 || idx === flows.length - 1) {
       doc.setFont('helvetica', 'normal');
@@ -586,6 +667,7 @@ function drawScenarioNpvChart(
     h,
     'Perbandingan NPV Antar Skenario',
     'Net Present Value pada skenario Pesimis, Moderat (Dasar), dan Optimis',
+    [0, 122, 255],
   );
 
   const npvs = scenarios.map((s) => s.result.npv);
@@ -667,6 +749,7 @@ function drawFinancialSummaryCard(
     h,
     'Ringkasan Struktur Keuangan',
     `Akumulasi nilai nominal selama ${state.general.duration} tahun proyeksi`,
+    [245, 158, 11],
   );
 
   const totalTax = result.cashFlows.reduce((sum, cf) => sum + cf.tax, 0);
@@ -687,10 +770,13 @@ function drawFinancialSummaryCard(
   const rowStep = (h - 21) / items.length;
 
   items.forEach((item) => {
+    doc.setFillColor(...item.color);
+    doc.circle(x + 5.5, rowY - 0.9, 1.0, 'F');
+
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(51, 65, 85);
-    doc.text(item.label, x + 4.5, rowY);
+    doc.text(item.label, x + 8.0, rowY);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
@@ -741,15 +827,26 @@ function sanitizePdfAscii(input: string): string {
     .trim();
 }
 
-function addSectionHeader(doc: jsPDF, title: string, marginX: number, contentWidth: number, y = 14): number {
+function addSectionHeader(
+  doc: jsPDF,
+  title: string,
+  marginX: number,
+  contentWidth: number,
+  y = 15,
+  accentRgb: [number, number, number] = [5, 150, 105],
+): number {
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(marginX, y - 4.6, contentWidth, 7.6, 1.5, 1.5, 'F');
+  doc.setFillColor(...accentRgb);
+  doc.roundedRect(marginX, y - 4.6, 1.8, 7.6, 0.7, 0.7, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10.2);
   doc.setTextColor(15, 23, 42);
-  doc.text(title, marginX, y);
+  doc.text(title, marginX + 4.2, y + 0.5);
   doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.35);
-  doc.line(marginX, y + 2.5, marginX + contentWidth, y + 2.5);
-  return y + 7;
+  doc.setLineWidth(0.32);
+  doc.line(marginX, y + 3.6, marginX + contentWidth, y + 3.6);
+  return y + 7.8;
 }
 
 function formatSwitchingBadge(item: {
@@ -794,6 +891,7 @@ function drawTornadoChart(
     h,
     'Diagram Tornado Sensitivitas NPV (+-20%)',
     `Peringkat komponen paling berpengaruh terhadap NPV dasar (${formatPdfMoney(baseNpv, general)})`,
+    [124, 58, 237],
   );
 
   drawLegendItems(doc, x + w - 4, y + 10.2, [
@@ -883,12 +981,12 @@ function drawTornadoChart(
     // Left (Downside) bar
     const leftW = Math.max(0.8, Math.min(halfBarW, (Math.abs(driver.lowDelta) / maxAbsDelta) * halfBarW));
     doc.setFillColor(239, 68, 68);
-    doc.rect(centerX - leftW, midY - barH / 2 + 0.3, leftW, barH - 0.6, 'F');
+    doc.roundedRect(centerX - leftW, midY - barH / 2 + 0.3, leftW, barH - 0.6, 0.5, 0.5, 'F');
 
     // Right (Upside) bar
     const rightW = Math.max(0.8, Math.min(halfBarW, (Math.abs(driver.highDelta) / maxAbsDelta) * halfBarW));
     doc.setFillColor(16, 185, 129);
-    doc.rect(centerX, midY - barH / 2 + 0.3, rightW, barH - 0.6, 'F');
+    doc.roundedRect(centerX, midY - barH / 2 + 0.3, rightW, barH - 0.6, 0.5, 0.5, 'F');
 
     // High NPV label
     doc.setTextColor(21, 128, 61);
@@ -922,7 +1020,7 @@ function drawSensitivityMatrixCard(
   w: number,
   h: number,
 ): void {
-  drawChartCardFrame(doc, x, y, w, h, title, subtitle);
+  drawChartCardFrame(doc, x, y, w, h, title, subtitle, [14, 165, 233]);
 
   const gridX = x + 4;
   const gridY = y + 14.5;
@@ -1037,7 +1135,10 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   const marginX = 12;
   const contentWidth = pageWidth - marginX * 2; // 273mm on A4 landscape
   const headerRgb: [number, number, number] = result.overallFeasible
-    ? [5, 150, 105]
+    ? [6, 78, 59]
+    : [136, 19, 55];
+  const headerAccent: [number, number, number] = result.overallFeasible
+    ? [16, 185, 129]
     : [225, 29, 72];
 
   // ==========================================
@@ -1065,24 +1166,35 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  const titleLines = doc.splitTextToSize(rawTitle, contentWidth - 72) as string[];
+  const titleLines = doc.splitTextToSize(rawTitle, contentWidth - 78) as string[];
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
-  const metaLines = doc.splitTextToSize(metaLine, contentWidth - 10) as string[];
+  const metaLines = doc.splitTextToSize(metaLine, contentWidth - 78) as string[];
 
   const titleLineH = 5.2;
   const metaLineH = 3.5;
-  const metaTopOffset = 7.4 + titleLines.length * titleLineH + 1.2;
-  const heroBannerH = Math.max(19, metaTopOffset + metaLines.length * metaLineH + 1.4);
+  const metaTopOffset = 7.4 + titleLines.length * titleLineH + 1.4;
+  const heroBannerH = Math.max(22, metaTopOffset + metaLines.length * metaLineH + 1.8);
+
+  // Soft elevation shadow under hero banner
+  doc.setFillColor(218, 224, 234);
+  doc.roundedRect(marginX + 0.5, 21.1, contentWidth, heroBannerH, 3, 3, 'F');
 
   doc.setFillColor(...headerRgb);
   doc.roundedRect(marginX, 20.5, contentWidth, heroBannerH, 3, 3, 'F');
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  // Subtle decorative geometric accent ring inside right edge
+  doc.setFillColor(...headerAccent);
+  doc.circle(pageWidth - marginX - 18, 20.5 + heroBannerH / 2, 10, 'F');
+  doc.setFillColor(...headerRgb);
+  doc.circle(pageWidth - marginX - 18, 20.5 + heroBannerH / 2, 6.5, 'F');
+
+  doc.setTextColor(226, 232, 240);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.0);
   doc.text('LAPORAN RINGKAS STUDI KELAYAKAN BISNIS', marginX + 5, 25.3);
 
+  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   titleLines.forEach((line, idx) => {
@@ -1091,56 +1203,153 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
+  doc.setTextColor(226, 232, 240);
   metaLines.forEach((line, idx) => {
     doc.text(line, marginX + 5, 20.5 + metaTopOffset + idx * metaLineH);
   });
 
+  // Executive Status Badge Card on right side of Hero Banner
+  const statusCardW = 58;
+  const statusCardH = Math.min(16, heroBannerH - 4.4);
+  const statusCardX = pageWidth - marginX - statusCardW - 4.5;
+  const statusCardY = 20.5 + (heroBannerH - statusCardH) / 2;
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(statusCardX, statusCardY, statusCardW, statusCardH, 2.2, 2.2, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('KEPUTUSAN KELAYAKAN', statusCardX + statusCardW / 2, statusCardY + 4.8, { align: 'center' });
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(9.8);
+  const statusColor: [number, number, number] = result.overallFeasible ? [5, 150, 105] : [225, 29, 72];
+  doc.setTextColor(...statusColor);
   doc.text(
-    `STATUS: ${result.overallFeasible ? 'PROYEK LAYAK' : 'TIDAK LAYAK'}`,
-    pageWidth - marginX - 5,
-    31.2,
-    { align: 'right' },
+    result.overallFeasible ? 'PROYEK LAYAK' : 'TIDAK LAYAK',
+    statusCardX + statusCardW / 2,
+    statusCardY + statusCardH - 3.6,
+    { align: 'center' },
   );
 
-  // KPI Summary Table (4 equal wide columns -> 68.25mm each, zero wrap)
-  const kpiColW = contentWidth / 4;
-  autoTable(doc, {
-    startY: 20.5 + heroBannerH + 2.5,
-    margin: { left: marginX, right: marginX },
-    head: [['Net Present Value (NPV)', 'Internal Rate of Return (IRR)', 'Payback Period', 'Profitability Index (PI)']],
-    body: [
-      [
-        `${fmtMoney(result.npv)}\n(${result.isNpvFeasible ? 'LAYAK' : 'TIDAK LAYAK'})`,
-        `${result.irr.value !== null ? formatPercent(result.irr.value) : 'Tidak ditemukan'}\n(WACC ${formatPercent(g.discountRate, 1)} - ${result.isIrrFeasible ? 'LAYAK' : 'TIDAK LAYAK'})`,
-        `${result.simplePayback.formatted}\n(Terdiskonto: ${result.discountedPayback.formatted})`,
-        `${formatIndex(result.pi)}\n(${result.isPiFeasible ? 'LAYAK' : 'TIDAK LAYAK'})`,
-      ],
-    ],
-    theme: 'grid',
-    headStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [51, 65, 85],
-      fontStyle: 'bold',
-      fontSize: 8.5,
+  // KPI Spotlight Cards (4 crisp cards matching Infografis visual language)
+  const kpiGap = 3.6;
+  const kpiCardW = (contentWidth - kpiGap * 3) / 4;
+  const kpiY = 20.5 + heroBannerH + 3.2;
+  const reportKpis: Array<{
+    title: string;
+    value: string;
+    sub: string;
+    status: string;
+    ok: boolean;
+    accent: [number, number, number];
+    pillBg: [number, number, number];
+    pillTxt: [number, number, number];
+  }> = [
+    {
+      title: 'NET PRESENT VALUE (NPV)',
+      value: fmtMoney(result.npv),
+      sub: result.isNpvFeasible ? 'NPV > 0 (Nilai tambah positif)' : 'NPV <= 0 (Belum layak)',
+      status: result.isNpvFeasible ? 'LAYAK' : 'TIDAK LAYAK',
+      ok: result.isNpvFeasible,
+      accent: [0, 122, 255],
+      pillBg: result.isNpvFeasible ? [236, 253, 245] : [255, 241, 242],
+      pillTxt: result.isNpvFeasible ? [6, 95, 70] : [159, 18, 57],
     },
-    bodyStyles: {
-      textColor: [15, 23, 42],
-      fontStyle: 'bold',
-      fontSize: 9.2,
-      cellPadding: 3,
+    {
+      title: 'INTERNAL RATE OF RETURN (IRR)',
+      value: result.irr.value !== null ? formatPercent(result.irr.value) : 'Tidak ditemukan',
+      sub: `Batas WACC ${formatPercent(g.discountRate, 1)}`,
+      status: result.isIrrFeasible ? 'LAYAK' : 'TIDAK LAYAK',
+      ok: result.isIrrFeasible,
+      accent: [124, 58, 237],
+      pillBg: result.isIrrFeasible ? [236, 253, 245] : [255, 241, 242],
+      pillTxt: result.isIrrFeasible ? [6, 95, 70] : [159, 18, 57],
     },
-    columnStyles: {
-      0: { cellWidth: kpiColW },
-      1: { cellWidth: kpiColW },
-      2: { cellWidth: kpiColW },
-      3: { cellWidth: kpiColW },
+    {
+      title: 'PAYBACK PERIOD',
+      value: sanitizePdfAscii(result.simplePayback.formatted),
+      sub: `Terdiskonto: ${sanitizePdfAscii(result.discountedPayback.formatted)}`,
+      status: result.isPaybackFeasible ? 'TERCAPAI' : 'MELEWATI',
+      ok: result.isPaybackFeasible,
+      accent: [245, 158, 11],
+      pillBg: result.isPaybackFeasible ? [236, 253, 245] : [255, 241, 242],
+      pillTxt: result.isPaybackFeasible ? [6, 95, 70] : [159, 18, 57],
     },
+    {
+      title: 'PROFITABILITY INDEX (PI)',
+      value: formatIndex(result.pi),
+      sub: 'Standar kelayakan > 1,00x',
+      status: result.isPiFeasible ? 'LAYAK' : 'TIDAK LAYAK',
+      ok: result.isPiFeasible,
+      accent: [16, 185, 129],
+      pillBg: result.isPiFeasible ? [236, 253, 245] : [255, 241, 242],
+      pillTxt: result.isPiFeasible ? [6, 95, 70] : [159, 18, 57],
+    },
+  ];
+
+  const kpiPrepared = reportKpis.map((item) => {
+    const innerW = kpiCardW - 8;
+    doc.setFont('helvetica', 'bold');
+    let valFontSize = 10.6;
+    doc.setFontSize(valFontSize);
+    while (valFontSize > 7.4 && doc.getTextWidth(item.value) > innerW) {
+      valFontSize = Number((valFontSize - 0.3).toFixed(2));
+      doc.setFontSize(valFontSize);
+    }
+    const valLines = doc.getTextWidth(item.value) <= innerW
+      ? [item.value]
+      : (doc.splitTextToSize(item.value, innerW) as string[]);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    const subLines = doc.splitTextToSize(item.sub, innerW - 18) as string[];
+    const neededH = Math.max(21.5, 9.5 + valLines.length * 4.2 + subLines.length * 3.2 + 2.5);
+    return { item, valFontSize, valLines, subLines, neededH };
+  });
+  const kpiCardH = Math.max(22, ...kpiPrepared.map((k) => k.neededH));
+
+  kpiPrepared.forEach(({ item, valFontSize, valLines, subLines }, idx) => {
+    const kx = marginX + idx * (kpiCardW + kpiGap);
+    doc.setFillColor(229, 234, 242);
+    doc.roundedRect(kx + 0.4, kpiY + 0.5, kpiCardW, kpiCardH, 2.2, 2.2, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.28);
+    doc.roundedRect(kx, kpiY, kpiCardW, kpiCardH, 2.2, 2.2, 'FD');
+
+    doc.setFillColor(...item.accent);
+    doc.roundedRect(kx + 0.3, kpiY + 0.25, kpiCardW - 0.6, 1.3, 0.6, 0.6, 'F');
+    doc.circle(kx + 4.4, kpiY + 5.2, 0.85, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(item.title, kx + 6.4, kpiY + 5.9);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(valFontSize);
+    doc.setTextColor(15, 23, 42);
+    valLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 4, kpiY + 11.8 + lIdx * 4.2);
+    });
+
+    const bottomRowY = kpiY + kpiCardH - 3.6;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(100, 116, 139);
+    subLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 4, bottomRowY - (subLines.length - 1 - lIdx) * 3.1);
+    });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.0);
+    const pillW = doc.getTextWidth(item.status) + 4.4;
+    doc.setFillColor(...item.pillBg);
+    doc.roundedRect(kx + kpiCardW - pillW - 3.5, bottomRowY - 3.0, pillW, 4.1, 2.0, 2.0, 'F');
+    doc.setTextColor(...item.pillTxt);
+    doc.text(item.status, kx + kpiCardW - 3.5 - pillW / 2, bottomRowY - 0.2, { align: 'center' });
   });
 
-  // Conclusion Box
-  let cursorY = getLastAutoTableFinalY(doc, 57) + 5;
+  // Conclusion Box with vertical accent bar
+  let cursorY = kpiY + kpiCardH + 5.2;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
@@ -1149,14 +1358,16 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.3);
   doc.setTextColor(51, 65, 85);
-  const conclusionLines = doc.splitTextToSize(result.conclusion, contentWidth - 6) as string[];
+  const conclusionLines = doc.splitTextToSize(result.conclusion, contentWidth - 10) as string[];
   const boxHeight = conclusionLines.length * 4.1 + 4.8;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
   doc.roundedRect(marginX, cursorY + 2, contentWidth, boxHeight, 2, 2, 'FD');
-  doc.text(conclusionLines, marginX + 3, cursorY + 6.2);
+  doc.setFillColor(...headerAccent);
+  doc.roundedRect(marginX, cursorY + 2, 1.8, boxHeight, 0.8, 0.8, 'F');
+  drawJustifiedLines(doc, conclusionLines, marginX + 5.2, cursorY + 6.2, contentWidth - 10, 4.1);
 
-  cursorY += boxHeight + 6.5;
+  cursorY += boxHeight + 6.0;
 
   // Scenario Comparison Table (explicit column widths summing to 273mm so NPV never wraps)
   const scenarios = calculateScenarioComparison(state);
@@ -1240,7 +1451,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         theme: 'grid',
         columnStyles: {
           0: { cellWidth: 48, fontStyle: 'bold', fillColor: [248, 250, 252] },
-          1: { cellWidth: contentWidth - 48 },
+          1: { cellWidth: contentWidth - 48, halign: 'justify' },
         },
         bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 2.2 },
       });
@@ -1257,9 +1468,9 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         headStyles: { fillColor: [88, 86, 214], textColor: [255, 255, 255], fontSize: 8 },
         bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42], cellPadding: 2 },
         columnStyles: {
-          0: { cellWidth: 78 },
+          0: { cellWidth: 78, halign: 'justify' },
           1: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
-          2: { cellWidth: contentWidth - 110 },
+          2: { cellWidth: contentWidth - 110, halign: 'justify' },
         },
       });
     }
@@ -1787,7 +1998,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     doc.setLineWidth(0.3);
     doc.roundedRect(marginX, bepY, contentWidth, unitBannerH, 1.5, 1.5, 'FD');
     doc.setTextColor(30, 64, 175);
-    doc.text(unitBannerLines, marginX + 3.5, bepY + 4.8);
+    drawJustifiedLines(doc, unitBannerLines, marginX + 3.5, bepY + 4.8, contentWidth - 7, 3.8);
     bepY += unitBannerH + 3.5;
   } else {
     bepY += 2;
@@ -1835,7 +2046,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       1: { cellWidth: 28, halign: 'right' },
       2: { cellWidth: 34, halign: 'right', fontStyle: 'bold' },
       3: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
-      4: { cellWidth: contentWidth - 146 },
+      4: { cellWidth: contentWidth - 146, halign: 'justify' },
     },
     didParseCell: (data) => {
       if (data.section === 'head') {
@@ -2211,7 +2422,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 2.3 },
     columnStyles: {
       0: { cellWidth: 68, fontStyle: 'bold', fillColor: [248, 250, 252] },
-      1: { cellWidth: contentWidth - 68 },
+      1: { cellWidth: contentWidth - 68, halign: 'justify' },
     },
   });
 
@@ -2231,22 +2442,42 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   doc.setTextColor(100, 116, 139);
   doc.text(`Tanggal Penyusunan Laporan: ${reportDateStr}`, marginX, methY);
 
-  // Page footer numbering
+  // Top bleed accent & running header/footer on every page
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
+    doc.setFillColor(...headerRgb);
+    doc.rect(0, 0, pageWidth, 1.8, 'F');
+
+    if (p >= 2) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(100, 116, 139);
+      doc.text(sanitizePdfAscii(rawTitle), marginX, 7.2);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Laporan Studi Kelayakan Investasi', pageWidth - marginX, 7.2, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.22);
+      doc.line(marginX, 8.8, pageWidth - marginX, 8.8);
+    }
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.25);
+    doc.line(marginX, pageHeight - 10, pageWidth - marginX, pageHeight - 10);
+
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      'Danantara Indonesia | PT Perkebunan Nusantara III (Persero) | PT Perkebunan Nusantara I',
+      'Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif',
       marginX,
-      pageHeight - 6,
+      pageHeight - 5.6,
     );
+    doc.setFont('helvetica', 'bold');
     doc.text(
       `Feasibility Study Calculator | Halaman ${p} dari ${totalPages}`,
       pageWidth - marginX,
-      pageHeight - 6,
+      pageHeight - 5.6,
       { align: 'right' },
     );
   }

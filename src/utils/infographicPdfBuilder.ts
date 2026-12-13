@@ -156,6 +156,43 @@ function wrapFullLines(doc: jsPDF, text: string, maxWidth: number): string[] {
   return lines.length > 0 ? lines : ['-'];
 }
 
+function drawJustifiedLines(
+  doc: jsPDF,
+  lines: string[],
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+): void {
+  lines.forEach((rawLine, idx) => {
+    const lineY = y + idx * lineHeight;
+    const trimmed = rawLine.trim();
+    if (!trimmed) return;
+    const isLastLine = idx === lines.length - 1;
+    if (isLastLine) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    const words = trimmed.split(/\s+/);
+    if (words.length < 2) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    const wordsWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
+    const gapTotal = maxWidth - wordsWidth;
+    const spaceGap = gapTotal / (words.length - 1);
+    if (gapTotal <= 0 || wordsWidth < maxWidth * 0.55 || spaceGap > maxWidth * 0.16) {
+      doc.text(trimmed, x, lineY);
+      return;
+    }
+    let cx = x;
+    words.forEach((word) => {
+      doc.text(word, cx, lineY);
+      cx += doc.getTextWidth(word) + spaceGap;
+    });
+  });
+}
+
 function fitOrWrapText(
   doc: jsPDF,
   text: string,
@@ -250,14 +287,18 @@ function drawCard(
   options?: { fill?: Rgb; border?: Rgb; radius?: number; topAccent?: Rgb },
 ): void {
   const radius = options?.radius ?? 3;
+  // Subtle crisp elevation shadow (no offset shift to card bounds)
+  doc.setFillColor(229, 234, 242);
+  doc.roundedRect(x + 0.45, y + 0.55, w, h, radius, radius, 'F');
+
   doc.setFillColor(...(options?.fill ?? COLORS.white));
   doc.setDrawColor(...(options?.border ?? COLORS.border));
-  doc.setLineWidth(0.3);
+  doc.setLineWidth(0.28);
   doc.roundedRect(x, y, w, h, radius, radius, 'FD');
 
   if (options?.topAccent) {
     doc.setFillColor(...options.topAccent);
-    doc.roundedRect(x + 0.2, y + 0.2, w - 0.4, 1.8, 0.9, 0.9, 'F');
+    doc.roundedRect(x + 0.4, y + 0.3, w - 0.8, 1.5, 0.75, 0.75, 'F');
   }
 }
 
@@ -284,9 +325,12 @@ function drawPill(
   return w;
 }
 
-function drawCanvasBackground(doc: jsPDF): void {
+function drawCanvasBackground(doc: jsPDF, accentTop: Rgb = COLORS.slateDark): void {
   doc.setFillColor(...COLORS.bgCanvas);
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
+  // Subtle top institutional bleed accent bar
+  doc.setFillColor(...accentTop);
+  doc.rect(0, 0, PAGE_W, 2.2, 'F');
 }
 
 function drawFooter(
@@ -315,7 +359,7 @@ function drawFooter(
   doc.setFontSize(6.8);
   doc.setTextColor(...COLORS.inkMuted);
   doc.text(
-    sanitizePdfText(`Danantara Indonesia | PTPN III (Persero) | PTPN I | ${fxNote} | ${dateText}`),
+    sanitizePdfText(`Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif | ${fxNote} | ${dateText}`),
     MARGIN_X,
     PAGE_H - 6.5,
   );
@@ -377,6 +421,10 @@ function drawRevenueVsCostChart(
   const valueToY = (val: number): number =>
     plotY + plotH - ((val - scale.min) / valRange) * plotH;
 
+  // Subtle chart plot backdrop
+  doc.setFillColor(250, 252, 255);
+  doc.roundedRect(plotX, plotY, plotW, plotH, 1.2, 1.2, 'F');
+
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(5.8);
   for (const tick of scale.ticks) {
@@ -384,11 +432,14 @@ function drawRevenueVsCostChart(
     if (tick === 0) {
       doc.setDrawColor(148, 163, 184);
       doc.setLineWidth(0.32);
+      doc.line(plotX, ty, plotX + plotW, ty);
     } else {
-      doc.setDrawColor(...COLORS.borderSoft);
-      doc.setLineWidth(0.2);
+      doc.setDrawColor(...COLORS.border);
+      doc.setLineWidth(0.18);
+      doc.setLineDashPattern([0.8, 0.8], 0);
+      doc.line(plotX, ty, plotX + plotW, ty);
+      doc.setLineDashPattern([], 0);
     }
-    doc.line(plotX, ty, plotX + plotW, ty);
     doc.setTextColor(...COLORS.inkMuted);
     doc.text(formatPdfMoney(tick, state.general, { compact: true }), plotX - 1.5, ty + 0.9, {
       align: 'right',
@@ -416,7 +467,7 @@ function drawRevenueVsCostChart(
       const top = Math.min(valY, zeroY);
       const barH = Math.max(0.4, Math.abs(zeroY - valY));
       doc.setFillColor(...s.color);
-      doc.roundedRect(bx, top, barW, barH, 0.35, 0.35, 'F');
+      doc.roundedRect(bx, top, barW, barH, 0.45, 0.45, 'F');
     });
 
     if (idx % labelStride === 0 || idx === operationalFlows.length - 1) {
@@ -479,6 +530,10 @@ function drawCumulativeCurveChart(
   const indexToX = (yearIdx: number): number =>
     plotX + (duration > 0 ? (yearIdx / duration) * plotW : 0);
 
+  // Subtle chart plot backdrop
+  doc.setFillColor(250, 252, 255);
+  doc.roundedRect(plotX, plotY, plotW, plotH, 1.2, 1.2, 'F');
+
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(5.8);
   for (const tick of scale.ticks) {
@@ -486,15 +541,38 @@ function drawCumulativeCurveChart(
     if (tick === 0) {
       doc.setDrawColor(100, 116, 139);
       doc.setLineWidth(0.35);
+      doc.line(plotX, ty, plotX + plotW, ty);
     } else {
-      doc.setDrawColor(...COLORS.borderSoft);
-      doc.setLineWidth(0.2);
+      doc.setDrawColor(...COLORS.border);
+      doc.setLineWidth(0.18);
+      doc.setLineDashPattern([0.8, 0.8], 0);
+      doc.line(plotX, ty, plotX + plotW, ty);
+      doc.setLineDashPattern([], 0);
     }
-    doc.line(plotX, ty, plotX + plotW, ty);
     doc.setTextColor(...COLORS.inkMuted);
     doc.text(formatPdfMoney(tick, state.general, { compact: true }), plotX - 1.5, ty + 0.9, {
       align: 'right',
     });
+  }
+
+  // Soft shaded area under cumulative nominal curve relative to zero baseline
+  const zeroBaseY = Math.min(plotY + plotH, Math.max(plotY, valueToY(0)));
+  for (let i = 0; i < flows.length - 1; i++) {
+    const x1 = indexToX(flows[i].yearIndex);
+    const y1 = valueToY(flows[i].cumulativeCashFlow);
+    const x2 = indexToX(flows[i + 1].yearIndex);
+    const y2 = valueToY(flows[i + 1].cumulativeCashFlow);
+    const isPositiveSeg = flows[i].cumulativeCashFlow >= 0 && flows[i + 1].cumulativeCashFlow >= 0;
+    const isNegativeSeg = flows[i].cumulativeCashFlow <= 0 && flows[i + 1].cumulativeCashFlow <= 0;
+    if (isPositiveSeg) {
+      doc.setFillColor(220, 252, 231);
+      doc.triangle(x1, zeroBaseY, x1, y1, x2, y2, 'F');
+      doc.triangle(x1, zeroBaseY, x2, y2, x2, zeroBaseY, 'F');
+    } else if (isNegativeSeg) {
+      doc.setFillColor(255, 236, 239);
+      doc.triangle(x1, zeroBaseY, x1, y1, x2, y2, 'F');
+      doc.triangle(x1, zeroBaseY, x2, y2, x2, zeroBaseY, 'F');
+    }
   }
 
   // Payback vertical dashed guide & label pill
@@ -522,7 +600,7 @@ function drawCumulativeCurveChart(
 
   // PV Cumulative dashed purple line
   doc.setDrawColor(...COLORS.purple);
-  doc.setLineWidth(0.55);
+  doc.setLineWidth(0.58);
   doc.setLineDashPattern([1.4, 1], 0);
   for (let i = 0; i < flows.length - 1; i++) {
     doc.line(
@@ -535,8 +613,8 @@ function drawCumulativeCurveChart(
   doc.setLineDashPattern([], 0);
 
   // Cumulative Cash Flow solid emerald line
-  doc.setDrawColor(...COLORS.emeraldBright);
-  doc.setLineWidth(0.75);
+  doc.setDrawColor(...COLORS.emerald);
+  doc.setLineWidth(0.85);
   for (let i = 0; i < flows.length - 1; i++) {
     doc.line(
       indexToX(flows[i].yearIndex),
@@ -549,10 +627,18 @@ function drawCumulativeCurveChart(
   const labelStride = Math.max(1, Math.ceil(flows.length / 7));
   flows.forEach((cf, idx) => {
     const px = indexToX(cf.yearIndex);
+    const pyPv = valueToY(cf.cumulativePv);
+    const pyNom = valueToY(cf.cumulativeCashFlow);
+
+    doc.setFillColor(...COLORS.white);
+    doc.circle(px, pyPv, 1.05, 'F');
     doc.setFillColor(...COLORS.purple);
-    doc.circle(px, valueToY(cf.cumulativePv), 0.75, 'F');
-    doc.setFillColor(...COLORS.emeraldBright);
-    doc.circle(px, valueToY(cf.cumulativeCashFlow), 0.95, 'F');
+    doc.circle(px, pyPv, 0.72, 'F');
+
+    doc.setFillColor(...COLORS.white);
+    doc.circle(px, pyNom, 1.3, 'F');
+    doc.setFillColor(...COLORS.emerald);
+    doc.circle(px, pyNom, 0.92, 'F');
 
     if (idx % labelStride === 0 || idx === flows.length - 1) {
       doc.setFont('helvetica', 'normal');
@@ -837,9 +923,16 @@ function drawDonutChartVector(
     });
   }
 
+  // Subtle outer halo & crisp inner hole ring
+  doc.setDrawColor(...COLORS.borderSoft);
+  doc.setLineWidth(0.5);
+  doc.circle(cx, cy, outerR + 0.5, 'S');
+
   // Hollow inner circle
   doc.setFillColor(...COLORS.white);
-  doc.circle(cx, cy, innerR, 'F');
+  doc.setDrawColor(...COLORS.borderSoft);
+  doc.setLineWidth(0.35);
+  doc.circle(cx, cy, innerR, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
@@ -1328,13 +1421,13 @@ export function buildInfographicPdfDocument(
   const projectTitle = sanitizePdfText(g.projectName.trim() || 'Proyek Investasi Tanpa Nama');
   const displayCurrency = normalizeCurrencyCode(g.displayCurrency);
   const unitModalLabel = displayCurrency === 'IDR' ? 'Rp 1' : `1 ${displayCurrency}`;
-  const heroBg: Rgb = result.overallFeasible ? COLORS.emeraldDark : COLORS.roseDark;
+  const heroBg: Rgb = result.overallFeasible ? [6, 78, 59] : [136, 19, 55];
   const heroAccent: Rgb = result.overallFeasible ? COLORS.emeraldBright : COLORS.rose;
 
   // ============================================================================
   // HALAMAN 1: INFOGRAFIS RINGKASAN EKSEKUTIF & KINERJA KEUANGAN
   // ============================================================================
-  drawCanvasBackground(doc);
+  drawCanvasBackground(doc, heroBg);
 
   // 0. CORPORATE PARTNER LOGO STRIP (y = 7.5..18)
   drawPdfCorporateLogoBar(doc, MARGIN_X, 7.5, CONTENT_W, {
@@ -1378,14 +1471,25 @@ export function buildInfographicPdfDocument(
   const heroTopH = Math.max(23.6, titleStartOffset + titleLines.length * titleLineH + 1.2);
   const heroH = heroTopH + 13.0;
 
+  // Soft elevation shadow under hero banner
+  doc.setFillColor(218, 224, 234);
+  doc.roundedRect(heroX + 0.5, heroY + 0.7, heroW, heroH, 3.8, 3.8, 'F');
+
   doc.setFillColor(...heroBg);
   doc.roundedRect(heroX, heroY, heroW, heroH, 3.8, 3.8, 'F');
 
-  // Subtle decorative circles strictly inside right side of banner
+  // Subtle decorative concentric geometric rings & horizontal hairline divider
   doc.setFillColor(...heroAccent);
-  doc.circle(heroX + heroW - 18, heroY + 12, 10, 'F');
+  doc.circle(heroX + heroW - 18, heroY + 12, 11.5, 'F');
   doc.setFillColor(...heroBg);
-  doc.circle(heroX + heroW - 18, heroY + 12, 6.4, 'F');
+  doc.circle(heroX + heroW - 18, heroY + 12, 8.2, 'F');
+  doc.setFillColor(...heroAccent);
+  doc.circle(heroX + heroW - 18, heroY + 12, 4.8, 'F');
+  doc.setFillColor(...heroBg);
+  doc.circle(heroX + heroW - 18, heroY + 12, 2.5, 'F');
+  doc.setDrawColor(...heroAccent);
+  doc.setLineWidth(0.28);
+  doc.line(heroX + 5, heroY + heroTopH + 0.5, heroX + heroW - 5, heroY + heroTopH + 0.5);
 
   // Top Pill & Period
   const heroPillW = drawPill(
@@ -1464,12 +1568,12 @@ export function buildInfographicPdfDocument(
     doc.text(c.label, cx + 5.3, cy + 2.8, { align: 'center' });
   });
 
-  // Hero Bottom Strip (4 Key Parameter Chips)
-  const heroChips = [
-    { label: 'Total Investasi', val: formatPdfMoney(result.totalInvestmentNominal, g, { compact: true }) },
-    { label: 'WACC / Diskonto', val: formatPdfPercent(g.discountRate, 1) },
-    { label: 'Tarif Pajak', val: formatPdfPercent(g.taxRate, 1) },
-    { label: 'Total Pendapatan', val: formatPdfMoney(result.totalRevenueNominal, g, { compact: true }) },
+  // Hero Bottom Strip (4 Key Parameter Chips with subtle colored left accent)
+  const heroChips: Array<{ label: string; val: string; accent: Rgb }> = [
+    { label: 'Total Investasi', val: formatPdfMoney(result.totalInvestmentNominal, g, { compact: true }), accent: COLORS.amberBright },
+    { label: 'WACC / Diskonto', val: formatPdfPercent(g.discountRate, 1), accent: COLORS.blue },
+    { label: 'Tarif Pajak', val: formatPdfPercent(g.taxRate, 1), accent: COLORS.purple },
+    { label: 'Total Pendapatan', val: formatPdfMoney(result.totalRevenueNominal, g, { compact: true }), accent: COLORS.emeraldBright },
   ];
   const chipW = (heroW - 10 - 9) / 4;
   heroChips.forEach((chip, idx) => {
@@ -1477,15 +1581,17 @@ export function buildInfographicPdfDocument(
     const cy = heroY + heroTopH + 2.0;
     doc.setFillColor(255, 255, 255);
     doc.roundedRect(cx, cy, chipW, 8.9, 1.8, 1.8, 'F');
+    doc.setFillColor(...chip.accent);
+    doc.roundedRect(cx + 0.9, cy + 1.6, 1.0, 5.7, 0.5, 0.5, 'F');
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.7);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(chip.label, cx + 2.8, cy + 3.4);
+    doc.text(chip.label, cx + 3.4, cy + 3.4);
     doc.setFont('helvetica', 'bold');
-    const chipValFitted = fitOrWrapText(doc, chip.val, chipW - 5.2, 7.6, 5.4);
+    const chipValFitted = fitOrWrapText(doc, chip.val, chipW - 5.8, 7.6, 5.4);
     doc.setFontSize(chipValFitted.fontSize);
     doc.setTextColor(...COLORS.ink);
-    doc.text(chipValFitted.lines[0], cx + 2.8, cy + 7.2);
+    doc.text(chipValFitted.lines[0], cx + 3.4, cy + 7.2);
   });
 
   // 2. FOUR KPI SPOTLIGHT CARDS
@@ -1569,10 +1675,13 @@ export function buildInfographicPdfDocument(
     const cx = MARGIN_X + idx * (kpiW + kpiGap);
     drawCard(doc, cx, kpiY, kpiW, kpiH, { radius: 2.8, topAccent: card.accent });
 
+    doc.setFillColor(...card.accent);
+    doc.circle(cx + 4.3, kpiY + 5.5, 0.85, 'F');
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.2);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(card.title, cx + 3.5, kpiY + 6.2);
+    doc.text(card.title, cx + 6.2, kpiY + 6.2);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(valFitted.fontSize);
@@ -1645,9 +1754,7 @@ export function buildInfographicPdfDocument(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(conclFontSize);
   doc.setTextColor(...COLORS.inkSub);
-  conclLines.forEach((line, lIdx) => {
-    doc.text(line, MARGIN_X + 4, conclY + 10.3 + lIdx * conclLineH);
-  });
+  drawJustifiedLines(doc, conclLines, MARGIN_X + 4, conclY + 10.3, conclLeftW - 8, conclLineH);
 
   // Peak highlight chip inside bottom of conclusion card
   const peakBoxY = conclY + conclH - peakBoxH - 2.1;
@@ -1815,10 +1922,13 @@ export function buildInfographicPdfDocument(
   const rowStepSummary = (summaryH - 17) / summaryRows.length;
   let barRowY = summaryY + 15.2;
   summaryRows.forEach((row) => {
+    doc.setFillColor(...row.color);
+    doc.circle(MARGIN_X + 5.4, barRowY - 0.8, 0.9, 'F');
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
     doc.setTextColor(...COLORS.ink);
-    doc.text(row.label, MARGIN_X + 4.5, barRowY);
+    doc.text(row.label, MARGIN_X + 7.4, barRowY);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.2);
@@ -1845,7 +1955,7 @@ export function buildInfographicPdfDocument(
   // HALAMAN 2: STRUKTUR KOMPONEN (DONUT), SKENARIO & MATRIKS RISIKO
   // ============================================================================
   doc.addPage();
-  drawCanvasBackground(doc);
+  drawCanvasBackground(doc, COLORS.slateDark);
 
   // 0. CORPORATE PARTNER LOGO STRIP (y = 7.5..18)
   drawPdfCorporateLogoBar(doc, MARGIN_X, 7.5, CONTENT_W, {
@@ -2405,35 +2515,51 @@ export function buildInfographicPdfDocument(
   drawSafetyThresholdCard(doc, state, result, bepReport, MARGIN_X, page2CursorY, CONTENT_W, topLayout.safetyH);
 
   // 4. PROFIL BISNIS & MATRIKS RISIKO (always fits completely on Page 2, zero overflow page, zero '...')
-  drawCard(doc, MARGIN_X, bottomY, bottomSolved.leftNoteW, bottomH, { radius: 3 });
+  drawCard(doc, MARGIN_X, bottomY, bottomSolved.leftNoteW, bottomH, {
+    radius: 3,
+    topAccent: COLORS.blue,
+  });
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLORS.ink);
-  doc.text('Profil Bisnis & Asumsi Kunci', MARGIN_X + 4.5, bottomY + 5.2);
+  doc.text('Profil Bisnis & Asumsi Kunci', MARGIN_X + 4.5, bottomY + 5.6);
 
   let ny = bottomY + 9.4;
-  bottomSolved.noteBlocks.forEach((sec) => {
+  const noteAccents: Rgb[] = [COLORS.blue, COLORS.emerald, COLORS.purple, COLORS.amber];
+  bottomSolved.noteBlocks.forEach((sec, secIdx) => {
+    const acc = noteAccents[secIdx % noteAccents.length];
+    doc.setFillColor(...acc);
+    doc.roundedRect(MARGIN_X + 4.3, ny - 2.1, 1.0, 2.5, 0.4, 0.4, 'F');
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(bottomSolved.noteLabelFont);
-    doc.setTextColor(...COLORS.blue);
-    doc.text(sec.label, MARGIN_X + 4.5, ny);
+    doc.setTextColor(...acc);
+    doc.text(sec.label, MARGIN_X + 6.4, ny);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(bottomSolved.noteFont);
     doc.setTextColor(...COLORS.inkSub);
     const titleGap = Number((3.2 * Math.max(0.7, bottomSolved.scale)).toFixed(2));
-    sec.lines.forEach((line, lIdx) => {
-      doc.text(line, MARGIN_X + 4.5, ny + titleGap + lIdx * bottomSolved.noteLineH);
-    });
+    drawJustifiedLines(
+      doc,
+      sec.lines,
+      MARGIN_X + 4.5,
+      ny + titleGap,
+      bottomSolved.leftNoteW - 9,
+      bottomSolved.noteLineH,
+    );
     ny += sec.height;
   });
 
   const rx = MARGIN_X + bottomSolved.leftNoteW + 3;
-  drawCard(doc, rx, bottomY, bottomSolved.rightRiskW, bottomH, { radius: 3 });
+  drawCard(doc, rx, bottomY, bottomSolved.rightRiskW, bottomH, {
+    radius: 3,
+    topAccent: COLORS.rose,
+  });
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...COLORS.ink);
-  doc.text('Peta Risiko & Strategi Mitigasi', rx + 4.5, bottomY + 5.2);
+  doc.text('Peta Risiko & Strategi Mitigasi', rx + 4.5, bottomY + 5.6);
 
   let rpx = rx + 4.5;
   rpx +=
@@ -2528,9 +2654,14 @@ export function buildInfographicPdfDocument(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(bottomSolved.riskMitFont);
     doc.setTextColor(...COLORS.inkSub);
-    risk.mitLines.forEach((line, lIdx) => {
-      doc.text(line, cardX + 3.4, mitStartY + lIdx * bottomSolved.riskMitLineH);
-    });
+    drawJustifiedLines(
+      doc,
+      risk.mitLines,
+      cardX + 3.4,
+      mitStartY,
+      Math.max(20, bottomSolved.riskColW - 6),
+      bottomSolved.riskMitLineH,
+    );
   };
 
   if (bottomSolved.riskCols === 1) {

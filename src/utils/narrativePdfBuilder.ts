@@ -33,7 +33,7 @@ const PAGE_H = 297;
 const MARGIN_X = 14;
 const CONTENT_W = PAGE_W - MARGIN_X * 2; // 182mm
 const BOTTOM_LIMIT_Y = PAGE_H - 18; // Leave room for footer
-const TOP_CONTINUATION_Y = 16;
+const TOP_CONTINUATION_Y = 17.5;
 
 const COLORS = {
   ink: [15, 23, 42] as Rgb,
@@ -41,12 +41,19 @@ const COLORS = {
   inkMuted: [100, 116, 139] as Rgb,
   border: [226, 232, 240] as Rgb,
   surface: [248, 250, 252] as Rgb,
+  shadow: [230, 235, 243] as Rgb,
   emerald: [5, 150, 105] as Rgb,
+  deepEmerald: [6, 78, 59] as Rgb,
   emeraldLight: [236, 253, 245] as Rgb,
   rose: [225, 29, 72] as Rgb,
+  deepRose: [136, 19, 55] as Rgb,
   roseLight: [255, 241, 242] as Rgb,
-  blue: [0, 122, 255] as Rgb,
-  slateDark: [30, 41, 59] as Rgb,
+  blue: [37, 99, 235] as Rgb,
+  blueLight: [239, 246, 255] as Rgb,
+  purple: [124, 58, 237] as Rgb,
+  amber: [217, 119, 6] as Rgb,
+  amberLight: [254, 243, 199] as Rgb,
+  slateDark: [15, 23, 42] as Rgb,
 };
 
 function sanitizePdfAscii(input: string): string {
@@ -573,6 +580,10 @@ export function buildNarrativePdfDocument(
   const displayCurrency = normalizeCurrencyCode(g.displayCurrency);
   const rateToIdr = resolveCurrencyRateToIdr(displayCurrency, g);
   const headerRgb: Rgb = result.overallFeasible ? COLORS.emerald : COLORS.rose;
+  const heroDeepRgb: Rgb = result.overallFeasible ? COLORS.deepEmerald : COLORS.deepRose;
+  const heroRingOuterRgb: Rgb = result.overallFeasible ? [16, 104, 80] : [165, 32, 72];
+  const heroRingInnerRgb: Rgb = result.overallFeasible ? [22, 124, 96] : [188, 44, 88];
+  const heroDividerRgb: Rgb = result.overallFeasible ? [52, 158, 125] : [214, 72, 112];
 
   // ==========================================
   // PAGE 1 HEADER: CORPORATE LOGO BAR + HERO + KPI STRIP
@@ -582,7 +593,7 @@ export function buildNarrativePdfDocument(
     rightBadgeFill: headerRgb,
   });
 
-  const bannerY = 9 + logoBarH + 3;
+  const bannerY = 9 + logoBarH + 3.2;
   const rawHeroTitle = sanitizePdfAscii(options?.title || projectName);
   const subtitleText = sanitizePdfAscii(options?.subtitle || 'RINGKASAN NARATIF STUDI KELAYAKAN BISNIS');
 
@@ -594,85 +605,134 @@ export function buildNarrativePdfDocument(
     `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} Thn) | WACC ${formatPercent(g.discountRate, 1)} | Pajak ${formatPercent(g.taxRate, 1)} | ${currencyMeta}`,
   );
 
+  const badgeW = 48;
+  const textMaxW = CONTENT_W - badgeW - 14;
+
   doc.setFont('helvetica', 'bold');
-  const titleFontSize = 12.2;
+  const titleFontSize = 12.6;
   doc.setFontSize(titleFontSize);
-  const titleLines = doc.splitTextToSize(rawHeroTitle, CONTENT_W - 52) as string[];
+  const titleLines = doc.splitTextToSize(rawHeroTitle, textMaxW) as string[];
 
   doc.setFont('helvetica', 'normal');
   const metaFontSize = 7.2;
   doc.setFontSize(metaFontSize);
-  const metaLines = doc.splitTextToSize(metaLine, CONTENT_W - 9) as string[];
+  const metaLines = doc.splitTextToSize(metaLine, textMaxW) as string[];
 
-  const titleLineH = 4.9;
-  const metaLineH = 3.4;
-  const metaStartYOffset = 7.4 + titleLines.length * titleLineH + 1.2;
-  const bannerH = Math.max(22, metaStartYOffset + metaLines.length * metaLineH + 1.8);
+  const titleLineH = 5.0;
+  const metaLineH = 3.5;
+  const dividerOffset = 8.4 + titleLines.length * titleLineH + 1.2;
+  const metaStartYOffset = dividerOffset + 3.8;
+  const bannerH = Math.max(25, metaStartYOffset + metaLines.length * metaLineH + 2.2);
 
-  doc.setFillColor(...headerRgb);
-  doc.roundedRect(MARGIN_X, bannerY, CONTENT_W, bannerH, 2.8, 2.8, 'F');
+  // Soft elevation shadow + deep corporate hero banner
+  doc.setFillColor(...COLORS.shadow);
+  doc.roundedRect(MARGIN_X + 0.6, bannerY + 0.8, CONTENT_W, bannerH, 3.0, 3.0, 'F');
+  doc.setFillColor(...heroDeepRgb);
+  doc.roundedRect(MARGIN_X, bannerY, CONTENT_W, bannerH, 3.0, 3.0, 'F');
+
+  // Subtle concentric geometric rings inside right half of banner
+  const ringCx = PAGE_W - MARGIN_X - badgeW * 0.65;
+  const ringCy = bannerY + bannerH * 0.5;
+  const maxRingR = Math.min(10.5, bannerH * 0.42);
+  doc.setDrawColor(...heroRingOuterRgb);
+  doc.setLineWidth(0.5);
+  doc.circle(ringCx, ringCy, maxRingR, 'S');
+  doc.setDrawColor(...heroRingInnerRgb);
+  doc.setLineWidth(0.35);
+  doc.circle(ringCx, ringCy, maxRingR * 0.64, 'S');
+
+  doc.setTextColor(226, 242, 236);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.8);
+  doc.text(subtitleText.toUpperCase(), MARGIN_X + 5.2, bannerY + 5.6);
 
   doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.2);
-  doc.text(subtitleText, MARGIN_X + 4.5, bannerY + 5.2);
-
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(titleFontSize);
   titleLines.forEach((line, idx) => {
-    doc.text(line, MARGIN_X + 4.5, bannerY + 10.6 + idx * titleLineH);
+    doc.text(line, MARGIN_X + 5.2, bannerY + 11.2 + idx * titleLineH);
   });
 
+  doc.setDrawColor(...heroDividerRgb);
+  doc.setLineWidth(0.3);
+  doc.line(MARGIN_X + 5.2, bannerY + dividerOffset, MARGIN_X + 5.2 + textMaxW, bannerY + dividerOffset);
+
+  doc.setTextColor(232, 240, 246);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(metaFontSize);
   metaLines.forEach((line, idx) => {
-    doc.text(line, MARGIN_X + 4.5, bannerY + metaStartYOffset + idx * metaLineH);
+    doc.text(line, MARGIN_X + 5.2, bannerY + metaStartYOffset + idx * metaLineH);
   });
 
+  // Crisp white KEPUTUSAN KELAYAKAN badge card on the right
+  const badgeH = Math.min(16.5, bannerH - 6.5);
+  const badgeX = PAGE_W - MARGIN_X - badgeW - 4.2;
+  const badgeY = bannerY + (bannerH - badgeH) / 2;
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 2.2, 2.2, 'F');
+  doc.setFillColor(...headerRgb);
+  doc.roundedRect(badgeX, badgeY, badgeW, 1.3, 0.8, 0.8, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
+  doc.setFontSize(5.8);
+  doc.setTextColor(...COLORS.inkMuted);
+  doc.text('KEPUTUSAN KELAYAKAN', badgeX + badgeW / 2, badgeY + 4.8, { align: 'center' });
+  doc.setFontSize(9.2);
+  doc.setTextColor(...headerRgb);
   doc.text(
-    result.overallFeasible ? 'STATUS: LAYAK' : 'STATUS: BELUM LAYAK',
-    PAGE_W - MARGIN_X - 4.5,
-    bannerY + 10.6,
-    { align: 'right' },
+    result.overallFeasible ? 'LAYAK' : 'BELUM LAYAK',
+    badgeX + badgeW / 2,
+    badgeY + 10.6,
+    { align: 'center' },
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(5.8);
+  doc.setTextColor(...COLORS.inkSub);
+  doc.text(
+    result.overallFeasible ? 'Kriteria NPV, IRR & PI Terpenuhi' : 'Perlu Evaluasi Ulang Asumsi',
+    badgeX + badgeW / 2,
+    badgeY + 14.3,
+    { align: 'center' },
   );
 
-  // Compact 4-column KPI strip right below banner
-  const kpiY = bannerY + bannerH + 3.2;
+  // Elevated 4-column KPI Spotlight Cards right below banner
+  const kpiY = bannerY + bannerH + 3.6;
   const kpiGap = 2.6;
   const kpiW = (CONTENT_W - kpiGap * 3) / 4;
   const kpis = [
     {
-      label: 'NPV',
+      label: 'Net Present Value',
       value: formatPdfMoney(result.npv, g, { compact: true }),
-      sub: result.isNpvFeasible ? 'Layak (> 0)' : 'Belum Layak',
+      sub: result.isNpvFeasible ? 'LAYAK (> 0)' : 'BELUM (> 0)',
+      accent: COLORS.blue,
       ok: result.isNpvFeasible,
     },
     {
       label: 'IRR vs WACC',
       value: result.irr.value !== null ? formatPercent(result.irr.value, 2) : 'N/A',
       sub: `WACC ${formatPercent(g.discountRate, 1)}`,
+      accent: COLORS.purple,
       ok: result.isIrrFeasible,
     },
     {
       label: 'Payback Period',
       value: sanitizePdfAscii(result.simplePayback.formatted),
       sub: `Diskonto: ${sanitizePdfAscii(result.discountedPayback.formatted)}`,
+      accent: COLORS.amber,
       ok: result.isPaybackFeasible,
     },
     {
       label: 'Profitability Index',
       value: formatIndex(result.pi),
-      sub: result.isPiFeasible ? 'Layak (> 1,00x)' : 'Belum (> 1,00x)',
+      sub: result.isPiFeasible ? 'LAYAK (> 1,00x)' : 'BELUM (> 1,00x)',
+      accent: headerRgb,
       ok: result.isPiFeasible,
     },
   ];
 
-  const kpiInnerW = kpiW - 5.4;
+  const kpiInnerW = kpiW - 5.6;
   const kpiPrepared = kpis.map((kpi) => {
     doc.setFont('helvetica', 'bold');
-    let valFontSize = 8.8;
+    let valFontSize = 9.2;
     doc.setFontSize(valFontSize);
     while (valFontSize > 6.8 && doc.getTextWidth(kpi.value) > kpiInnerW) {
       valFontSize = Number((valFontSize - 0.3).toFixed(2));
@@ -685,63 +745,79 @@ export function buildNarrativePdfDocument(
     );
 
     doc.setFont('helvetica', 'bold');
-    let subFontSize = 6.2;
+    let subFontSize = 6.0;
     doc.setFontSize(subFontSize);
-    while (subFontSize > 5.4 && doc.getTextWidth(kpi.sub) > kpiInnerW) {
+    while (subFontSize > 5.2 && doc.getTextWidth(kpi.sub) > kpiInnerW - 2) {
       subFontSize = Number((subFontSize - 0.2).toFixed(2));
       doc.setFontSize(subFontSize);
     }
     const subLines = (
-      doc.getTextWidth(kpi.sub) <= kpiInnerW
+      doc.getTextWidth(kpi.sub) <= kpiInnerW - 2
         ? [kpi.sub]
-        : (doc.splitTextToSize(kpi.sub, kpiInnerW) as string[])
+        : (doc.splitTextToSize(kpi.sub, kpiInnerW - 2) as string[])
     );
 
     return { kpi, valFontSize, valLines, subFontSize, subLines };
   });
 
-  const valLineH = 3.6;
+  const valLineH = 3.8;
   const subLineH = 2.8;
   const maxKpiH = Math.max(
-    14.5,
+    17.5,
     ...kpiPrepared.map(
-      (item) => 5.6 + item.valLines.length * valLineH + 0.8 + item.subLines.length * subLineH + 1.4,
+      (item) => 7.2 + item.valLines.length * valLineH + 1.4 + item.subLines.length * subLineH + 2.2,
     ),
   );
   const kpiH = maxKpiH;
 
   kpiPrepared.forEach(({ kpi, valFontSize, valLines, subFontSize, subLines }, idx) => {
     const kx = MARGIN_X + idx * (kpiW + kpiGap);
-    doc.setFillColor(...COLORS.surface);
+    // Soft elevation shadow
+    doc.setFillColor(...COLORS.shadow);
+    doc.roundedRect(kx + 0.45, kpiY + 0.55, kpiW, kpiH, 2.2, 2.2, 'F');
+
+    // Crisp white card with border + top accent bar
+    doc.setFillColor(255, 255, 255);
     doc.setDrawColor(...COLORS.border);
     doc.setLineWidth(0.28);
-    doc.roundedRect(kx, kpiY, kpiW, kpiH, 2, 2, 'FD');
+    doc.roundedRect(kx, kpiY, kpiW, kpiH, 2.2, 2.2, 'FD');
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.6);
+    doc.setFillColor(...kpi.accent);
+    doc.roundedRect(kx, kpiY, kpiW, 1.3, 0.9, 0.9, 'F');
+
+    // Colored dot + label
+    doc.setFillColor(...kpi.accent);
+    doc.circle(kx + 3.4, kpiY + 4.3, 0.75, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.3);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(kpi.label, kx + 2.8, kpiY + 4.1);
+    doc.text(kpi.label.toUpperCase(), kx + 5.2, kpiY + 5.0);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(valFontSize);
     doc.setTextColor(...COLORS.ink);
     valLines.forEach((line, lIdx) => {
-      doc.text(line, kx + 2.8, kpiY + 8.6 + lIdx * valLineH);
+      doc.text(line, kx + 2.8, kpiY + 9.8 + lIdx * valLineH);
     });
 
-    const subBaseY = kpiY + 8.6 + (valLines.length - 1) * valLineH + 3.6;
+    const subBaseY = kpiY + 9.8 + (valLines.length - 1) * valLineH + 3.5;
+    const subPillBg: Rgb = kpi.ok ? COLORS.emeraldLight : COLORS.roseLight;
+    const subPillText: Rgb = kpi.ok ? COLORS.emerald : COLORS.rose;
+    const pillH = Math.max(3.9, subLines.length * subLineH + 1.2);
+    doc.setFillColor(...subPillBg);
+    doc.roundedRect(kx + 2.6, subBaseY - 2.6, kpiW - 5.2, pillH, 1.1, 1.1, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(subFontSize);
-    doc.setTextColor(...(kpi.ok ? COLORS.emerald : COLORS.rose));
+    doc.setTextColor(...subPillText);
     subLines.forEach((line, lIdx) => {
-      doc.text(line, kx + 2.8, subBaseY + lIdx * subLineH);
+      doc.text(line, kx + 3.8, subBaseY + lIdx * subLineH);
     });
   });
 
   // ==========================================
   // STREAM MARKDOWN BLOCKS INTO PORTRAIT FLOW
   // ==========================================
-  let cursorY = kpiY + kpiH + 6.5;
+  let cursorY = kpiY + kpiH + 7.2;
 
   const ensureSpace = (neededHeight: number) => {
     if (cursorY + neededHeight > BOTTOM_LIMIT_Y) {
@@ -750,11 +826,41 @@ export function buildNarrativePdfDocument(
     }
   };
 
-  const renderStyledLine = (words: StyledWord[], startX: number, y: number, fontSize: number, color: Rgb) => {
+  const renderStyledLine = (
+    words: StyledWord[],
+    startX: number,
+    y: number,
+    fontSize: number,
+    color: Rgb,
+    justifyWidth?: number,
+  ) => {
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
+
+    let extraPerSpace = 0;
+    if (justifyWidth && justifyWidth > 0) {
+      const spaceCount = words.filter((w) => w.text === ' ').length;
+      const lineWidth = words.reduce((s, w) => s + w.width, 0);
+      const nonSpaceWidth = words
+        .filter((w) => w.text !== ' ')
+        .reduce((s, w) => s + w.width, 0);
+      const deficit = justifyWidth - lineWidth;
+      if (
+        spaceCount > 0 &&
+        deficit > 0.2 &&
+        nonSpaceWidth >= justifyWidth * 0.52 &&
+        deficit / spaceCount <= justifyWidth * 0.14
+      ) {
+        extraPerSpace = deficit / spaceCount;
+      }
+    }
+
     let x = startX;
     for (const word of words) {
+      if (word.text === ' ') {
+        x += word.width + extraPerSpace;
+        continue;
+      }
       doc.setFont('helvetica', word.bold ? 'bold' : 'normal');
       doc.text(word.text, x, y);
       x += word.width;
@@ -767,41 +873,92 @@ export function buildNarrativePdfDocument(
     const block = blocks[bIdx];
 
     if (block.type === 'heading') {
-      const fontSize = block.level === 1 ? 12 : block.level === 2 ? 10.6 : 9.6;
-      const lineHeight = block.level === 1 ? 5.6 : 5.0;
+      const isMajor = block.level <= 2;
+      const fontSize = block.level === 1 ? 11.6 : block.level === 2 ? 10.2 : 9.4;
+      const lineHeight = block.level === 1 ? 5.2 : 4.8;
       const titleClean = sanitizePdfAscii(block.text);
+      const wrapWidth = isMajor ? CONTENT_W - 7.5 : CONTENT_W;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(fontSize);
-      const wrapped = doc.splitTextToSize(titleClean, CONTENT_W) as string[];
-      const blockHeight = wrapped.length * lineHeight + (block.level <= 2 ? 4.5 : 2.5);
+      const wrapped = doc.splitTextToSize(titleClean, wrapWidth) as string[];
+      const bandH = isMajor ? wrapped.length * lineHeight + 3.4 : wrapped.length * lineHeight + 1.5;
 
-      // Keep heading attached to at least ~14mm of following content
-      ensureSpace(blockHeight + 14);
+      // Keep heading attached to at least ~15mm of following content
+      ensureSpace(bandH + 15);
 
       if (bIdx > 0 && cursorY > TOP_CONTINUATION_Y + 2) {
-        cursorY += block.level <= 2 ? 2.5 : 1.5;
+        cursorY += isMajor ? 2.6 : 1.4;
       }
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(fontSize);
-      doc.setTextColor(...(block.level === 2 ? COLORS.ink : COLORS.slateDark));
-      wrapped.forEach((line, lIdx) => {
-        doc.text(line, MARGIN_X, cursorY + lIdx * lineHeight);
-      });
-      cursorY += wrapped.length * lineHeight;
+      if (isMajor) {
+        const bandTopY = cursorY - 4.0;
+        const bandColor: Rgb = block.level === 1 ? headerRgb : COLORS.blue;
+        doc.setFillColor(...COLORS.surface);
+        doc.roundedRect(MARGIN_X, bandTopY, CONTENT_W, bandH, 1.6, 1.6, 'F');
+        doc.setFillColor(...bandColor);
+        doc.roundedRect(MARGIN_X, bandTopY, 1.8, bandH, 0.8, 0.8, 'F');
 
-      if (block.level <= 2) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(...COLORS.ink);
+        wrapped.forEach((line, lIdx) => {
+          doc.text(line, MARGIN_X + 4.4, cursorY + 0.3 + lIdx * lineHeight);
+        });
+
         doc.setDrawColor(...COLORS.border);
-        doc.setLineWidth(0.32);
-        doc.line(MARGIN_X, cursorY - 2.2, MARGIN_X + CONTENT_W, cursorY - 2.2);
-        cursorY += 2.2;
+        doc.setLineWidth(0.28);
+        doc.line(MARGIN_X, bandTopY + bandH, MARGIN_X + CONTENT_W, bandTopY + bandH);
+        cursorY = bandTopY + bandH + 4.4;
       } else {
-        cursorY += 1.0;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(...COLORS.slateDark);
+        wrapped.forEach((line, lIdx) => {
+          doc.text(line, MARGIN_X, cursorY + lIdx * lineHeight);
+        });
+        cursorY += wrapped.length * lineHeight + 1.4;
       }
       continue;
     }
 
     if (block.type === 'paragraph') {
+      const isConclusionCallout = /kesimpulan\s*&\s*rekomendasi\s*akhir\s*:/i.test(block.text);
+      if (isConclusionCallout) {
+        const fontSize = 9.1;
+        const lineHeight = 4.6;
+        const calloutPadX = 5.2;
+        const calloutW = CONTENT_W - calloutPadX - 4.0;
+        const runs = parseInlineRuns(block.text);
+        const wrappedLines = wrapRunsToLines(doc, runs, calloutW, fontSize);
+        const cardH = Math.max(12, wrappedLines.length * lineHeight + 5.6);
+
+        ensureSpace(cardH + 2);
+
+        const cardTopY = cursorY - 3.6;
+        const cardBg: Rgb = result.overallFeasible ? COLORS.emeraldLight : COLORS.roseLight;
+        const cardBorder: Rgb = result.overallFeasible ? [167, 243, 208] : [254, 205, 211];
+        doc.setFillColor(...cardBg);
+        doc.setDrawColor(...cardBorder);
+        doc.setLineWidth(0.32);
+        doc.roundedRect(MARGIN_X, cardTopY, CONTENT_W, cardH, 2.2, 2.2, 'FD');
+        doc.setFillColor(...headerRgb);
+        doc.roundedRect(MARGIN_X, cardTopY, 1.8, cardH, 0.9, 0.9, 'F');
+
+        wrappedLines.forEach((lineWords, lIdx) => {
+          const isLast = lIdx === wrappedLines.length - 1;
+          renderStyledLine(
+            lineWords,
+            MARGIN_X + calloutPadX,
+            cardTopY + 5.0 + lIdx * lineHeight,
+            fontSize,
+            COLORS.ink,
+            isLast ? undefined : calloutW,
+          );
+        });
+        cursorY = cardTopY + cardH + 4.8;
+        continue;
+      }
+
       const fontSize = 9.2;
       const lineHeight = 4.6;
       const runs = parseInlineRuns(block.text);
@@ -809,18 +966,25 @@ export function buildNarrativePdfDocument(
 
       for (let lIdx = 0; lIdx < wrappedLines.length; lIdx++) {
         ensureSpace(lineHeight + 1);
-        renderStyledLine(wrappedLines[lIdx], MARGIN_X, cursorY, fontSize, COLORS.inkSub);
+        const isLast = lIdx === wrappedLines.length - 1;
+        renderStyledLine(
+          wrappedLines[lIdx],
+          MARGIN_X,
+          cursorY,
+          fontSize,
+          COLORS.inkSub,
+          isLast ? undefined : CONTENT_W,
+        );
         cursorY += lineHeight;
       }
-      cursorY += 2.4;
+      cursorY += 2.5;
       continue;
     }
 
     if (block.type === 'ul' || block.type === 'ol') {
       const fontSize = 9.1;
-      const lineHeight = 4.5;
-      const markerIndent = 2.0;
-      const textIndent = 6.8;
+      const lineHeight = 4.55;
+      const textIndent = block.type === 'ol' ? 7.6 : 6.4;
       const textMaxW = CONTENT_W - textIndent;
 
       block.items.forEach((itemText, itemIdx) => {
@@ -829,22 +993,36 @@ export function buildNarrativePdfDocument(
         if (wrappedLines.length === 0) return;
 
         ensureSpace(lineHeight * Math.min(2, wrappedLines.length) + 1.5);
-        const marker = block.type === 'ol' ? `${itemIdx + 1}.` : '-';
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(fontSize);
-        doc.setTextColor(...COLORS.blue);
-        doc.text(marker, MARGIN_X + markerIndent, cursorY);
+        if (block.type === 'ol') {
+          doc.setFillColor(...COLORS.blueLight);
+          doc.roundedRect(MARGIN_X + 0.6, cursorY - 3.0, 5.2, 3.8, 0.9, 0.9, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.2);
+          doc.setTextColor(...COLORS.blue);
+          doc.text(String(itemIdx + 1), MARGIN_X + 3.2, cursorY - 0.3, { align: 'center' });
+        } else {
+          doc.setFillColor(...COLORS.blue);
+          doc.circle(MARGIN_X + 2.6, cursorY - 1.0, 0.78, 'F');
+        }
 
         wrappedLines.forEach((lineWords, lIdx) => {
           if (lIdx > 0) {
             ensureSpace(lineHeight + 1);
           }
-          renderStyledLine(lineWords, MARGIN_X + textIndent, cursorY, fontSize, COLORS.inkSub);
+          const isLast = lIdx === wrappedLines.length - 1;
+          renderStyledLine(
+            lineWords,
+            MARGIN_X + textIndent,
+            cursorY,
+            fontSize,
+            COLORS.inkSub,
+            isLast ? undefined : textMaxW,
+          );
           cursorY += lineHeight;
         });
-        cursorY += 1.1;
+        cursorY += 1.15;
       });
-      cursorY += 1.8;
+      cursorY += 1.9;
       continue;
     }
 
@@ -860,16 +1038,21 @@ export function buildNarrativePdfDocument(
           fillColor: COLORS.slateDark,
           textColor: [255, 255, 255],
           fontSize: 8,
-          cellPadding: 2.2,
+          cellPadding: 2.3,
           fontStyle: 'bold',
         },
         bodyStyles: {
           fontSize: 8,
           textColor: COLORS.ink,
-          cellPadding: 2,
+          cellPadding: 2.1,
+          lineColor: COLORS.border,
+          lineWidth: 0.2,
+        },
+        alternateRowStyles: {
+          fillColor: COLORS.surface,
         },
       });
-      cursorY = getLastAutoTableFinalY(doc, cursorY + 18) + 4.5;
+      cursorY = getLastAutoTableFinalY(doc, cursorY + 18) + 4.8;
     }
   }
 
@@ -902,24 +1085,46 @@ export function buildNarrativePdfDocument(
     cursorY += fxHeight;
   }
 
-  // Page footer numbering across every page
+  // Top bleed strip, continuation running headers & page footer numbering across every page
   const reportDateStr = new Date().toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
   });
   const totalPages = doc.getNumberOfPages();
+  const safeRunningProject = sanitizePdfAscii(projectName);
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
+    // Top institutional bleed strip across all pages
+    doc.setFillColor(...headerRgb);
+    doc.rect(0, 0, PAGE_W, 1.8, 'F');
+
+    if (p >= 2) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.4);
+      doc.setTextColor(...COLORS.inkSub);
+      const runningLeft = (doc.splitTextToSize(safeRunningProject, 110) as string[])[0] || safeRunningProject;
+      doc.text(runningLeft, MARGIN_X, 9.2);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(...COLORS.inkMuted);
+      doc.text('Laporan Narasi Studi Kelayakan', PAGE_W - MARGIN_X, 9.2, { align: 'right' });
+
+      doc.setDrawColor(...COLORS.border);
+      doc.setLineWidth(0.25);
+      doc.line(MARGIN_X, 11.4, PAGE_W - MARGIN_X, 11.4);
+    }
+
     doc.setDrawColor(...COLORS.border);
-    doc.setLineWidth(0.25);
-    doc.line(MARGIN_X, PAGE_H - 12, PAGE_W - MARGIN_X, PAGE_H - 12);
+    doc.setLineWidth(0.28);
+    doc.line(MARGIN_X, PAGE_H - 12.2, PAGE_W - MARGIN_X, PAGE_H - 12.2);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(...COLORS.inkMuted);
     doc.text(
-      'Danantara Indonesia | PT Perkebunan Nusantara III | PTPN I',
+      'Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif',
       MARGIN_X,
       PAGE_H - 7.5,
     );
@@ -936,23 +1141,41 @@ export function buildNarrativePdfDocument(
 
 const narrativeCache = new Map<string, { markdown: string; usedAi: boolean }>();
 
+export function isCompleteDetailedNarrative(markdown: string): boolean {
+  const trimmed = markdown.trim();
+  if (trimmed.length < 900) return false;
+  const headingMatches = trimmed.match(/^#{1,3}\s+.+$/gm) ?? [];
+  if (headingMatches.length < 5) return false;
+  const hasClosingSection =
+    /(?:^|\n)#{1,3}\s*7\b/m.test(trimmed) ||
+    /kesimpulan|rekomendasi\s+akhir/i.test(trimmed);
+  if (!hasClosingSection) return false;
+  if (!/[.!?*)"'|\]:]$/.test(trimmed)) return false;
+  return true;
+}
+
 export function setCachedDetailedNarrative(
   projectContext: string,
   markdown: string,
   usedAi = true,
 ): void {
-  if (!projectContext.trim() || !markdown.trim()) return;
+  if (!projectContext.trim() || !isCompleteDetailedNarrative(markdown)) return;
   if (narrativeCache.size > 8) {
     const firstKey = narrativeCache.keys().next().value;
     if (firstKey) narrativeCache.delete(firstKey);
   }
-  narrativeCache.set(projectContext, { markdown, usedAi });
+  narrativeCache.set(projectContext, { markdown: markdown.trim(), usedAi });
 }
 
 export function getCachedDetailedNarrative(
   projectContext: string,
 ): { markdown: string; usedAi: boolean } | null {
-  return narrativeCache.get(projectContext) ?? null;
+  const cached = narrativeCache.get(projectContext) ?? null;
+  if (cached && !isCompleteDetailedNarrative(cached.markdown)) {
+    narrativeCache.delete(projectContext);
+    return null;
+  }
+  return cached;
 }
 
 export async function generateNarrativeMarkdownWithFallback(
@@ -968,7 +1191,7 @@ export async function generateNarrativeMarkdownWithFallback(
 
   if (typeof fetch !== 'undefined') {
     const controller = new AbortController();
-    const timeoutId = globalThis.setTimeout(() => controller.abort(), 30_000);
+    const timeoutId = globalThis.setTimeout(() => controller.abort(), 60_000);
     try {
       const response = await fetch('/api/fs-chat', {
         method: 'POST',
@@ -987,37 +1210,56 @@ export async function generateNarrativeMarkdownWithFallback(
         const decoder = new TextDecoder();
         let buffer = '';
         let accumulated = '';
+        let receivedDone = false;
+
+        const processSseEvent = (evt: string) => {
+          for (const line of evt.split('\n')) {
+            if (!line.startsWith('data: ')) continue;
+            const rawJson = line.slice(6).trim();
+            if (!rawJson) continue;
+            let payload: { delta?: string; done?: boolean; error?: string };
+            try {
+              payload = JSON.parse(rawJson) as {
+                delta?: string;
+                done?: boolean;
+                error?: string;
+              };
+            } catch {
+              continue;
+            }
+            if (payload.error) {
+              throw new Error(payload.error);
+            }
+            if (payload.delta) {
+              accumulated += payload.delta;
+            }
+            if (payload.done) {
+              receivedDone = true;
+            }
+          }
+        };
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          buffer += decoder.decode(value, { stream: true });
+          buffer = `${buffer}${decoder.decode(value, { stream: true })}`.replace(/\r\n/g, '\n');
           const events = buffer.split('\n\n');
           buffer = events.pop() ?? '';
 
           for (const evt of events) {
-            for (const line of evt.split('\n')) {
-              if (!line.startsWith('data: ')) continue;
-              const rawJson = line.slice(6).trim();
-              if (!rawJson) continue;
-              try {
-                const payload = JSON.parse(rawJson) as { delta?: string; error?: string };
-                if (payload.error) {
-                  throw new Error(payload.error);
-                }
-                if (payload.delta) {
-                  accumulated += payload.delta;
-                }
-              } catch {
-                // Ignore malformed SSE fragment
-              }
-            }
+            processSseEvent(evt);
           }
         }
 
-        if (accumulated.trim().length >= 300) {
-          setCachedDetailedNarrative(projectContext, accumulated.trim(), true);
-          return { markdown: accumulated.trim(), usedAi: true };
+        const trailing = `${buffer}${decoder.decode()}`.trim();
+        if (trailing) {
+          processSseEvent(trailing);
+        }
+
+        const cleanedAccum = accumulated.trim();
+        if (receivedDone && isCompleteDetailedNarrative(cleanedAccum)) {
+          setCachedDetailedNarrative(projectContext, cleanedAccum, true);
+          return { markdown: cleanedAccum, usedAi: true };
         }
       }
     } catch {

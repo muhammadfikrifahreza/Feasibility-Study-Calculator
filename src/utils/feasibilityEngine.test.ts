@@ -2067,6 +2067,9 @@ test('computeTornadoAnalysis and computeSensitivityMatrix2D produce valid sorted
 import {
   buildFallbackNarrativeMarkdown,
   buildNarrativePdfDocument,
+  generateNarrativeMarkdownWithFallback,
+  getCachedDetailedNarrative,
+  isCompleteDetailedNarrative,
 } from './narrativePdfBuilder';
 
 test('buildFallbackNarrativeMarkdown and buildNarrativePdfDocument produce valid multi-page narrative PDFs', () => {
@@ -2242,5 +2245,86 @@ test('PDF exports (Infographic, Feasibility Report, Narrative) never truncate lo
   assert.equal(narrativeStream.includes('...'), false, 'Narrative PDF must not contain "..." truncation');
   assert.ok(narrativeText.includes(longTitleSuffix), 'Narrative PDF must retain full long project title');
 });
+
+test('isCompleteDetailedNarrative and generateNarrativeMarkdownWithFallback reject mid-stream SSE errors or truncated outputs', async () => {
+  const sample = createSampleProjectState();
+  const sampleResult = calculateFeasibility(sample);
+  const fullFallback = buildFallbackNarrativeMarkdown(sample, sampleResult);
+
+  assert.equal(isCompleteDetailedNarrative(fullFallback), true);
+  assert.equal(
+    isCompleteDetailedNarrative(
+      '## 1. Pendahuluan, Profil Proyek & Asumsi Dasar\n' +
+        'Proyek dirancang menggunakan tingkat diskonto 12,00% dan tarif pajak 22,00% dengan fasilitas kompensasi rugi fisk',
+    ),
+    false,
+  );
+
+  const originalFetch = globalThis.fetch;
+  try {
+    // Case A: SSE stream emits partial text (>300 chars) then mid-stream error event
+    const sseChunks = [
+      `data: ${JSON.stringify({
+        delta:
+          '## 1. Pendahuluan, Profil Proyek & Asumsi Dasar\n' +
+          'Proyek dirancang untuk menangkap peluang pasar nasional selama 5 tahun operasional. ' +
+          'Dalam pemodelan finansial ini digunakan WACC 12,00% dan tarif pajak 22,00% dengan fasilitas kompensasi rugi fisk',
+      })}\n\n`,
+      `data: ${JSON.stringify({ error: 'Stream terputus di tengah.' })}\n\n`,
+    ];
+
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            const encoder = new TextEncoder();
+            for (const c of sseChunks) controller.enqueue(encoder.encode(c));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      )) as typeof fetch;
+
+    const ctxKeyA = `test-ctx-err-${Date.now()}`;
+    const resA = await generateNarrativeMarkdownWithFallback(
+      sample,
+      sampleResult,
+      ctxKeyA,
+      'Buatkan narasi lengkap',
+    );
+    assert.equal(resA.usedAi, false);
+    assert.ok(resA.markdown.includes('## 7. Risiko Utama'));
+    assert.equal(getCachedDetailedNarrative(ctxKeyA), null);
+
+    // Case B: Stream closes without done:true even with 600+ chars
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                `data: ${JSON.stringify({ delta: fullFallback.slice(0, 700) })}\n\n`,
+              ),
+            );
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      )) as typeof fetch;
+
+    const ctxKeyB = `test-ctx-nodone-${Date.now()}`;
+    const resB = await generateNarrativeMarkdownWithFallback(
+      sample,
+      sampleResult,
+      ctxKeyB,
+      'Buatkan narasi lengkap',
+    );
+    assert.equal(resB.usedAi, false);
+    assert.ok(isCompleteDetailedNarrative(resB.markdown));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 

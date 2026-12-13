@@ -162,6 +162,7 @@ interface StyledCellSpec {
   italic?: boolean;
   wrap?: boolean;
   indent?: number;
+  fontSize?: number;
   fillArgb?: string;
   fontArgb?: string;
   borderArgb?: string;
@@ -338,13 +339,20 @@ class StyledSheetBuilder {
       },
     };
     const existing = wb.getWorksheet(sheetName);
+    const headerFooter: Partial<ExcelJS.HeaderFooter> = {
+      oddHeader:
+        '&L&"Calibri,Bold"&K475569Danantara Indonesia | PTPN III | PTPN I&R&"Calibri,Regular"&K64748BStudi Kelayakan Bisnis',
+      oddFooter: `&L&"Calibri,Italic"&K64748B${sheetName}&R&"Calibri,Regular"&K64748BHalaman &P dari &N`,
+    };
     if (existing) {
       this.ws = existing;
       this.ws.properties.tabColor = { argb: theme.tabArgb };
       this.ws.views = [{ showGridLines: false }];
       this.ws.pageSetup = sheetOptions.pageSetup!;
+      this.ws.headerFooter = headerFooter;
     } else {
       this.ws = wb.addWorksheet(sheetName, sheetOptions);
+      this.ws.headerFooter = headerFooter;
     }
   }
 
@@ -574,6 +582,8 @@ class StyledSheetBuilder {
       border = { top: b, bottom: b, left: b, right: b };
     }
 
+    if (spec.fontSize) fontSize = spec.fontSize;
+
     cell.fill = solidFill(fillArgb);
     cell.font = {
       name: FONT_NAME,
@@ -665,14 +675,17 @@ class StyledSheetBuilder {
       cell.fill = solidFill(this.theme.bannerBg);
       cell.font = {
         name: FONT_NAME,
-        size: 14,
+        size: 14.5,
         bold: true,
         color: { argb: 'FFFFFFFF' },
       };
       cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      cell.border = {
+        top: mediumBorder(this.theme.accent),
+      };
     }
     if (span > 1) this.merge(r1, 0, r1, span - 1);
-    this.ws.getRow(r1 + 1).height = 30;
+    this.ws.getRow(r1 + 1).height = 34;
     this.currentRow = r1 + 1;
 
     const r2 = this.currentRow;
@@ -692,7 +705,7 @@ class StyledSheetBuilder {
       };
     }
     if (span > 1) this.merge(r2, 0, r2, span - 1);
-    this.ws.getRow(r2 + 1).height = 22;
+    this.ws.getRow(r2 + 1).height = 23;
     this.currentRow = r2 + 1;
 
     this.addBlankRow(10);
@@ -739,6 +752,23 @@ class StyledSheetBuilder {
         };
       }
     }
+  }
+
+  addDataBar(r1: number, c1: number, r2: number, c2: number): void {
+    if (r2 < r1 || c2 < c1) return;
+    this.ws.addConditionalFormatting({
+      ref: range(r1, c1, r2, c2),
+      rules: [
+        {
+          type: 'dataBar',
+          priority: 1,
+          cfvo: [{ type: 'min' }, { type: 'max' }],
+          gradient: true,
+          border: false,
+          showValue: true,
+        },
+      ],
+    });
   }
 
   finalize(
@@ -980,6 +1010,14 @@ function buildOperatingScheduleSheet(params: {
   );
   sb.merge(secATotalRow, 0, secATotalRow, 7);
   sb.applyOuterBoxBorder(secAHeaderRow, 0, secATotalRow, secACols - 1, theme.accent);
+  if (secAParamAllRows.length > 0) {
+    sb.addDataBar(
+      secAParamAllRows[0],
+      ACCUM_COL,
+      secAParamAllRows[secAParamAllRows.length - 1],
+      ACCUM_COL,
+    );
+  }
 
   sb.addBlankRow(14);
 
@@ -1400,6 +1438,14 @@ function buildInvestmentSheet(
   );
   sb.merge(secATotalRow, 0, secATotalRow, 6);
   sb.applyOuterBoxBorder(secAHeaderRow, 0, secATotalRow, secACols - 1, theme.accent);
+  if (assetParamRows.length > 0) {
+    sb.addDataBar(
+      assetParamRows[0],
+      TOTAL_COST_COL,
+      assetParamRows[assetParamRows.length - 1],
+      TOTAL_COST_COL,
+    );
+  }
 
   sb.addBlankRow(14);
 
@@ -2331,6 +2377,8 @@ function buildCashFlowSheet(params: {
   cumPvCells.push(fmlCell(ref(cumPvRow, yearStartCol + duration), result.npv, FMT_IDR));
   sb.addRow(cumPvCells, { rowRole: 'total', heightPt: 25 });
   sb.applyOuterBoxBorder(tableHeaderRow, 0, cumPvRow, totalCol, theme.accent);
+  sb.addDataBar(netCashFlowRow, yearStartCol, netCashFlowRow, yearStartCol + duration);
+  sb.addDataBar(ebitdaRow, yearStartCol + 1, ebitdaRow, yearStartCol + duration);
 
   sb.addBlankRow(10);
 
@@ -2429,11 +2477,11 @@ function buildSummarySheet(params: {
     year: 'numeric',
   });
 
-  // Rows 0..1: Banner
+  // Rows 0..1: Banner (expanded across A..G to frame Executive KPI Scorecard on F..G)
   sb.addBanner(
     'KERTAS KERJA STUDI KELAYAKAN BISNIS & PROYEK',
     `Nama Proyek: ${state.general.projectName || 'Tanpa Nama'} · Tanggal Ekspor: ${exportedAt} · Horizon ${duration} Tahun`,
-    4,
+    7,
   );
 
   // Row 3: Bagian A Header (keep exact row positions so B9 = WACC & B10 = Tax Rate)
@@ -2450,7 +2498,7 @@ function buildSummarySheet(params: {
       'Identitas Proyek',
       'Nama unit usaha / investasi yang dievaluasi',
     ],
-    { rowRole: 'data', zebraIndex: 0 },
+    { rowRole: 'data', zebraIndex: 0, heightPt: 26 },
   );
   sb.addRow(
     [
@@ -2567,7 +2615,7 @@ function buildSummarySheet(params: {
     ],
     { rowRole: 'data', zebraIndex: 0 },
   );
-  sb.addRow(
+  const totInvSummaryRow = sb.addRow(
     [
       styledStr('Total Investasi + Modal Kerja', { bold: true }),
       fmlCell(ref(cfMeta.totalInvOutflowRow, cfMeta.totalCol, SHEET_CASHFLOW), result.totalInvestmentNominal, FMT_IDR, {
@@ -2578,7 +2626,7 @@ function buildSummarySheet(params: {
     ],
     { rowRole: 'subtotal', heightPt: 22 },
   );
-  sb.addRow(
+  const totRevSummaryRow = sb.addRow(
     [
       'Total Pendapatan Kotor',
       fmlCell(ref(cfMeta.totalRevenueRow, cfMeta.totalCol, SHEET_CASHFLOW), result.totalRevenueNominal, FMT_IDR),
@@ -2587,7 +2635,7 @@ function buildSummarySheet(params: {
     ],
     { rowRole: 'data', zebraIndex: 0 },
   );
-  sb.addRow(
+  const totOpexSummaryRow = sb.addRow(
     [
       'Total Biaya Operasional',
       fmlCell(ref(cfMeta.totalOpexRow, cfMeta.totalCol, SHEET_CASHFLOW), result.totalOpexNominal, FMT_IDR),
@@ -2596,7 +2644,7 @@ function buildSummarySheet(params: {
     ],
     { rowRole: 'data', zebraIndex: 1 },
   );
-  sb.addRow(
+  const ebitdaSummaryRow = sb.addRow(
     [
       styledStr('Total EBITDA', { bold: true }),
       fmlCell(
@@ -2623,7 +2671,7 @@ function buildSummarySheet(params: {
     ],
     { rowRole: 'data', zebraIndex: 0 },
   );
-  sb.addRow(
+  const netIncomeSummaryRow = sb.addRow(
     [
       styledStr('Total Laba Bersih (Net Income)', { bold: true }),
       fmlCell(ref(cfMeta.netIncomeRow, cfMeta.totalCol, SHEET_CASHFLOW), result.totalNetProfitNominal, FMT_IDR, {
@@ -2764,7 +2812,7 @@ function buildSummarySheet(params: {
   const simplePbRef = `${qSheet(SHEET_CASHFLOW)}!${cfMeta.simplePaybackYearsCell}`;
   const simplePbYrs = `(INT(${simplePbRef})+IF(ROUND((${simplePbRef}-INT(${simplePbRef}))*12,0)>=12,1,0))`;
   const simplePbMths = `IF(ROUND((${simplePbRef}-INT(${simplePbRef}))*12,0)>=12,0,ROUND((${simplePbRef}-INT(${simplePbRef}))*12,0))`;
-  sb.addRow(
+  const simplePbSummaryRow = sb.addRow(
     [
       'Payback Period (Sederhana)',
       strFmlCell(
@@ -2785,7 +2833,7 @@ function buildSummarySheet(params: {
   const discPbRef = `${qSheet(SHEET_CASHFLOW)}!${cfMeta.discountedPaybackYearsCell}`;
   const discPbYrs = `(INT(${discPbRef})+IF(ROUND((${discPbRef}-INT(${discPbRef}))*12,0)>=12,1,0))`;
   const discPbMths = `IF(ROUND((${discPbRef}-INT(${discPbRef}))*12,0)>=12,0,ROUND((${discPbRef}-INT(${discPbRef}))*12,0))`;
-  sb.addRow(
+  const discPbSummaryRow = sb.addRow(
     [
       'Payback Period (Terdiskonto)',
       strFmlCell(
@@ -3026,7 +3074,198 @@ function buildSummarySheet(params: {
   );
   sb.applyOuterBoxBorder(auditHeader, 0, auditTotalRow, 3, theme.accent);
 
-  return sb.finalize([38, 30, 28, 52], undefined, false);
+  // Executive KPI Scorecard Panel in Columns F..G (col indices 5 & 6, preserving A..D rows 1..10 untouched)
+  const setMergedCardBanner = (
+    rowIdx: number,
+    text: string,
+    fillArgb: string,
+    fontArgb: string,
+    fontSize = 10.5,
+  ) => {
+    const styleSpec = styledStr(text, {
+      align: 'center',
+      bold: true,
+      fillArgb,
+      fontArgb,
+      fontSize,
+    });
+    sb.setCell(rowIdx, 5, styleSpec, { rowRole: 'data' });
+    sb.setCell(rowIdx, 6, styledStr('', { fillArgb, fontArgb }), { rowRole: 'data' });
+    sb.merge(rowIdx, 5, rowIdx, 6);
+  };
+
+  setMergedCardBanner(3, 'EXECUTIVE KPI SCORECARD', theme.bannerBg, 'FFFFFFFF', 10.5);
+  setMergedCardBanner(4, 'KEPUTUSAN KELAYAKAN INVESTASI', theme.sectionBg, 'FF0F172A', 9.5);
+
+  const verdictCardFill = result.overallFeasible ? 'FF064E3B' : 'FF881337';
+  const verdictFml = strFmlCell(
+    ref(verdictRow, 1),
+    result.overallFeasible ? 'LAYAK DIJALANKAN' : 'TIDAK LAYAK',
+    {
+      align: 'center',
+      bold: true,
+      fillArgb: verdictCardFill,
+      fontArgb: 'FFFFFFFF',
+      fontSize: 12,
+    },
+  );
+  sb.setCell(5, 5, verdictFml, { rowRole: 'data' });
+  sb.setCell(5, 6, styledStr('', { fillArgb: verdictCardFill }), { rowRole: 'data' });
+  sb.merge(5, 5, 5, 6);
+
+  sb.setCell(6, 5, styledStr('Indikator Kelayakan', { align: 'left' }), { rowRole: 'tableHeader' });
+  sb.setCell(6, 6, styledStr('Hasil Utama', { align: 'right' }), { rowRole: 'tableHeader' });
+
+  sb.setCell(7, 5, styledStr('Net Present Value (NPV)', { bold: true }), { rowRole: 'data', zebraIndex: 0 });
+  sb.setCell(
+    7,
+    6,
+    fmlCell(ref(npvRow, 1), result.npv, FMT_IDR, {
+      bold: true,
+      fontArgb: result.isNpvFeasible ? 'FF15803D' : 'FFB91C1C',
+    }),
+    { rowRole: 'data', zebraIndex: 0 },
+  );
+
+  sb.setCell(8, 5, styledStr('Internal Rate of Return (IRR)', { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 1,
+  });
+  sb.setCell(
+    8,
+    6,
+    irrRow !== null
+      ? fmlCell(ref(irrRow, 1), (result.irr.value ?? 0) / 100, FMT_PCT, {
+          bold: true,
+          fontArgb: result.isIrrFeasible ? 'FF15803D' : 'FFB91C1C',
+        })
+      : styledStr(result.irr.message, { align: 'right', role: 'muted' }),
+    { rowRole: 'data', zebraIndex: 1 },
+  );
+
+  sb.setCell(9, 5, styledStr('Profitability Index (PI)', { bold: true }), { rowRole: 'data', zebraIndex: 0 });
+  sb.setCell(
+    9,
+    6,
+    piRow !== null
+      ? fmlCell(ref(piRow, 1), result.pi ?? 0, FMT_IDX, {
+          bold: true,
+          fontArgb: result.isPiFeasible ? 'FF15803D' : 'FFB91C1C',
+        })
+      : styledStr('N/A', { align: 'right', role: 'muted' }),
+    { rowRole: 'data', zebraIndex: 0 },
+  );
+
+  sb.setCell(10, 5, styledStr('Payback Period (Sederhana)', { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 1,
+  });
+  sb.setCell(
+    10,
+    6,
+    strFmlCell(ref(simplePbSummaryRow, 1), result.simplePayback.formatted, { align: 'right', bold: true }),
+    { rowRole: 'data', zebraIndex: 1 },
+  );
+
+  sb.setCell(11, 5, styledStr('Payback Period (Terdiskonto)', { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 0,
+  });
+  sb.setCell(
+    11,
+    6,
+    strFmlCell(ref(discPbSummaryRow, 1), result.discountedPayback.formatted, { align: 'right', bold: true }),
+    { rowRole: 'data', zebraIndex: 0 },
+  );
+
+  sb.setCell(12, 5, styledStr('Audit Konsistensi Model', { bold: true }), { rowRole: 'data', zebraIndex: 1 });
+  sb.setCell(
+    12,
+    6,
+    strFmlCell(ref(auditTotalRow, 3), `SEMUA LULUS (${auditRows.length}/${auditRows.length} OK)`, {
+      role: 'badgeGood',
+      align: 'center',
+    }),
+    { rowRole: 'data', zebraIndex: 1 },
+  );
+  sb.applyOuterBoxBorder(3, 5, 12, 6, theme.accent);
+
+  // Card 2: Financial Proportions & Margins (Rows 14..23)
+  setMergedCardBanner(14, 'PROPORSI KEUANGAN & MARGIN PROYEK', theme.bannerBg, 'FFFFFFFF', 10);
+  sb.setCell(15, 5, styledStr('Pos Ringkasan Keuangan', { align: 'left' }), { rowRole: 'tableHeader' });
+  sb.setCell(15, 6, styledStr('Nilai / Rasio', { align: 'right' }), { rowRole: 'tableHeader' });
+
+  sb.setCell(16, 5, styledStr('Total Investasi + Modal Kerja', { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 0,
+  });
+  sb.setCell(16, 6, fmlCell(ref(totInvSummaryRow, 1), result.totalInvestmentNominal, FMT_IDR, { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 0,
+  });
+
+  sb.setCell(17, 5, styledStr('Total Pendapatan Kotor', { bold: true }), { rowRole: 'data', zebraIndex: 1 });
+  sb.setCell(17, 6, fmlCell(ref(totRevSummaryRow, 1), result.totalRevenueNominal, FMT_IDR, { bold: true }), {
+    rowRole: 'data',
+    zebraIndex: 1,
+  });
+
+  sb.setCell(18, 5, styledStr('Total Biaya Operasional', { bold: true }), { rowRole: 'data', zebraIndex: 0 });
+  sb.setCell(18, 6, fmlCell(ref(totOpexSummaryRow, 1), result.totalOpexNominal, FMT_IDR), {
+    rowRole: 'data',
+    zebraIndex: 0,
+  });
+
+  const ebitdaTotalVal = result.totalRevenueNominal - result.totalOpexNominal;
+  sb.setCell(19, 5, styledStr('Total EBITDA', { bold: true }), { rowRole: 'subtotal' });
+  sb.setCell(19, 6, fmlCell(ref(ebitdaSummaryRow, 1), ebitdaTotalVal, FMT_IDR, { bold: true }), {
+    rowRole: 'subtotal',
+  });
+
+  const avgEbitdaMarginVal = result.totalRevenueNominal > 0 ? ebitdaTotalVal / result.totalRevenueNominal : 0;
+  sb.setCell(20, 5, styledStr('Margin EBITDA Rata-rata', { bold: true }), { rowRole: 'data', zebraIndex: 0 });
+  sb.setCell(
+    20,
+    6,
+    fmlCell(
+      `IF(${ref(totRevSummaryRow, 1)}>0,${ref(ebitdaSummaryRow, 1)}/${ref(totRevSummaryRow, 1)},0)`,
+      avgEbitdaMarginVal,
+      FMT_PCT,
+      { bold: true },
+    ),
+    { rowRole: 'data', zebraIndex: 0 },
+  );
+
+  sb.setCell(21, 5, styledStr('Total Laba Bersih', { bold: true }), { rowRole: 'subtotal' });
+  sb.setCell(21, 6, fmlCell(ref(netIncomeSummaryRow, 1), result.totalNetProfitNominal, FMT_IDR, { bold: true }), {
+    rowRole: 'subtotal',
+  });
+
+  const avgNetMarginVal =
+    result.totalRevenueNominal > 0 ? result.totalNetProfitNominal / result.totalRevenueNominal : 0;
+  sb.setCell(22, 5, styledStr('Margin Laba Bersih', { bold: true }), { rowRole: 'data', zebraIndex: 0 });
+  sb.setCell(
+    22,
+    6,
+    fmlCell(
+      `IF(${ref(totRevSummaryRow, 1)}>0,${ref(netIncomeSummaryRow, 1)}/${ref(totRevSummaryRow, 1)},0)`,
+      avgNetMarginVal,
+      FMT_PCT,
+      { bold: true },
+    ),
+    { rowRole: 'data', zebraIndex: 0 },
+  );
+
+  sb.setCell(23, 5, styledStr('Saldo Kas Kumulatif Akhir', { bold: true }), { rowRole: 'total' });
+  sb.setCell(
+    23,
+    6,
+    fmlCell(ref(lastFinRow, 1), result.cashFlows[duration]?.cumulativeCashFlow ?? 0, FMT_IDR, { bold: true }),
+    { rowRole: 'total' },
+  );
+  sb.applyOuterBoxBorder(14, 5, 23, 6, theme.accent);
+
+  return sb.finalize([38, 30, 28, 52, 3, 28, 28], undefined, false);
 }
 
 function formatExcelSwitchingThreshold(item: {
@@ -3582,6 +3821,9 @@ function buildScenarioAndSensitivitySheet(params: {
     });
   }
   sb.applyOuterBoxBorder(tornHeader, 0, lastTornRow, 9, theme.accent);
+  if (tornadoDrivers.length > 0) {
+    sb.addDataBar(tornHeader + 1, 8, lastTornRow, 8);
+  }
 
   sb.addBlankRow(14);
 
@@ -3962,7 +4204,7 @@ function buildFinancialRatiosSheet(params: {
     return sb.addRow(cells, { rowRole, zebraIndex, heightPt: 22 });
   };
 
-  addRatioFormulaRow(
+  const ebitdaMarginRow = addRatioFormulaRow(
     'EBITDA Margin (%)',
     'EBITDA / Total Pendapatan',
     (c) => `IF(${ref(revLocalRow, c)}>0.000001,${ref(ebitdaLocalRow, c)}/${ref(revLocalRow, c)},"-")`,
@@ -3980,7 +4222,7 @@ function buildFinancialRatiosSheet(params: {
     'data',
     1,
   );
-  addRatioFormulaRow(
+  const netMarginRow = addRatioFormulaRow(
     'Net Profit Margin (%)',
     'Laba Bersih / Total Pendapatan',
     (c) => `IF(${ref(revLocalRow, c)}>0.000001,${ref(niLocalRow, c)}/${ref(revLocalRow, c)},"-")`,
@@ -4039,6 +4281,8 @@ function buildFinancialRatiosSheet(params: {
   );
 
   sb.applyOuterBoxBorder(secBHeader, 0, lastRatioRow, totalCol, theme.accent);
+  sb.addDataBar(ebitdaMarginRow, yearStartCol, ebitdaMarginRow, yearStartCol + duration - 1);
+  sb.addDataBar(netMarginRow, yearStartCol, netMarginRow, yearStartCol + duration - 1);
 
   const minColWidths: number[] = [38, 36];
   for (let t = 1; t <= duration; t++) minColWidths.push(18);

@@ -27,7 +27,11 @@ import {
 } from '../utils/aiProjectContext';
 import type { AiSectionExplainRequest } from '../utils/aiSectionExplain';
 import { exportNarrativeTextToPdf } from '../utils/exportUtils';
-import { setCachedDetailedNarrative } from '../utils/narrativePdfBuilder';
+import {
+  buildFallbackNarrativeMarkdown,
+  isCompleteDetailedNarrative,
+  setCachedDetailedNarrative,
+} from '../utils/narrativePdfBuilder';
 import { SimpleMarkdown } from './SimpleMarkdown';
 import { SMOOTH_EASE } from './MotionPrimitives';
 
@@ -179,11 +183,19 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadNarrativePdf = async (id: string, text: string) => {
+  const handleDownloadNarrativePdf = async (
+    id: string,
+    text: string,
+    mode?: 'chat' | 'detailed_narrative',
+  ) => {
     if (!text.trim() || exportingPdfId) return;
     setExportingPdfId(id);
     try {
-      await exportNarrativeTextToPdf(state, result, text);
+      const pdfMarkdown =
+        mode === 'detailed_narrative' && !isCompleteDetailedNarrative(text)
+          ? buildFallbackNarrativeMarkdown(state, result)
+          : text;
+      await exportNarrativeTextToPdf(state, result, pdfMarkdown);
       setExportedPdfId(id);
       window.setTimeout(() => {
         setExportedPdfId((prev) => (prev === id ? null : prev));
@@ -324,52 +336,79 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
       const decoder = new TextDecoder();
       let buffer = '';
       let accumulatedText = '';
+      let receivedDone = false;
+
+      const processSseEvent = (evt: string) => {
+        const lines = evt.split('\n');
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const jsonStr = line.slice(6).trim();
+          if (!jsonStr) continue;
+
+          let payload: { delta?: string; done?: boolean; error?: string };
+          try {
+            payload = JSON.parse(jsonStr) as {
+              delta?: string;
+              done?: boolean;
+              error?: string;
+            };
+          } catch {
+            continue;
+          }
+
+          if (payload.error) {
+            throw new Error(payload.error);
+          }
+
+          if (payload.delta) {
+            accumulatedText += payload.delta;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMessageId
+                  ? { ...m, text: m.text + payload.delta }
+                  : m,
+              ),
+            );
+          }
+
+          if (payload.done) {
+            receivedDone = true;
+          }
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        buffer += decoder.decode(value, { stream: true });
+        buffer = `${buffer}${decoder.decode(value, { stream: true })}`.replace(/\r\n/g, '\n');
         const events = buffer.split('\n\n');
         buffer = events.pop() ?? '';
 
         for (const evt of events) {
-          const lines = evt.split('\n');
-          for (const line of lines) {
-            if (!line.startsWith('data: ')) continue;
-            const jsonStr = line.slice(6).trim();
-            if (!jsonStr) continue;
-
-            let payload: { delta?: string; done?: boolean; error?: string };
-            try {
-              payload = JSON.parse(jsonStr) as {
-                delta?: string;
-                done?: boolean;
-                error?: string;
-              };
-            } catch {
-              continue;
-            }
-
-            if (payload.error) {
-              throw new Error(payload.error);
-            }
-
-            if (payload.delta) {
-              accumulatedText += payload.delta;
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMessageId
-                    ? { ...m, text: m.text + payload.delta }
-                    : m,
-                ),
-              );
-            }
-          }
+          processSseEvent(evt);
         }
       }
 
-      if (effectiveMode === 'detailed_narrative' && accumulatedText.trim().length >= 300) {
+      const trailing = `${buffer}${decoder.decode()}`.trim();
+      if (trailing) {
+        processSseEvent(trailing);
+      }
+
+      if (
+        effectiveMode === 'detailed_narrative' &&
+        (!receivedDone || !isCompleteDetailedNarrative(accumulatedText))
+      ) {
+        throw new Error(
+          'Narasi AI terputus sebelum selesai. Klik "Coba Kirim Ulang" atau gunakan tombol Unduh PDF untuk versi lengkap otomatis.',
+        );
+      }
+
+      if (
+        effectiveMode === 'detailed_narrative' &&
+        receivedDone &&
+        isCompleteDetailedNarrative(accumulatedText)
+      ) {
         setCachedDetailedNarrative(projectContext, accumulatedText.trim(), true);
       }
 
@@ -666,7 +705,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                             <button
                               type="button"
                               disabled={exportingPdfId === msg.id}
-                              onClick={() => void handleDownloadNarrativePdf(msg.id, msg.text)}
+                              onClick={() => void handleDownloadNarrativePdf(msg.id, msg.text, msg.mode)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[9px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-[11px] font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 transition-colors cursor-pointer disabled:opacity-60"
                             >
                               {exportingPdfId === msg.id ? (
