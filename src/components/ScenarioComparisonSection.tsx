@@ -47,21 +47,21 @@ const SCENARIO_STYLE: Record<
   pessimistic: {
     accentText: 'text-[#C81E1E] dark:text-[#FF6961]',
     cardTint:
-      'border-[#FF3B30]/30 bg-[#FEF2F2] dark:border-[#FF453A]/35 dark:bg-[#2B1416]',
+      'border-[#FF3B30]/30 bg-[#FEF2F2]/72 dark:border-[#FF453A]/35 dark:bg-[#2B1416]/68 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]',
     barColor: '#FF453A',
     badgeBg: 'bg-[#FF3B30]/15 text-[#C81E1E] dark:bg-[#FF453A]/20 dark:text-[#FF6961]',
   },
   moderate: {
     accentText: 'text-[#007AFF] dark:text-[#64D2FF]',
     cardTint:
-      'border-[#007AFF]/35 bg-[#EFF6FF] dark:border-[#0A84FF]/40 dark:bg-[#112036]',
+      'border-[#007AFF]/35 bg-[#EFF6FF]/72 dark:border-[#0A84FF]/40 dark:bg-[#112036]/68 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]',
     barColor: '#007AFF',
     badgeBg: 'bg-[#007AFF]/15 text-[#005BBF] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF]',
   },
   optimistic: {
     accentText: 'text-[#15803D] dark:text-[#30D158]',
     cardTint:
-      'border-[#34C759]/35 bg-[#EFFAF3] dark:border-[#30D158]/35 dark:bg-[#11281B]',
+      'border-[#34C759]/35 bg-[#EFFAF3]/72 dark:border-[#30D158]/35 dark:bg-[#11281B]/68 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]',
     barColor: '#34C759',
     badgeBg: 'bg-[#34C759]/15 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]',
   },
@@ -118,9 +118,11 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
   const gridStrokeColor = isDark ? '#2C2C2E' : '#e2e8f0';
   const tooltipStyle = {
-    borderRadius: '12px',
-    border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(0,0,0,0.08)',
-    backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+    borderRadius: '14px',
+    border: isDark ? '1px solid rgba(255,255,255,0.16)' : '1px solid rgba(255,255,255,0.75)',
+    backgroundColor: isDark ? 'rgba(24, 28, 42, 0.84)' : 'rgba(255, 255, 255, 0.84)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
     color: isDark ? '#f8fafc' : '#0f172a',
     fontSize: '13px',
   };
@@ -149,7 +151,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full shrink-0">
           {onExplainSection && (
             <ExplainSectionButton
               title="Jelaskan perbandingan 3 skenario ini dengan AI"
@@ -166,7 +168,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
               type="button"
               onClick={() => onOpenVisualAssets('scenario_comparison')}
               title="Ekspor perbandingan skenario ini ke PNG atau SVG"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
               <span>PNG/SVG</span>
@@ -176,7 +178,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
             <button
               type="button"
               onClick={() => setScenarios(DEFAULT_SCENARIOS)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset Skenario Default</span>
@@ -265,7 +267,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                     onChange={(e) =>
                       updateScenarioDelta(config.key, 'revenueDeltaPct', e.target.value)
                     }
-                    className="w-full rounded-lg border border-black/[0.08] dark:border-white/[0.12] bg-white/90 dark:bg-[#1C1C1E] px-2.5 py-1.5 text-xs sm:text-sm font-kpi text-slate-900 dark:text-white disabled:opacity-60 focus:outline-none focus:border-[#007AFF]"
+                    className="w-full rounded-lg ios-glass-input px-2.5 py-1.5 text-xs sm:text-sm font-kpi text-slate-900 dark:text-white disabled:opacity-60 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -283,7 +285,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                     onChange={(e) =>
                       updateScenarioDelta(config.key, 'opexDeltaPct', e.target.value)
                     }
-                    className="w-full rounded-lg border border-black/[0.08] dark:border-white/[0.12] bg-white/90 dark:bg-[#1C1C1E] px-2.5 py-1.5 text-xs sm:text-sm font-kpi text-slate-900 dark:text-white disabled:opacity-60 focus:outline-none focus:border-[#007AFF]"
+                    className="w-full rounded-lg ios-glass-input px-2.5 py-1.5 text-xs sm:text-sm font-kpi text-slate-900 dark:text-white disabled:opacity-60 focus:outline-none"
                   />
                 </div>
               </div>
@@ -297,8 +299,8 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
         <div className="lg:col-span-7 overflow-x-auto border border-black/[0.06] dark:border-white/[0.1] rounded-2xl">
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
-                <th className="sticky left-0 z-10 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-left font-semibold border-r border-slate-200 dark:border-white/[0.1]">
+              <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
+                <th className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-left font-semibold border-r border-black/[0.06] dark:border-white/[0.1]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">
                     Indikator
                   </div>
@@ -315,7 +317,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 text-slate-600 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 text-slate-600 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Asumsi Pendapatan / Biaya
                   </div>
@@ -332,7 +334,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                 ))}
               </tr>
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Net Present Value (NPV)
                   </div>
@@ -351,7 +353,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                 ))}
               </tr>
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     IRR
                   </div>
@@ -366,7 +368,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                 ))}
               </tr>
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Payback Sederhana
                   </div>
@@ -381,7 +383,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                 ))}
               </tr>
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Payback Terdiskonto
                   </div>
@@ -396,7 +398,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                 ))}
               </tr>
               <tr>
-                <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Profitability Index (PI)
                   </div>
@@ -410,8 +412,8 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                   </td>
                 ))}
               </tr>
-              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E]/70">
-                <td className="sticky left-0 z-10 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-slate-200 dark:border-white/[0.1]">
+              <tr className="bg-white/55 dark:bg-white/[0.05]">
+                <td className="sticky left-0 z-10 bg-white/85 dark:bg-[#1B2233]/88 backdrop-blur-md py-2.5 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-black/[0.06] dark:border-white/[0.1]">
                   <div className="w-[104px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                     Status Kelayakan
                   </div>
@@ -453,7 +455,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                   formatter={(value) => fmtMoney(Number(value ?? 0))}
                   contentStyle={tooltipStyle}
                 />
-                <Bar dataKey="NPV" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out">
+                <Bar dataKey="NPV" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={340} animationEasing="ease-out">
                   {chartData.map((entry) => (
                     <Cell
                       key={entry.key}

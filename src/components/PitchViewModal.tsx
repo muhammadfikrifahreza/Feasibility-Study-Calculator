@@ -52,7 +52,7 @@ import {
 } from '../utils/formatters';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
-import { IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING, IOS_SPRING_SHEET, PROMOTION_EASE } from './MotionPrimitives';
 
 interface PitchViewModalProps {
   isOpen: boolean;
@@ -184,9 +184,11 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
   const gridStrokeColor = isDark ? '#2C2C2E' : '#E5E7EB';
   const tooltipStyle = {
-    borderRadius: '12px',
-    border: isDark ? '1px solid #38383A' : '1px solid rgba(0,0,0,0.08)',
-    backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
+    borderRadius: '14px',
+    border: isDark ? '1px solid rgba(255,255,255,0.18)' : '1px solid rgba(255,255,255,0.72)',
+    backgroundColor: isDark ? 'rgba(24, 28, 42, 0.84)' : 'rgba(255, 255, 255, 0.84)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
     color: isDark ? '#F5F5F7' : '#1C1C1E',
     fontSize: '13px',
   };
@@ -204,21 +206,24 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
       {isOpen && (
         <motion.div
           key="pitch-view-overlay"
-          initial={{ opacity: 0, scale: 0.985 }}
+          initial={{ opacity: 0, scale: 0.988 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.985 }}
-          transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+          exit={{ opacity: 0, scale: 0.99 }}
+          transition={{
+            opacity: { duration: 0.16, ease: PROMOTION_EASE },
+            scale: IOS_SPRING_SHEET,
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="Mode Presentasi Investor"
           data-testid="pitch-view-modal"
-          className="fixed inset-0 z-50 isolate bg-[#E9F0FA] dark:bg-[#070B14] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col transition-colors duration-300 print:hidden"
+          className="fixed inset-0 z-50 isolate gpu-layer bg-[#E9F0FA] dark:bg-[#070B14] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col transition-colors duration-200 print:hidden"
         >
-          {/* Ambient luminous gradient backdrop for Keynote glass refraction */}
-          <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-            <div className="ios-orb-a absolute -top-36 -left-24 w-[34rem] h-[34rem] rounded-full bg-[#38BDF8]/24 dark:bg-[#0A84FF]/22 blur-[110px]" />
-            <div className="ios-orb-b absolute top-[22%] right-[-8rem] w-[32rem] h-[32rem] rounded-full bg-[#818CF8]/22 dark:bg-[#5E5CE6]/20 blur-[115px]" />
-            <div className="ios-orb-c absolute bottom-[-8rem] left-[28%] w-[36rem] h-[30rem] rounded-full bg-[#2DD4BF]/18 dark:bg-[#30D158]/12 blur-[120px]" />
+          {/* Ambient luminous gradient backdrop (zero live blur for 120 Hz compositing) */}
+          <div aria-hidden="true" className="ios-ambient-backdrop">
+            <div className="ios-ambient-orb-sky" />
+            <div className="ios-ambient-orb-indigo" />
+            <div className="ios-ambient-orb-teal" />
           </div>
       {/* Top Presentation Header */}
       <header className="ios-glass-bar border-b px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -272,7 +277,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                 result,
               );
             }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#FFFBEB] dark:bg-[#451A03]/50 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7] dark:hover:bg-[#78350F]/60 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#FFFBEB]/78 dark:bg-[#451A03]/50 backdrop-blur-md border border-[#F59E0B]/25 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/90 dark:hover:bg-[#78350F]/60 transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
             <span>Infografis PDF</span>
@@ -307,7 +312,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup mode presentasi"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E] dark:bg-white text-white dark:text-[#1C1C1E] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E]/82 dark:bg-white/82 backdrop-blur-md text-white dark:text-[#1C1C1E] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
             <span>Tutup</span>
@@ -322,10 +327,19 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
             <motion.div
               key={slideIdx}
               custom={slideDirection}
-              initial={{ opacity: 0, x: slideDirection * 32, scale: 0.985 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: slideDirection * -26, scale: 0.985 }}
-              transition={{ duration: 0.26, ease: SMOOTH_EASE }}
+              initial={{ opacity: 0, x: slideDirection * 22 }}
+              animate={{
+                opacity: 1,
+                x: 0,
+                transition: { duration: 0.19, ease: PROMOTION_EASE },
+              }}
+              exit={{
+                opacity: 0,
+                x: slideDirection * -14,
+                transition: { duration: 0.085, ease: 'easeIn' },
+              }}
+              style={{ willChange: 'transform, opacity' }}
+              className="gpu-layer"
             >
           {/* SLIDE 1: Verdict & Core KPIs */}
           {slideIdx === 0 && (
@@ -359,7 +373,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-[18px] bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16] p-5">
+                <div className="rounded-[18px] bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16] backdrop-blur-md border border-white/50 dark:border-white/10 p-5">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Net Present Value (NPV)
                   </span>
@@ -371,7 +385,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   </p>
                 </div>
 
-                <div className="rounded-[18px] bg-[#AF52DE]/[0.08] dark:bg-[#BF5AF2]/[0.16] p-5">
+                <div className="rounded-[18px] bg-[#AF52DE]/[0.08] dark:bg-[#BF5AF2]/[0.16] backdrop-blur-md border border-white/50 dark:border-white/10 p-5">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Imbal Hasil (IRR)
                   </span>
@@ -383,7 +397,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   </p>
                 </div>
 
-                <div className="rounded-[18px] bg-[#FF9500]/[0.09] dark:bg-[#FF9F0A]/[0.16] p-5">
+                <div className="rounded-[18px] bg-[#FF9500]/[0.09] dark:bg-[#FF9F0A]/[0.16] backdrop-blur-md border border-white/50 dark:border-white/10 p-5">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Waktu Balik Modal
                   </span>
@@ -395,7 +409,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   </p>
                 </div>
 
-                <div className="rounded-[18px] bg-[#34C759]/[0.09] dark:bg-[#30D158]/[0.16] p-5">
+                <div className="rounded-[18px] bg-[#34C759]/[0.09] dark:bg-[#30D158]/[0.16] backdrop-blur-md border border-white/50 dark:border-white/10 p-5">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Profitability Index (PI)
                   </span>
@@ -432,7 +446,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-[18px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-4">
+                <div className="rounded-[18px] ios-glass-tile p-4">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Total Dana Dibutuhkan
                   </span>
@@ -440,7 +454,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     {fmt(result.totalInvestmentNominal)}
                   </span>
                 </div>
-                <div className="rounded-[18px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-4">
+                <div className="rounded-[18px] ios-glass-tile p-4">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Belanja Aset (CapEx)
                   </span>
@@ -448,7 +462,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     {fmt(capexIdr)}
                   </span>
                 </div>
-                <div className="rounded-[18px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-4">
+                <div className="rounded-[18px] ios-glass-tile p-4">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Modal Kerja Awal
                   </span>
@@ -461,7 +475,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
               <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
                 <table className="w-full border-collapse text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300">
+                    <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300">
                       <th className="py-3 px-4 text-left font-semibold">Komponen Aset</th>
                       <th className="py-3 px-4 text-left font-semibold">Jadwal</th>
                       <th className="py-3 px-4 text-left font-semibold">Penyusutan</th>
@@ -522,7 +536,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-3.5">
+                <div className="rounded-[16px] ios-glass-tile p-3.5">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Total Pendapatan ({state.general.duration} Thn)
                   </span>
@@ -530,7 +544,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     {fmt(result.totalRevenueNominal, true)}
                   </span>
                 </div>
-                <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-3.5">
+                <div className="rounded-[16px] ios-glass-tile p-3.5">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Total Biaya Ops
                   </span>
@@ -538,7 +552,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     {fmt(result.totalOpexNominal, true)}
                   </span>
                 </div>
-                <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-3.5">
+                <div className="rounded-[16px] ios-glass-tile p-3.5">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Total Laba Bersih
                   </span>
@@ -546,7 +560,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     {fmt(result.totalNetProfitNominal, true)}
                   </span>
                 </div>
-                <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E] p-3.5">
+                <div className="rounded-[16px] ios-glass-tile p-3.5">
                   <span className="text-xs text-slate-500 dark:text-slate-400 block">
                     Margin Laba Bersih
                   </span>
@@ -567,9 +581,9 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       contentStyle={tooltipStyle}
                     />
                     <Legend wrapperStyle={{ fontSize: '13px' }} />
-                    <Bar dataKey="Pendapatan" fill="#34C759" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
-                    <Bar dataKey="Biaya" fill="#FF9500" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
-                    <Bar dataKey="Laba Bersih" fill="#007AFF" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
+                    <Bar dataKey="Pendapatan" fill="#34C759" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={340} animationEasing="ease-out" />
+                    <Bar dataKey="Biaya" fill="#FF9500" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={340} animationEasing="ease-out" />
+                    <Bar dataKey="Laba Bersih" fill="#007AFF" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={340} animationEasing="ease-out" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -612,7 +626,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       stroke="#34C759"
                       strokeWidth={2.5}
                       fill="url(#pitchCumFill)"
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -621,7 +635,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       strokeWidth={2}
                       strokeDasharray="5 3"
                       dot={{ r: 3 }}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -633,8 +647,8 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                     key={config.key}
                     className={`rounded-[18px] p-4 ${
                       config.key === 'moderate'
-                        ? 'bg-[#007AFF]/[0.09] dark:bg-[#0A84FF]/[0.18]'
-                        : 'bg-[#F5F5F7] dark:bg-[#2C2C2E]'
+                        ? 'bg-[#007AFF]/[0.10] dark:bg-[#0A84FF]/[0.18] backdrop-blur-md border border-[#007AFF]/25'
+                        : 'ios-glass-tile'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -714,7 +728,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
                     <table className="w-full border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300">
+                        <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300">
                           <th className="py-2.5 px-4 text-left font-semibold">Risiko</th>
                           <th className="py-2.5 px-4 text-center font-semibold">Dampak</th>
                           <th className="py-2.5 px-4 text-left font-semibold">Mitigasi</th>
@@ -772,7 +786,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                 className={`relative px-3 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   slideIdx === idx
                     ? 'text-white'
-                    : 'text-slate-500 dark:text-slate-400 hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-white/55 dark:hover:bg-white/[0.10]'
                 }`}
               >
                 {slideIdx === idx && (

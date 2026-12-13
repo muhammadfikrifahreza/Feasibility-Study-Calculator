@@ -12,7 +12,7 @@ import { formatDisplayCurrency, formatPercent } from '../utils/formatters';
 import { InfoTooltip } from './InfoTooltip';
 import { AutoScrollText } from './AutoScrollText';
 import { motion } from 'motion/react';
-import { IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING, PROMOTION_EASE } from './MotionPrimitives';
 import { ExplainSectionButton } from './ExplainSectionButton';
 import {
   buildMatrixExplainRequest,
@@ -67,27 +67,57 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
     >
       {/* Part 1: Tornado Diagram */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BarChart2 className="w-5 h-5" aria-hidden="true" />
+        <div className="space-y-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <BarChart2 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
+                  Diagram Tornado (Peringkat Sensitivitas Faktor)
+                  <InfoTooltip
+                    term="Diagram Tornado"
+                    description="Mengurutkan komponen pendapatan, biaya operasional, CapEx, dan WACC dari yang paling besar hingga paling kecil pengaruhnya terhadap NPV ketika berubah ±10% hingga ±30%."
+                  />
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Menunjukkan faktor mana yang paling sensitif menggeser NPV dasar ({fmtMoney(result.npv)}).
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
-                Diagram Tornado (Peringkat Sensitivitas Faktor)
-                <InfoTooltip
-                  term="Diagram Tornado"
-                  description="Mengurutkan komponen pendapatan, biaya operasional, CapEx, dan WACC dari yang paling besar hingga paling kecil pengaruhnya terhadap NPV ketika berubah ±10% hingga ±30%."
+
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  title="Jelaskan Diagram Tornado ini dengan AI"
+                  testId="explain-tornado"
+                  onClick={() =>
+                    onExplainSection(
+                      buildTornadoExplainRequest(state, result, tornadoDeltaPct, tornadoDrivers),
+                    )
+                  }
                 />
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Menunjukkan faktor mana yang paling sensitif menggeser NPV dasar ({fmtMoney(result.npv)}).
-              </p>
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('tornado_sensitivity')}
+                  title="Ekspor Diagram Tornado ke PNG atau SVG"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Rentang Simulasi Deviasi:
+            </span>
+            <div className="inline-flex items-center gap-1 p-1 rounded-[11px] ios-glass-nav max-w-full overflow-x-auto no-scrollbar">
               {DELTA_PRESETS.map((pct) => (
                 <button
                   key={pct}
@@ -104,35 +134,13 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                       layoutId="tornado-delta-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                     />
                   )}
                   <span className="relative z-10">±{pct}%</span>
                 </button>
               ))}
             </div>
-            {onExplainSection && (
-              <ExplainSectionButton
-                title="Jelaskan Diagram Tornado ini dengan AI"
-                testId="explain-tornado"
-                onClick={() =>
-                  onExplainSection(
-                    buildTornadoExplainRequest(state, result, tornadoDeltaPct, tornadoDrivers),
-                  )
-                }
-              />
-            )}
-            {onOpenVisualAssets && (
-              <button
-                type="button"
-                onClick={() => onOpenVisualAssets('tornado_sensitivity')}
-                title="Ekspor Diagram Tornado ke PNG atau SVG"
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-                <span>PNG/SVG</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -184,14 +192,15 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                         {fmtMoney(driver.lowNpv, { compact: true })}
                       </span>
 
-                      <div className="flex-1 grid grid-cols-2 items-center h-6 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-lg overflow-hidden relative">
+                      <div className="flex-1 grid grid-cols-2 items-center h-6 bg-black/[0.06] dark:bg-white/[0.08] rounded-lg overflow-hidden relative">
                         {/* Left half: Downside bar anchored to center */}
                         <div className="h-full flex justify-end items-center pr-px">
                           <motion.div
-                            className="h-4 rounded-l-md bg-[#FF3B30]/85 dark:bg-[#FF453A]/85"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${leftPct}%` }}
-                            transition={{ duration: 0.42, ease: SMOOTH_EASE }}
+                            className="w-full h-4 rounded-l-md bg-[#FF3B30]/85 dark:bg-[#FF453A]/85"
+                            style={{ transformOrigin: 'right', willChange: 'transform' }}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: Math.min(1, Math.max(0, leftPct / 100)) }}
+                            transition={{ duration: 0.34, ease: PROMOTION_EASE }}
                             title={`NPV Terendah: ${fmtMoney(driver.lowNpv)}`}
                           />
                         </div>
@@ -203,10 +212,11 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                         {/* Right half: Upside bar anchored to center */}
                         <div className="h-full flex justify-start items-center pl-px">
                           <motion.div
-                            className="h-4 rounded-r-md bg-[#34C759]/85 dark:bg-[#30D158]/85"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${rightPct}%` }}
-                            transition={{ duration: 0.42, ease: SMOOTH_EASE }}
+                            className="w-full h-4 rounded-r-md bg-[#34C759]/85 dark:bg-[#30D158]/85"
+                            style={{ transformOrigin: 'left', willChange: 'transform' }}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: Math.min(1, Math.max(0, rightPct / 100)) }}
+                            transition={{ duration: 0.34, ease: PROMOTION_EASE }}
                             title={`NPV Tertinggi: ${fmtMoney(driver.highNpv)}`}
                           />
                         </div>
@@ -228,27 +238,52 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
 
       {/* Part 2: 2D Sensitivity Matrix Heatmap */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#10B981] to-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Grid3X3 className="w-5 h-5" aria-hidden="true" />
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#10B981] to-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Grid3X3 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
+                  Matriks Sensitivitas 2D (Peta Zona Kelayakan)
+                  <InfoTooltip
+                    term="Matriks Sensitivitas 2D"
+                    description="Memetakan kombinasi dua variabel risiko secara bersamaan agar Anda langsung melihat batas aman hijau (Layak) vs zona merah (NPV negatif)."
+                  />
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Menampilkan nilai NPV &amp; IRR di setiap kombinasi skenario. Sel bertanda biru adalah asumsi dasar Anda.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
-                Matriks Sensitivitas 2D (Peta Zona Kelayakan)
-                <InfoTooltip
-                  term="Matriks Sensitivitas 2D"
-                  description="Memetakan kombinasi dua variabel risiko secara bersamaan agar Anda langsung melihat batas aman hijau (Layak) vs zona merah (NPV negatif)."
+
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  title="Jelaskan Matriks Sensitivitas 2D ini dengan AI"
+                  testId="explain-matrix"
+                  onClick={() =>
+                    onExplainSection(buildMatrixExplainRequest(state, matrixMode, matrix))
+                  }
                 />
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Menampilkan nilai NPV &amp; IRR di setiap kombinasi skenario. Sel bertanda biru adalah asumsi dasar Anda.
-              </p>
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('sensitivity_matrix')}
+                  title="Ekspor Matriks Sensitivitas 2D ke PNG atau SVG"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+          <div className="flex items-center">
+            <div className="inline-flex items-center gap-1 p-1 rounded-[11px] ios-glass-nav max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setMatrixMode('revenue_vs_opex')}
@@ -263,7 +298,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                     layoutId="matrix-mode-pill"
                     transition={IOS_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    className="absolute inset-0 rounded-[8px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                   />
                 )}
                 <span className="relative z-10">Pendapatan × Biaya Ops</span>
@@ -282,32 +317,12 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                     layoutId="matrix-mode-pill"
                     transition={IOS_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    className="absolute inset-0 rounded-[8px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                   />
                 )}
                 <span className="relative z-10">Pendapatan × WACC</span>
               </button>
             </div>
-            {onExplainSection && (
-              <ExplainSectionButton
-                title="Jelaskan Matriks Sensitivitas 2D ini dengan AI"
-                testId="explain-matrix"
-                onClick={() =>
-                  onExplainSection(buildMatrixExplainRequest(state, matrixMode, matrix))
-                }
-              />
-            )}
-            {onOpenVisualAssets && (
-              <button
-                type="button"
-                onClick={() => onOpenVisualAssets('sensitivity_matrix')}
-                title="Ekspor Matriks Sensitivitas 2D ke PNG atau SVG"
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-                <span>PNG/SVG</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -317,8 +332,8 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
             data-testid="sensitivity-matrix-table"
           >
             <thead>
-              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1]">
-                <th className="sticky left-0 z-10 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2 sm:px-3 text-left font-semibold text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-white/[0.1]">
+              <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.1]">
+                <th className="sticky left-0 z-10 bg-white/82 dark:bg-[#161B28]/84 backdrop-blur-md py-2.5 px-2 sm:px-3 text-left font-semibold text-slate-600 dark:text-slate-300 border-r border-black/[0.06] dark:border-white/[0.1]">
                   <div className="w-[82px] sm:w-auto sm:min-w-[140px] whitespace-normal sm:whitespace-nowrap leading-snug">
                     {matrix.rowLabel} ↓ / {matrix.colLabel} →
                   </div>
@@ -342,7 +357,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                   <tr key={rIdx}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 py-2.5 px-2 sm:px-3 text-left tabular-nums font-semibold text-slate-700 dark:text-slate-200 bg-[#F9F9FB] dark:bg-[#2C2C2E] border-r border-slate-200 dark:border-white/[0.1]"
+                      className="sticky left-0 z-10 py-2.5 px-2 sm:px-3 text-left tabular-nums font-semibold text-slate-700 dark:text-slate-200 bg-white/82 dark:bg-[#161B28]/84 backdrop-blur-md border-r border-black/[0.06] dark:border-white/[0.1]"
                     >
                       <div className="w-[82px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">
                         Rev {revDelta > 0 ? `+${revDelta}%` : `${revDelta}%`}
@@ -366,7 +381,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                       return (
                         <td
                           key={cIdx}
-                          className={`relative py-2.5 px-2.5 text-center border-l border-black/[0.04] dark:border-white/[0.06] transition-all duration-150 hover:scale-[1.03] hover:z-10 hover:shadow-[0_6px_16px_rgba(15,23,42,0.10)] dark:hover:shadow-[0_6px_16px_rgba(0,0,0,0.45)] hover:ring-2 hover:ring-inset hover:ring-[#007AFF]/50 dark:hover:ring-[#64D2FF]/50 ${bgClass}`}
+                          className={`relative py-2.5 px-2.5 text-center border-l border-black/[0.04] dark:border-white/[0.06] transition-transform duration-150 hover:scale-[1.03] hover:z-10 hover:shadow-[0_6px_16px_rgba(15,23,42,0.10)] dark:hover:shadow-[0_6px_16px_rgba(0,0,0,0.45)] hover:ring-2 hover:ring-inset hover:ring-[#007AFF]/50 dark:hover:ring-[#64D2FF]/50 ${bgClass}`}
                         >
                           <div className={`tabular-nums font-bold ${textClass}`}>
                             {cell.overallFeasible ? '✓ ' : '× '}

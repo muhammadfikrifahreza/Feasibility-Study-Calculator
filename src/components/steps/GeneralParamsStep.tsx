@@ -26,7 +26,7 @@ import { IOSSwitch } from '../IOSSwitch';
 import { StepVisualBanner } from '../StepVisualBanner';
 import { AutoScrollText } from '../AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
-import { CollapsibleContent, IOS_SPRING, SMOOTH_EASE } from '../MotionPrimitives';
+import { CollapsibleContent, IOS_SPRING, PROMOTION_EASE } from '../MotionPrimitives';
 import { ExplainSectionButton } from '../ExplainSectionButton';
 import {
   CURRENCY_META,
@@ -244,10 +244,10 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
               value={general.projectName}
               onChange={(e) => onChange({ projectName: e.target.value })}
               placeholder="Contoh: Kedai Kopi Nusantara atau Pabrik Roti"
-              className={`w-full rounded-[13px] border px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-[#1C1C1E] dark:text-white bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] focus:outline-none focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
+              className={`w-full rounded-[13px] border px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-[#1C1C1E] dark:text-white ios-glass-input focus:outline-none focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
                 errors.projectName
                   ? 'border-[#FF3B30] focus:border-[#FF3B30] focus:ring-[#FF3B30]/20'
-                  : 'border-black/[0.07] dark:border-white/[0.11] focus:border-[#007AFF] dark:focus:border-[#0A84FF]'
+                  : 'border-black/[0.08] dark:border-white/[0.12] focus:border-[#007AFF] dark:focus:border-[#0A84FF]'
               }`}
             />
             {errors.projectName && (
@@ -274,8 +274,8 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     onClick={() => onDurationChange(yr)}
                     className={`px-2 py-0.5 rounded-[8px] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                       general.duration === yr
-                        ? 'bg-[#007AFF] text-white'
-                        : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                        ? 'bg-[#007AFF] text-white shadow-xs'
+                        : 'ios-glass-control text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {yr} Thn
@@ -450,7 +450,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     )}
                   </div>
 
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                  <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                     <button
                       type="button"
                       onClick={() => {
@@ -468,7 +468,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                           layoutId="fx-mode-pill"
                           transition={IOS_SPRING}
                           aria-hidden="true"
-                          className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-xs"
+                          className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                         />
                       )}
                       <span className="relative z-10">Otomatis (Terkini)</span>
@@ -492,7 +492,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                           layoutId="fx-mode-pill"
                           transition={IOS_SPRING}
                           aria-hidden="true"
-                          className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-xs"
+                          className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                         />
                       )}
                       <span className="relative z-10">Input Manual</span>
@@ -524,7 +524,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     onChange={(e) =>
                       onChange({ displayCurrency: e.target.value as CurrencyCode })
                     }
-                    className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors"
+                    className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors"
                   >
                     {SUPPORTED_CURRENCIES.map((code) => {
                       const meta = CURRENCY_META[code];
@@ -670,7 +670,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     onNotesChange({ ...notes, businessAssumptions: e.target.value })
                   }
                   placeholder="Contoh: Kapasitas produksi 1.200 kg/bulan, utilisasi tahun ke-1 65%, harga jual rata-rata..."
-                  className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -687,7 +687,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                   value={notes.targetMarket}
                   onChange={(e) => onNotesChange({ ...notes, targetMarket: e.target.value })}
                   placeholder="Contoh: Kafe independen, hotel butik, dan langganan ritel online di area Jabodetabek..."
-                  className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -749,7 +749,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                           value={aiRiskFocusHint}
                           onChange={(e) => setAiRiskFocusHint(e.target.value)}
                           placeholder="Misal: Fokus pada pasokan bahan baku, fluktuasi kurs, atau kompetisi pasar"
-                          className="w-full rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#2C2C2E] px-3 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5856D6]"
+                          className="w-full rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5856D6]"
                         />
                       </div>
 
@@ -808,8 +808,8 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                               onClick={() => handleToggleGeneratedRisk(item.id)}
                               className={`w-full text-left rounded-[12px] border px-3.5 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer ${
                                 item.selected
-                                  ? 'border-[#5856D6]/40 bg-white dark:bg-[#1C1C1E]'
-                                  : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-[#1C1C1E]/50 opacity-65'
+                                  ? 'border-[#5856D6]/40 ios-glass-tile'
+                                  : 'border-black/[0.06] dark:border-white/[0.08] ios-glass-tile opacity-60'
                               }`}
                             >
                               {item.selected ? (
@@ -887,7 +887,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                      transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                      transition={{ duration: 0.15, ease: PROMOTION_EASE }}
                       className="py-3.5 first:pt-1 last:pb-0 space-y-2.5 overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -924,7 +924,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                               handleUpdateRisk(riskItem.id, { risk: e.target.value })
                             }
                             placeholder="Contoh: Kenaikan harga bahan baku"
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           />
                         </div>
 
@@ -939,7 +939,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                                 level: e.target.value as RiskLevel,
                               })
                             }
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           >
                             <option value="Rendah">Rendah</option>
                             <option value="Sedang">Sedang</option>
@@ -958,7 +958,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                               handleUpdateRisk(riskItem.id, { mitigation: e.target.value })
                             }
                             placeholder="Contoh: Kontrak pasokan jangka panjang"
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           />
                         </div>
                       </div>

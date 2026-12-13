@@ -181,7 +181,12 @@ function drawJustifiedLines(
     const wordsWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
     const gapTotal = maxWidth - wordsWidth;
     const spaceGap = gapTotal / (words.length - 1);
-    if (gapTotal <= 0 || wordsWidth < maxWidth * 0.55 || spaceGap > maxWidth * 0.16) {
+    const normalSpaceW = Math.max(0.7, doc.getTextWidth(' '));
+    if (
+      gapTotal <= 0 ||
+      wordsWidth < maxWidth * 0.62 ||
+      spaceGap > Math.min(maxWidth * 0.085, normalSpaceW * 3.8)
+    ) {
       doc.text(trimmed, x, lineY);
       return;
     }
@@ -414,9 +419,16 @@ function drawRevenueVsCostChart(
   const scale = computeNiceAxisScale(Math.min(...allVals), Math.max(...allVals), 4);
   const valRange = scale.max - scale.min || 1;
 
-  const plotX = x + 19.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(5.8);
+  const maxTickW = Math.max(
+    10,
+    ...scale.ticks.map((tick) => doc.getTextWidth(formatPdfMoney(tick, state.general, { compact: true }))),
+  );
+  const leftPad = Math.min(26, Math.max(17.5, maxTickW + 4.2));
+  const plotX = x + leftPad;
   const plotY = y + 18;
-  const plotW = w - 23;
+  const plotW = w - leftPad - 3.5;
   const plotH = h - 25.5;
   const valueToY = (val: number): number =>
     plotY + plotH - ((val - scale.min) / valRange) * plotH;
@@ -520,9 +532,16 @@ function drawCumulativeCurveChart(
   const scale = computeNiceAxisScale(Math.min(...allVals), Math.max(...allVals), 4);
   const valRange = scale.max - scale.min || 1;
 
-  const plotX = x + 19.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(5.8);
+  const maxTickW = Math.max(
+    10,
+    ...scale.ticks.map((tick) => doc.getTextWidth(formatPdfMoney(tick, state.general, { compact: true }))),
+  );
+  const leftPad = Math.min(26, Math.max(17.5, maxTickW + 4.2));
+  const plotX = x + leftPad;
   const plotY = y + 18;
-  const plotW = w - 23.5;
+  const plotW = w - leftPad - 4.0;
   const plotH = h - 25.5;
 
   const valueToY = (val: number): number =>
@@ -2063,7 +2082,8 @@ export function buildInfographicPdfDocument(
     noteLabelFont: number;
     noteLineH: number;
     noteGap: number;
-    noteBlocks: Array<{ label: string; lines: string[]; height: number }>;
+    noteTitleGap: number;
+    noteBlocks: Array<{ label: string; lines: string[]; boxH: number; height: number }>;
     riskCols: 1 | 2;
     riskTitleFont: number;
     riskMitFont: number;
@@ -2088,31 +2108,35 @@ export function buildInfographicPdfDocument(
 
         // Measure notes at this width + scale
         const noteFont = Number((5.7 * scale).toFixed(2));
-        const noteLabelFont = Number((6.0 * Math.max(0.65, scale)).toFixed(2));
+        const noteLabelFont = Number((6.0 * Math.max(0.68, scale)).toFixed(2));
         const noteLineH = Number((2.35 * scale).toFixed(2));
-        const noteGap = Number((1.7 * Math.max(0.45, scale)).toFixed(2));
-        const noteTitleGap = Number((3.2 * Math.max(0.65, scale)).toFixed(2));
+        const noteGap = Number((1.35 * Math.max(0.55, scale)).toFixed(2));
+        const noteTitleGap = Number((2.95 * Math.max(0.68, scale)).toFixed(2));
+        const notePadTop = Number((2.5 * Math.max(0.65, scale)).toFixed(2));
+        const notePadBot = Number((1.0 * Math.max(0.55, scale)).toFixed(2));
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(noteFont);
         const noteBlocks = noteSections.map((sec) => {
-          const lines = wrapFullLines(doc, sec.body, leftNoteW - 9);
+          const lines = wrapFullLines(doc, sec.body, leftNoteW - 11.5);
+          const boxH = notePadTop + noteTitleGap + (lines.length - 1) * noteLineH + notePadBot + 1.1;
           return {
             label: sec.label,
             lines,
-            height: noteTitleGap + lines.length * noteLineH + noteGap,
+            boxH,
+            height: boxH + noteGap,
           };
         });
-        const notesTotalH = 9.4 + noteBlocks.reduce((s, b) => s + b.height, 0);
+        const notesTotalH = 9.0 + noteBlocks.reduce((s, b) => s + b.height, 0) + 1.0;
         const notesFit = notesTotalH <= availH - 1.2;
 
-        // Try 1 column of risk cards first, then 2 sub-columns if needed
-        const colOptions: Array<1 | 2> = sortedRisks.length >= 4 ? [1, 2] : [1];
+        // Try 1 column of risk cards first, then 2 sub-columns if needed (allow 2 cols from 3+ risks)
+        const colOptions: Array<1 | 2> = sortedRisks.length >= 3 ? [1, 2] : [1];
         for (const riskCols of colOptions) {
           const colGap = 2.0;
           const riskInnerW = rightRiskW - 9;
           const riskColW = riskCols === 1 ? riskInnerW : (riskInnerW - colGap) / 2;
-          const badgeReserve = riskCols === 1 ? 25 : 18;
+          const badgeReserve = riskCols === 1 ? 24 : 17;
           const riskTitleFont = Number((6.2 * scale).toFixed(2));
           const riskMitFont = Number((5.5 * scale).toFixed(2));
           const riskTitleLineH = Number((2.5 * scale).toFixed(2));
@@ -2145,7 +2169,7 @@ export function buildInfographicPdfDocument(
               risksGridH += rowH + riskRowGap;
             }
           }
-          const risksTotalH = 13.0 + risksGridH;
+          const risksTotalH = 13.0 + risksGridH + 0.8;
           const risksFit = risksTotalH <= availH - 1.2;
 
           const candidate: SolvedBottomLayout = {
@@ -2155,6 +2179,7 @@ export function buildInfographicPdfDocument(
             noteLabelFont,
             noteLineH,
             noteGap,
+            noteTitleGap,
             noteBlocks,
             riskCols,
             riskTitleFont,
@@ -2185,13 +2210,13 @@ export function buildInfographicPdfDocument(
 
   // Measure Page 2 top stack (both standard and compact modes) so everything stays within Page 2
   const measurePage2Top = (compact: boolean) => {
-    const gap = compact ? 1.35 : 1.8;
+    const gap = compact ? 1.25 : 1.75;
     const dGap = 3;
     const dW = (CONTENT_W - dGap * 2) / 3;
     const rDL = prepareDriverDonutCardLayout(doc, metrics.revenueDrivers, dW, compact);
     const oDL = prepareDriverDonutCardLayout(doc, metrics.opexDrivers, dW, compact);
     const iDL = prepareDriverDonutCardLayout(doc, metrics.investmentDrivers, dW, compact);
-    const dH = Math.max(compact ? 50 : 57, rDL.minHeight, oDL.minHeight, iDL.minHeight);
+    const dH = Math.max(compact ? 47.5 : 55.5, rDL.minHeight, oDL.minHeight, iDL.minHeight);
 
     const scW = (CONTENT_W - 75.5 - 4) / 3;
     const scPrepared = metrics.scenarios.map(({ config, result: sRes }) => {
@@ -2207,14 +2232,14 @@ export function buildInfographicPdfDocument(
         return { ...r, fitted };
       });
       const rowsTotalH = rowItems.reduce(
-        (sum, item) => sum + (compact ? 2.3 : 2.7) + item.fitted.lines.length * 2.1,
+        (sum, item) => sum + (compact ? 2.2 : 2.65) + item.fitted.lines.length * 2.1,
         0,
       );
-      const neededCardH = Math.max(compact ? 33.5 : 37, (compact ? 16.0 : 17.5) + rowsTotalH);
+      const neededCardH = Math.max(compact ? 31.8 : 36, (compact ? 15.4 : 17.2) + rowsTotalH);
       return { config, sRes, rowItems, neededCardH };
     });
-    const scCardH = Math.max(compact ? 33.5 : 37, ...scPrepared.map((s) => s.neededCardH));
-    const scH = scCardH + (compact ? 11.4 : 12.6);
+    const scCardH = Math.max(compact ? 31.8 : 36, ...scPrepared.map((s) => s.neededCardH));
+    const scH = scCardH + (compact ? 10.6 : 12.2);
 
     const bestYrLabel = ratiosReport.summary.bestMarginYear
       ? `Margin Terbaik: Thn ${ratiosReport.summary.bestMarginYear.yearIndex} (${formatPdfPercent(ratiosReport.summary.bestMarginYear.netMarginPct, 1)})`
@@ -2276,16 +2301,16 @@ export function buildInfographicPdfDocument(
       doc.setFont('helvetica', 'normal');
       const subFitted = fitOrWrapText(doc, rb.sub, rBoxW - 3.6, 5.1, 4.4);
       const valFitted = fitOrWrapText(doc, rb.val, rBoxW - 3.6, compact ? 9.0 : 9.5, 6.8);
-      const neededBoxH = Math.max(compact ? 15.8 : 17.2, (compact ? 12.6 : 13.6) + subFitted.lines.length * 2.1 + 1.2);
+      const neededBoxH = Math.max(compact ? 15.0 : 16.8, (compact ? 12.2 : 13.4) + subFitted.lines.length * 2.1 + 1.0);
       return { ...rb, subFitted, valFitted, neededBoxH };
     });
 
-    const rBoxH = Math.max(compact ? 15.8 : 17.2, ...preparedRatioBoxes.map((r) => r.neededBoxH));
-    const rBoxOffset = Math.max(compact ? 7.2 : 8.0, 5.2 + ratioNoteFitted.lines.length * 2.2 + 0.6);
-    const ratioH = rBoxOffset + rBoxH + (compact ? 1.8 : 2.3);
+    const rBoxH = Math.max(compact ? 15.0 : 16.8, ...preparedRatioBoxes.map((r) => r.neededBoxH));
+    const rBoxOffset = Math.max(compact ? 7.0 : 7.8, 5.0 + ratioNoteFitted.lines.length * 2.2 + 0.5);
+    const ratioH = rBoxOffset + rBoxH + (compact ? 1.6 : 2.1);
 
     const safetyLayout = prepareSafetyThresholdLayout(doc, state, result, bepReport, CONTENT_W);
-    const safetyH = compact ? Math.max(24.5, safetyLayout.minHeight - 1.5) : safetyLayout.minHeight;
+    const safetyH = compact ? Math.max(23.8, safetyLayout.minHeight - 1.8) : safetyLayout.minHeight;
 
     const totalTopH = gap + dH + gap + scH + gap + ratioH + gap + safetyH + gap;
     return {
@@ -2524,28 +2549,32 @@ export function buildInfographicPdfDocument(
   doc.setTextColor(...COLORS.ink);
   doc.text('Profil Bisnis & Asumsi Kunci', MARGIN_X + 4.5, bottomY + 5.6);
 
-  let ny = bottomY + 9.4;
+  let ny = bottomY + 8.6;
   const noteAccents: Rgb[] = [COLORS.blue, COLORS.emerald, COLORS.purple, COLORS.amber];
   bottomSolved.noteBlocks.forEach((sec, secIdx) => {
     const acc = noteAccents[secIdx % noteAccents.length];
+    const boxX = MARGIN_X + 4.0;
+    const boxW = bottomSolved.leftNoteW - 8.0;
+    doc.setFillColor(...COLORS.bgCanvas);
+    doc.roundedRect(boxX, ny, boxW, sec.boxH, 1.5, 1.5, 'F');
     doc.setFillColor(...acc);
-    doc.roundedRect(MARGIN_X + 4.3, ny - 2.1, 1.0, 2.5, 0.4, 0.4, 'F');
+    doc.roundedRect(boxX, ny + 0.4, 1.15, Math.max(1.5, sec.boxH - 0.8), 0.5, 0.5, 'F');
 
+    const padTop = Number((2.5 * Math.max(0.65, bottomSolved.scale)).toFixed(2));
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(bottomSolved.noteLabelFont);
     doc.setTextColor(...acc);
-    doc.text(sec.label, MARGIN_X + 6.4, ny);
+    doc.text(sec.label, boxX + 2.4, ny + padTop);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(bottomSolved.noteFont);
     doc.setTextColor(...COLORS.inkSub);
-    const titleGap = Number((3.2 * Math.max(0.7, bottomSolved.scale)).toFixed(2));
     drawJustifiedLines(
       doc,
       sec.lines,
-      MARGIN_X + 4.5,
-      ny + titleGap,
-      bottomSolved.leftNoteW - 9,
+      boxX + 2.4,
+      ny + padTop + bottomSolved.noteTitleGap,
+      boxW - 3.6,
       bottomSolved.noteLineH,
     );
     ny += sec.height;
@@ -2634,17 +2663,21 @@ export function buildInfographicPdfDocument(
     });
 
     const badgeFont = Number((4.8 * Math.max(0.72, bottomSolved.scale)).toFixed(2));
-    const badgeW = bottomSolved.riskCols === 1 ? 18 : 13.5;
+    const badgePadX = bottomSolved.riskCols === 1 ? 1.8 : 1.2;
+    const levelText = risk.level.toUpperCase();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(badgeFont);
+    const badgeW = doc.getTextWidth(levelText) + badgePadX * 2;
     drawPill(
       doc,
       cardX + cardW - badgeW - 1.5,
       cardY + 1.1,
-      risk.level.toUpperCase(),
+      levelText,
       levelBg,
       levelTxt,
       {
         fontSize: badgeFont,
-        padX: bottomSolved.riskCols === 1 ? 1.8 : 1.2,
+        padX: badgePadX,
         h: Number((3.3 * Math.max(0.72, bottomSolved.scale)).toFixed(2)),
       },
     );

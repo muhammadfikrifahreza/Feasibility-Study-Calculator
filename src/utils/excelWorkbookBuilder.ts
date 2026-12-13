@@ -37,7 +37,7 @@ const SHEET_CASHFLOW = '5. Proyeksi Arus Kas';
 const SHEET_SCENARIO = '6. Skenario & Sensitivitas';
 const SHEET_RATIOS = '7. Rasio Keuangan Tahunan';
 
-const FMT_IDR = '"Rp "#,##0;[Red]-"Rp "#,##0;"-"';
+const FMT_IDR = '"Rp "#,##0;[Red]("Rp "#,##0);"-"';
 const FMT_NUM = '#,##0;-#,##0;"0"';
 const FMT_QTY = '#,##0.##;-#,##0.##;"0"';
 const FMT_PCT = '0.00%';
@@ -369,7 +369,7 @@ class StyledSheetBuilder {
     } else if (spec.kind === 'num' || spec.kind === 'fml') {
       const n = Number(spec.v ?? 0);
       if (spec.z === FMT_IDR) {
-        const formattedLen = `Rp ${Math.round(Math.abs(n)).toLocaleString('id-ID')}`.length + (n < 0 ? 1 : 0);
+        const formattedLen = `Rp ${Math.round(Math.abs(n)).toLocaleString('id-ID')}`.length + (n < 0 ? 2 : 0);
         est = formattedLen + 3;
       } else if (spec.z === FMT_PCT) {
         est = 10;
@@ -679,13 +679,13 @@ class StyledSheetBuilder {
         bold: true,
         color: { argb: 'FFFFFFFF' },
       };
-      cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
       cell.border = {
         top: mediumBorder(this.theme.accent),
       };
     }
     if (span > 1) this.merge(r1, 0, r1, span - 1);
-    this.ws.getRow(r1 + 1).height = 34;
+    this.ws.getRow(r1 + 1).height = title.length > 75 ? 40 : 34;
     this.currentRow = r1 + 1;
 
     const r2 = this.currentRow;
@@ -699,13 +699,13 @@ class StyledSheetBuilder {
         italic: true,
         color: { argb: 'FF334155' },
       };
-      cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
       cell.border = {
         bottom: mediumBorder(this.theme.accent),
       };
     }
     if (span > 1) this.merge(r2, 0, r2, span - 1);
-    this.ws.getRow(r2 + 1).height = 23;
+    this.ws.getRow(r2 + 1).height = subtitle.length > 130 ? 30 : 23;
     this.currentRow = r2 + 1;
 
     this.addBlankRow(10);
@@ -775,6 +775,7 @@ class StyledSheetBuilder {
     minColWidths: number[],
     freeze?: { xSplit?: number; ySplit?: number },
     autoFit = true,
+    printTitles?: { printTitlesRow?: string; printTitlesColumn?: string },
   ): ExcelJS.Worksheet {
     const totalCols = Math.max(this.maxCol + 1, minColWidths.length);
     for (let c = 0; c < totalCols; c++) {
@@ -782,6 +783,12 @@ class StyledSheetBuilder {
       const measured = this.colMeasuredWidths[c] ?? minW;
       const finalW = autoFit ? Math.max(minW, Math.min(48, measured)) : minW;
       this.ws.getColumn(c + 1).width = finalW;
+    }
+    if (printTitles?.printTitlesRow) {
+      this.ws.pageSetup.printTitlesRow = printTitles.printTitlesRow;
+    }
+    if (printTitles?.printTitlesColumn) {
+      this.ws.pageSetup.printTitlesColumn = printTitles.printTitlesColumn;
     }
     if (freeze && ((freeze.xSplit ?? 0) > 0 || (freeze.ySplit ?? 0) > 0)) {
       this.ws.views = [
@@ -936,9 +943,15 @@ function buildOperatingScheduleSheet(params: {
     items.forEach((item, idx) => {
       const isUnit = isOperatingUnitSynced(item, duration);
       const mult = getFrequencyMultiplier(item.unitFrequency);
+      const displayName = `${idx + 1}. ${item.name || `${itemNoun} #${idx + 1}`}`;
+      const noteText = item.assumptionNote?.trim() || '-';
+      const rowHeight = Math.max(
+        estimateWrappedHeight(displayName, 28, 22),
+        estimateWrappedHeight(noteText, 30, 22),
+      );
       const r = sb.addRow(
         [
-          styledStr(`${idx + 1}. ${item.name || `${itemNoun} #${idx + 1}`}`, { bold: true }),
+          styledStr(displayName, { bold: true, wrap: true }),
           isUnit ? 'Volume × Harga Satuan' : 'Nominal Langsung (Rp)',
           styledStr(isUnit ? item.unitLabel?.trim() || 'unit' : '-', { align: 'center' }),
           isUnit
@@ -953,12 +966,13 @@ function buildOperatingScheduleSheet(params: {
             ? pctCell(item.fixedEscalationRate, { role: 'input' })
             : pctCell(0, { role: 'muted' }),
           numCell(0, FMT_IDR, { bold: true }),
-          styledStr(item.assumptionNote?.trim() || '-', {
+          styledStr(noteText, {
             align: 'left',
+            wrap: true,
             role: item.assumptionNote?.trim() ? 'data' : 'muted',
           }),
         ],
-        { rowRole: 'data', zebraIndex: idx },
+        { rowRole: 'data', zebraIndex: idx, heightPt: rowHeight },
       );
       paramRowIndices.push(r);
     });
@@ -1292,8 +1306,17 @@ function buildOperatingScheduleSheet(params: {
   const minColWidths: number[] = [32, 28];
   for (let i = 0; i < duration; i++) minColWidths.push(19);
   minColWidths.push(22);
+  while (minColWidths.length < secACols) {
+    minColWidths.push(minColWidths.length === 9 ? 34 : 20);
+  }
+  minColWidths[9] = Math.max(minColWidths[9] ?? 0, 34);
 
-  const ws = sb.finalize(minColWidths, { xSplit: 2 });
+  const ws = sb.finalize(
+    minColWidths,
+    { xSplit: 2 },
+    true,
+    { printTitlesRow: '1:2', printTitlesColumn: 'A:B' },
+  );
   return {
     ws,
     itemEffectiveRows,
@@ -1377,9 +1400,15 @@ function buildInvestmentSheet(
   } else {
     investments.forEach((item, idx) => {
       const isUnit = isInvestmentUnitSynced(item, duration);
+      const displayName = `${idx + 1}. ${item.name || `Investasi #${idx + 1}`}`;
+      const noteText = item.assumptionNote?.trim() || '-';
+      const rowHeight = Math.max(
+        estimateWrappedHeight(displayName, 28, 22),
+        estimateWrappedHeight(noteText, 30, 22),
+      );
       const r = sb.addRow(
         [
-          styledStr(`${idx + 1}. ${item.name || `Investasi #${idx + 1}`}`, { bold: true }),
+          styledStr(displayName, { bold: true, wrap: true }),
           isUnit ? 'Jumlah Unit × Harga Satuan' : 'Nominal Langsung (Rp)',
           styledStr(isUnit ? item.unitLabel?.trim() || 'unit' : '-', { align: 'center' }),
           isUnit
@@ -1396,12 +1425,13 @@ function buildInvestmentSheet(
           numCell(item.salvageValue, FMT_IDR, { role: 'input' }),
           numCell(0, FMT_IDR, { bold: true }),
           numCell(0, FMT_IDR),
-          styledStr(item.assumptionNote?.trim() || '-', {
+          styledStr(noteText, {
             align: 'left',
+            wrap: true,
             role: item.assumptionNote?.trim() ? 'data' : 'muted',
           }),
         ],
-        { rowRole: 'data', zebraIndex: idx },
+        { rowRole: 'data', zebraIndex: idx, heightPt: rowHeight },
       );
       assetParamRows.push(r);
     });
@@ -1740,9 +1770,16 @@ function buildInvestmentSheet(
   const minColWidths: number[] = [34, 28];
   for (let t = 0; t <= duration; t++) minColWidths.push(19);
   minColWidths.push(22);
+  while (minColWidths.length < secACols) {
+    minColWidths.push(minColWidths.length === 10 ? 34 : 20);
+  }
+  minColWidths[10] = Math.max(minColWidths[10] ?? 0, 34);
 
   return {
-    ws: sb.finalize(minColWidths, { xSplit: 2 }),
+    ws: sb.finalize(minColWidths, { xSplit: 2 }, true, {
+      printTitlesRow: '1:2',
+      printTitlesColumn: 'A:B',
+    }),
     capexTotalRow,
     wcOutflowRow,
     salvageInflowRow,
@@ -2430,7 +2467,10 @@ function buildCashFlowSheet(params: {
   minColWidths.push(22);
 
   return {
-    ws: sb.finalize(minColWidths, { xSplit: 2, ySplit: 6 }),
+    ws: sb.finalize(minColWidths, { xSplit: 2, ySplit: 6 }, true, {
+      printTitlesRow: '1:6',
+      printTitlesColumn: 'A:B',
+    }),
     yearStartCol,
     totalCol,
     waccParamCell,
@@ -2491,14 +2531,19 @@ function buildSummarySheet(params: {
   });
   sb.setCell(secAHeader, 1, styledStr('Nilai', { align: 'right' }), { rowRole: 'tableHeader' });
 
+  const projectTitleText = state.general.projectName || '-';
   sb.addRow(
     [
       styledStr('Nama Proyek / Bisnis', { bold: true }),
-      styledStr(state.general.projectName || '-', { align: 'right', bold: true }),
+      styledStr(projectTitleText, { align: 'right', bold: true, wrap: true }),
       'Identitas Proyek',
       'Nama unit usaha / investasi yang dievaluasi',
     ],
-    { rowRole: 'data', zebraIndex: 0, heightPt: 26 },
+    {
+      rowRole: 'data',
+      zebraIndex: 0,
+      heightPt: estimateWrappedHeight(projectTitleText, 24, 26),
+    },
   );
   sb.addRow(
     [
@@ -2877,8 +2922,8 @@ function buildSummarySheet(params: {
   if (displayCurrency !== 'IDR') {
     const fmtDisplayCurr =
       displayCurrency === 'JPY'
-        ? `"${displayCurrency} "#,##0;[Red]-"${displayCurrency} "#,##0;"-"`
-        : `"${displayCurrency} "#,##0.00;[Red]-"${displayCurrency} "#,##0.00;"-"`;
+        ? `"${displayCurrency} "#,##0;[Red]("${displayCurrency} "#,##0);"-"'`
+        : `"${displayCurrency} "#,##0.00;[Red]("${displayCurrency} "#,##0.00);"-"`;
     lastSecCRow = sb.addRow(
       [
         styledStr(`Ekuivalen NPV (${displayCurrency})`, { bold: true }),
@@ -2979,12 +3024,12 @@ function buildSummarySheet(params: {
   sheetGuides.forEach(([tabName, focus, legend, desc, legendRole], idx) => {
     lastGuideRow = sb.addRow(
       [
-        styledStr(tabName, { bold: true }),
-        focus,
-        styledStr(legend, { role: legendRole, align: 'center' }),
-        desc,
+        styledStr(tabName, { bold: true, wrap: true }),
+        styledStr(focus, { wrap: true }),
+        styledStr(legend, { role: legendRole, align: 'center', wrap: true }),
+        styledStr(desc, { wrap: true }),
       ],
-      { rowRole: 'data', zebraIndex: idx, heightPt: 21 },
+      { rowRole: 'data', zebraIndex: idx, heightPt: estimateWrappedHeight(desc, 44, 22) },
     );
   });
   sb.applyOuterBoxBorder(guideHeader, 0, lastGuideRow, 3, theme.accent);
@@ -3265,7 +3310,99 @@ function buildSummarySheet(params: {
   );
   sb.applyOuterBoxBorder(14, 5, 23, 6, theme.accent);
 
-  return sb.finalize([38, 30, 28, 52, 3, 28, 28], undefined, false);
+  // Card 3: Annual Net Cash Flow Strip with visual DataBars (Rows 25..)
+  let cardCursor = 25;
+  setMergedCardBanner(cardCursor, 'ARUS KAS BERSIH TAHUNAN (NCF)', theme.bannerBg, 'FFFFFFFF', 10);
+  cardCursor += 1;
+  sb.setCell(cardCursor, 5, styledStr('Periode Tahun', { align: 'left' }), { rowRole: 'tableHeader' });
+  sb.setCell(cardCursor, 6, styledStr('Net Cash Flow (Rp)', { align: 'right' }), { rowRole: 'tableHeader' });
+  const card3HeaderRow = cardCursor - 1;
+  cardCursor += 1;
+
+  const ncfStripStart = cardCursor;
+  for (let t = 0; t <= duration; t++) {
+    const cfCol = cfMeta.yearStartCol + t;
+    const val = result.cashFlows[t]?.netCashFlow ?? 0;
+    sb.setCell(
+      cardCursor,
+      5,
+      styledStr(`Thn ${t} (${baseYear + t})`, { bold: t === 0 }),
+      { rowRole: 'data', zebraIndex: t },
+    );
+    sb.setCell(
+      cardCursor,
+      6,
+      fmlCell(ref(cfMeta.netCashFlowRow, cfCol, SHEET_CASHFLOW), val, FMT_IDR, {
+        bold: true,
+        fontArgb: val >= 0 ? 'FF15803D' : 'FFB91C1C',
+      }),
+      { rowRole: 'data', zebraIndex: t },
+    );
+    cardCursor += 1;
+  }
+  const ncfStripEnd = cardCursor - 1;
+  sb.setCell(cardCursor, 5, styledStr('Total Akumulasi NCF', { bold: true }), { rowRole: 'total' });
+  sb.setCell(
+    cardCursor,
+    6,
+    fmlCell(sumRangeFormula(ncfStripStart, 6, ncfStripEnd, 6), result.cashFlows[duration]?.cumulativeCashFlow ?? 0, FMT_IDR, {
+      bold: true,
+    }),
+    { rowRole: 'total' },
+  );
+  sb.applyOuterBoxBorder(card3HeaderRow, 5, cardCursor, 6, theme.accent);
+  sb.addDataBar(ncfStripStart, 6, ncfStripEnd, 6);
+
+  if (displayCurrency !== 'IDR') {
+    cardCursor += 2;
+    const card4Start = cardCursor;
+    const fmtDisplayCurr =
+      displayCurrency === 'JPY'
+        ? `"${displayCurrency} "#,##0;[Red]("${displayCurrency} "#,##0);"-"`
+        : `"${displayCurrency} "#,##0.00;[Red]("${displayCurrency} "#,##0.00);"-"`;
+    setMergedCardBanner(
+      cardCursor,
+      `EKUIVALEN MATA UANG TAMPILAN (${displayCurrency})`,
+      theme.bannerBg,
+      'FFFFFFFF',
+      10,
+    );
+    cardCursor += 1;
+    sb.setCell(cardCursor, 5, styledStr('Indikator Utama', { align: 'left' }), { rowRole: 'tableHeader' });
+    sb.setCell(cardCursor, 6, styledStr(`Nilai (${displayCurrency})`, { align: 'right' }), {
+      rowRole: 'tableHeader',
+    });
+    cardCursor += 1;
+
+    const fxRows: Array<[string, number, number]> = [
+      ['Net Present Value (NPV)', npvRow, result.npv / displayRateToIdr],
+      ['Total Investasi + Modal Kerja', totInvSummaryRow, result.totalInvestmentNominal / displayRateToIdr],
+      ['Total Pendapatan Kotor', totRevSummaryRow, result.totalRevenueNominal / displayRateToIdr],
+      ['Total EBITDA', ebitdaSummaryRow, ebitdaTotalVal / displayRateToIdr],
+      ['Total Laba Bersih', netIncomeSummaryRow, result.totalNetProfitNominal / displayRateToIdr],
+    ];
+    fxRows.forEach(([label, srcRow, val], fxIdx) => {
+      sb.setCell(cardCursor, 5, styledStr(label, { bold: fxIdx === 0 }), {
+        rowRole: fxIdx === 0 ? 'subtotal' : 'data',
+        zebraIndex: fxIdx,
+      });
+      sb.setCell(
+        cardCursor,
+        6,
+        fmlCell(`${ref(srcRow, 1)}/${displayRateToIdr}`, val, fmtDisplayCurr, { bold: fxIdx === 0 }),
+        {
+          rowRole: fxIdx === 0 ? 'subtotal' : 'data',
+          zebraIndex: fxIdx,
+        },
+      );
+      cardCursor += 1;
+    });
+    sb.applyOuterBoxBorder(card4Start, 5, cardCursor - 1, 6, theme.accent);
+  }
+
+  return sb.finalize([38, 30, 28, 52, 3, 28, 28], undefined, false, {
+    printTitlesRow: '1:2',
+  });
 }
 
 function formatExcelSwitchingThreshold(item: {
@@ -3367,6 +3504,9 @@ function buildScenarioAndSensitivitySheet(params: {
     );
   });
   sb.applyOuterBoxBorder(secAHeader, 0, lastSecARow, 9, theme.accent);
+  if (lastSecARow > secAHeader) {
+    sb.addDataBar(secAHeader + 1, 5, lastSecARow, 5);
+  }
 
   sb.addBlankRow(14);
 
@@ -3917,7 +4057,9 @@ function buildScenarioAndSensitivitySheet(params: {
   }
   sb.applyOuterBoxBorder(riskHeader, 0, lastRiskRow, 9, theme.accent);
 
-  return sb.finalize([30, 24, 22, 22, 22, 22, 20, 20, 22, 20], undefined, false);
+  return sb.finalize([30, 24, 22, 22, 22, 22, 20, 20, 22, 20], undefined, false, {
+    printTitlesRow: '1:2',
+  });
 }
 
 function buildFinancialRatiosSheet(params: {
@@ -4288,7 +4430,10 @@ function buildFinancialRatiosSheet(params: {
   for (let t = 1; t <= duration; t++) minColWidths.push(18);
   minColWidths.push(20);
 
-  return sb.finalize(minColWidths, { xSplit: 2, ySplit: 0 });
+  return sb.finalize(minColWidths, { xSplit: 2, ySplit: 0 }, true, {
+    printTitlesRow: '1:2',
+    printTitlesColumn: 'A:B',
+  });
 }
 
 function toIdrOperatingItem(

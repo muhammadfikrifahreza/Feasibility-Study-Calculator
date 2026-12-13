@@ -31,7 +31,7 @@ import {
   AnimatedNumber,
   CollapsibleContent,
   IOS_SPRING,
-  SMOOTH_EASE,
+  PROMOTION_EASE,
 } from '../MotionPrimitives';
 
 interface InvestmentStepProps {
@@ -265,17 +265,17 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
 
       {/* Investment Items Header */}
       {investments.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-1">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Daftar Aset & Investasi ({investments.length})
+        <div className="rounded-[16px] ios-glass-tile px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 px-0.5">
+            Daftar Aset &amp; Investasi ({investments.length})
           </span>
           {investments.length > 1 && (
             <button
               type="button"
               onClick={handleToggleAll}
-              className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {allExpanded ? 'Ringkas Semua' : 'Buka Semua'}
+              <span>{allExpanded ? 'Ringkas Semua' : 'Buka Semua'}</span>
             </button>
           )}
         </div>
@@ -293,7 +293,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
           <button
             type="button"
             onClick={handleAddInvestment}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[13px] bg-[#007AFF] text-white text-sm font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-all cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[13px] bg-[#007AFF] text-white text-sm font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-[transform,background-color] duration-150 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Tambah Aset / Investasi</span>
@@ -321,7 +321,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                  transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                  transition={{ duration: 0.16, ease: PROMOTION_EASE }}
                   className="ios-surface overflow-hidden transition-colors"
                 >
                 {/* Compact Summary Header */}
@@ -332,7 +332,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                     aria-expanded={expanded}
                     className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer group"
                   >
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-[9px] ios-glass-control text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
                       {idx + 1}
                     </span>
 
@@ -365,7 +365,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                     {item.timingMode === 'staged' && duration >= 1 && (
                       <div
-                        className="hidden md:flex items-center px-2 py-1 rounded-[10px] bg-[#F5F5F7] dark:bg-[#2C2C2E]"
+                        className="hidden md:flex items-center px-2 py-1 rounded-[10px] ios-glass-control"
                         title={`Pola investasi Thn 0–${duration}`}
                       >
                         <MiniSparkline
@@ -394,30 +394,32 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleExpanded(item.id)}
-                      aria-label={expanded ? `Tutup rincian ${item.name}` : `Edit rincian ${item.name}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.96] transition-all cursor-pointer"
-                    >
-                      <span className="hidden sm:inline">{expanded ? 'Tutup' : 'Edit'}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 ios-chevron-spring ${
-                          expanded ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(item.id)}
+                        aria-label={expanded ? `Tutup rincian ${item.name}` : `Edit rincian ${item.name}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.96] transition-[transform,background-color] duration-150 cursor-pointer"
+                      >
+                        <span className="hidden sm:inline">{expanded ? 'Tutup' : 'Edit'}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 ios-chevron-spring ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                      aria-label={`Hapus ${item.name || 'Item Investasi'}`}
-                      title={`Hapus ${item.name || 'Item Investasi'}`}
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] text-slate-400 hover:text-[#C81E1E] dark:hover:text-[#FF6961] hover:bg-[#FF3B30]/10 active:scale-[0.94] transition-all cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        aria-label={`Hapus ${item.name || 'Item Investasi'}`}
+                        title={`Hapus ${item.name || 'Item Investasi'}`}
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] ios-glass-control text-slate-400 hover:text-[#C81E1E] dark:hover:text-[#FF6961] hover:bg-[#FF3B30]/10 active:scale-[0.94] transition-[transform,background-color,color] duration-150 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -449,7 +451,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                             updateItem(item.id, (prev) => ({ ...prev, name: e.target.value }))
                           }
                           placeholder="Contoh: Mesin Produksi, Tanah, Renovasi"
-                          className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2 min-h-[42px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all"
+                          className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2 min-h-[42px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150"
                         />
                       </div>
 
@@ -470,7 +472,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                               currency: e.target.value as CurrencyCode,
                             }))
                           }
-                          className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 min-h-[42px] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors cursor-pointer"
+                          className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 min-h-[42px] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors cursor-pointer"
                         >
                           {SUPPORTED_CURRENCIES.map((code) => (
                             <option key={code} value={code}>
@@ -484,7 +486,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                         <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                           Cara Mengisi Nilai
                         </span>
-                        <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                        <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                           {(
                             [
                               { id: 'direct', label: `Nominal (${itemMeta.symbol})` },
@@ -557,7 +559,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                     layoutId={`inv-mode-pill-${item.id}`}
                                     transition={IOS_SPRING}
                                     aria-hidden="true"
-                                    className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                                    className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                                   />
                                 )}
                                 <span className="relative z-10">{opt.label}</span>
@@ -588,7 +590,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                           }))
                         }
                         placeholder="Misal: Penawaran resmi vendor, RAB kontraktor, atau tarif resmi perizinan"
-                        className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all"
+                        className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150"
                       />
                     </div>
 
@@ -651,7 +653,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                               }))
                             }
                             placeholder="unit, mesin, m², lisensi"
-                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                           />
                         </div>
                       </div>
@@ -663,7 +665,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                         <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                           Jadwal Pengeluaran Investasi
                         </span>
-                        <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                        <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                           {(
                             [
                               { id: 'upfront', label: 'Sekaligus (Thn 0)' },
@@ -702,7 +704,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                     layoutId={`inv-timing-pill-${item.id}`}
                                     transition={IOS_SPRING}
                                     aria-hidden="true"
-                                    className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                                    className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                                   />
                                 )}
                                 <span className="relative z-10">{opt.label}</span>
@@ -865,7 +867,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                               type="button"
                               onClick={() => handleSplitStagedEvenly(item.id)}
                               title="Bagi rata total investasi saat ini ke seluruh tahun"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] ios-glass-control text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                             >
                               <Divide className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Bagi Rata</span>
@@ -885,28 +887,28 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                         <div className="overflow-x-auto pb-1 border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
                           <table className="w-full border-collapse text-xs">
                             <thead>
-                              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
-                                <th className="sticky left-0 top-0 z-30 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2 px-2.5 sm:px-3 text-left font-medium w-[116px] min-w-[116px] sm:w-auto sm:min-w-[135px] whitespace-normal sm:whitespace-nowrap border-r border-slate-200 dark:border-white/[0.1]">
+                              <tr className="bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
+                                <th className="sticky left-0 top-0 z-30 bg-white/82 dark:bg-[#171D2B]/86 backdrop-blur-md py-2 px-2.5 sm:px-3 text-left font-medium w-[116px] min-w-[116px] sm:w-auto sm:min-w-[135px] whitespace-normal sm:whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.1]">
                                   Investasi Bertahap
                                 </th>
                                 {Array.from({ length: duration + 1 }, (_, t) => (
                                   <th
                                     key={t}
-                                    className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2 px-2 text-right font-medium whitespace-nowrap min-w-[125px] md:min-w-[135px]"
+                                    className="sticky top-0 z-20 bg-white/75 dark:bg-[#171D2B]/80 backdrop-blur-md py-2 px-2 text-right font-medium whitespace-nowrap min-w-[125px] md:min-w-[135px]"
                                   >
                                     Thn {t} ({baseYear + t})
                                   </th>
                                 ))}
-                                <th className="sticky top-0 z-20 md:right-0 md:z-30 bg-[#EFF6FF] dark:bg-[#102033] py-2 px-3 text-right font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap min-w-[110px] md:min-w-[120px] border-l border-slate-200 dark:border-white/[0.1]">
+                                <th className="sticky top-0 z-20 md:right-0 md:z-30 bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md py-2 px-3 text-right font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap min-w-[110px] md:min-w-[120px] border-l border-black/[0.06] dark:border-white/[0.1]">
                                   Total
                                 </th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                            <tbody className="divide-y divide-slate-100/70 dark:divide-white/[0.06]">
                               {item.inputMode === 'unit_price' ? (
                                 <>
                                   <tr>
-                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white dark:bg-[#1C1C1E] py-2.5 px-2.5 sm:px-3 font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 font-medium text-slate-700 dark:text-slate-300 border-r border-black/[0.06] dark:border-white/[0.08]">
                                       Jumlah ({item.unitLabel?.trim() || 'unit'})
                                     </td>
                                     {Array.from({ length: duration + 1 }, (_, t) => (
@@ -940,15 +942,15 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                         />
                                       </td>
                                     ))}
-                                    <td className="md:sticky md:right-0 md:z-10 bg-[#F8FAFC] dark:bg-[#192330] py-2.5 px-3 text-right tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap border-l border-slate-200 dark:border-white/[0.1]">
+                                    <td className="md:sticky md:right-0 md:z-10 bg-white/75 dark:bg-[#172132]/82 backdrop-blur-md py-2.5 px-3 text-right tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap border-l border-black/[0.06] dark:border-white/[0.1]">
                                       {Array.from({ length: duration + 1 }, (_, t) => item.stagedQuantities?.[t] ?? 0)
                                         .reduce((s, v) => s + v, 0)
                                         .toLocaleString('id-ID')}{' '}
                                       {item.unitLabel?.trim() || 'unit'}
                                     </td>
                                   </tr>
-                                  <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E]/60">
-                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-3 font-medium text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-white/[0.1]">
+                                  <tr className="bg-black/[0.025] dark:bg-white/[0.04]">
+                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white/82 dark:bg-[#192030]/86 backdrop-blur-md py-2.5 px-3 font-medium text-slate-600 dark:text-slate-300 border-r border-black/[0.06] dark:border-white/[0.1]">
                                       Nominal ({itemCurrency})
                                     </td>
                                     {Array.from({ length: duration + 1 }, (_, t) => (
@@ -959,7 +961,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                         {formatCurrency(item.stagedAmounts[t] ?? 0, itemCurrency)}
                                       </td>
                                     ))}
-                                    <td className="md:sticky md:right-0 md:z-10 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-3 text-right tabular-nums font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap border-l border-slate-200 dark:border-white/[0.1]">
+                                    <td className="md:sticky md:right-0 md:z-10 bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md py-2.5 px-3 text-right tabular-nums font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap border-l border-black/[0.06] dark:border-white/[0.1]">
                                       {formatCurrency(rawItemTotal, itemCurrency, { compact: true })}
                                     </td>
                                   </tr>
@@ -967,7 +969,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                               ) : (
                                 <>
                                   <tr>
-                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white dark:bg-[#1C1C1E] py-2.5 px-2.5 sm:px-3 font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/[0.08]">
+                                    <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 font-medium text-slate-700 dark:text-slate-300 border-r border-black/[0.06] dark:border-white/[0.08]">
                                       {`Nominal (${itemMeta.symbol}${isForeign ? ` ${itemCurrency}` : ''})`}
                                     </td>
                                     {Array.from({ length: duration + 1 }, (_, t) => (
@@ -992,13 +994,13 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                         />
                                       </td>
                                     ))}
-                                    <td className="md:sticky md:right-0 md:z-10 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-3 text-right tabular-nums font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap border-l border-slate-200 dark:border-white/[0.1]">
+                                    <td className="md:sticky md:right-0 md:z-10 bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md py-2.5 px-3 text-right tabular-nums font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap border-l border-black/[0.06] dark:border-white/[0.1]">
                                       {formatCurrency(rawItemTotal, itemCurrency, { compact: true })}
                                     </td>
                                   </tr>
                                   {isForeign && (
-                                    <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E]/60">
-                                      <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2 px-3 font-medium text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-white/[0.1]">
+                                    <tr className="bg-black/[0.025] dark:bg-white/[0.04]">
+                                      <td className="sticky left-0 z-10 w-[116px] min-w-[116px] sm:w-auto whitespace-normal sm:whitespace-nowrap bg-white/82 dark:bg-[#192030]/86 backdrop-blur-md py-2 px-3 font-medium text-slate-500 dark:text-slate-400 border-r border-black/[0.06] dark:border-white/[0.1]">
                                         Setara Rupiah (1 {itemCurrency} = {formatRupiah(itemRateToIdr)})
                                       </td>
                                       {Array.from({ length: duration + 1 }, (_, t) => (
@@ -1009,7 +1011,7 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                                           {formatRupiah((item.stagedAmounts[t] ?? 0) * itemRateToIdr)}
                                         </td>
                                       ))}
-                                      <td className="md:sticky md:right-0 md:z-10 bg-[#F8FAFC] dark:bg-[#192330] py-2 px-3 text-right tabular-nums font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap border-l border-slate-200 dark:border-white/[0.1]">
+                                      <td className="md:sticky md:right-0 md:z-10 bg-white/75 dark:bg-[#172132]/82 backdrop-blur-md py-2 px-3 text-right tabular-nums font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap border-l border-black/[0.06] dark:border-white/[0.1]">
                                         {formatRupiah(itemTotal, { compact: true })}
                                       </td>
                                     </tr>

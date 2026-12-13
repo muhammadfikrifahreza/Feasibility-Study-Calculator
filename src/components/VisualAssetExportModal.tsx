@@ -37,7 +37,7 @@ import {
   type VisualDriverKind,
 } from '../utils/visualAssetSvgBuilder';
 import { AutoScrollText } from './AutoScrollText';
-import { SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING_SHEET, PROMOTION_EASE } from './MotionPrimitives';
 
 interface VisualAssetExportModalProps {
   isOpen: boolean;
@@ -323,7 +323,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
           onClick={handleDownloadPng}
           disabled={isExportingPng || batchProgress !== null}
           data-testid="download-visual-png-btn"
-          className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] hover:bg-[#0062CC] dark:hover:bg-[#0070E0] text-white text-xs sm:text-sm font-semibold shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] hover:bg-[#0062CC] dark:hover:bg-[#0070E0] text-white text-xs sm:text-sm font-semibold shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           {isExportingPng ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -344,23 +344,28 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+          transition={{ duration: 0.14, ease: PROMOTION_EASE }}
           onClick={(e) => {
             if (e.target === e.currentTarget && !batchProgress) {
               onClose();
             }
           }}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-hidden print:hidden"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-hidden print:hidden"
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="visual-export-title"
-            initial={{ opacity: 0, scale: 0.97, y: 12 }}
+            initial={{ opacity: 0, scale: 0.965, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-            className="w-full max-w-6xl max-h-[94dvh] sm:max-h-[92dvh] rounded-[22px] sm:rounded-[26px] ios-glass-popover text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-hidden"
+            exit={{ opacity: 0, scale: 0.975, y: 6 }}
+            transition={{
+              opacity: { duration: 0.15, ease: PROMOTION_EASE },
+              scale: IOS_SPRING_SHEET,
+              y: IOS_SPRING_SHEET,
+            }}
+            style={{ willChange: 'transform, opacity' }}
+            className="gpu-layer w-full max-w-6xl max-h-[94dvh] sm:max-h-[92dvh] rounded-[22px] sm:rounded-[26px] ios-glass-popover text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-hidden"
           >
             {/* Modal Header */}
             <div className="px-4 py-3 sm:px-5 sm:py-4 bg-white/50 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
@@ -408,7 +413,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                           onClick={() => setCategory(tab.id)}
                           className={`px-2 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             active
-                              ? 'bg-white/95 dark:bg-white/[0.16] text-[#1C1C1E] dark:text-white shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
                           }`}
                         >
@@ -436,10 +441,10 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                         type="button"
                         onClick={() => setSelectedAssetId(item.id)}
                         data-testid={`visual-asset-item-${item.id}`}
-                        className={`min-w-[215px] max-w-[235px] lg:min-w-0 lg:max-w-none lg:w-full shrink-0 text-left flex items-start gap-2.5 p-2.5 rounded-[14px] border transition-all cursor-pointer ${
+                        className={`min-w-[215px] max-w-[235px] lg:min-w-0 lg:max-w-none lg:w-full shrink-0 text-left flex items-start gap-2.5 p-2.5 rounded-[14px] border transition-[background-color,border-color] duration-150 cursor-pointer ${
                           selected
-                            ? 'bg-white dark:bg-[#2C2C2E] border-[#007AFF]/50 dark:border-[#0A84FF]/60 shadow-xs'
-                            : 'bg-white/60 lg:bg-transparent dark:bg-[#1C1C1E]/60 lg:dark:bg-transparent border-black/[0.04] lg:border-transparent dark:border-white/[0.05] lg:dark:border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.05]'
+                            ? 'bg-white/75 dark:bg-white/[0.15] backdrop-blur-md border-[#007AFF]/50 dark:border-[#0A84FF]/60 shadow-xs'
+                            : 'bg-white/45 lg:bg-transparent dark:bg-white/[0.05] lg:dark:bg-transparent border-white/50 lg:border-transparent dark:border-white/[0.07] lg:dark:border-transparent hover:bg-white/45 dark:hover:bg-white/[0.07]'
                         }`}
                       >
                         <span
@@ -473,7 +478,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                     type="button"
                     onClick={handleDownloadAllPng}
                     disabled={batchProgress !== null}
-                    className="lg:w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[38px] lg:min-h-[40px] rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#2C2C2E] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                    className="lg:w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[38px] lg:min-h-[40px] rounded-[12px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
                   >
                     {batchProgress ? (
                       <>
@@ -497,16 +502,16 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
               {/* Right Main Area: Options + Live Preview + Desktop Export Bar */}
               <div className="lg:col-span-8 flex flex-col lg:min-h-0 lg:overflow-hidden">
                 {/* Customization Toolbar */}
-                <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#1C1C1E] shrink-0">
+                <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/48 dark:bg-white/[0.04] backdrop-blur-xl shrink-0">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     {/* Theme Toggle */}
-                    <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E]">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-[10px] ios-glass-nav">
                       <button
                         type="button"
                         onClick={() => setAssetThemeDark(false)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                           !assetThemeDark
-                            ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                            ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -518,7 +523,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                         onClick={() => setAssetThemeDark(true)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                           assetThemeDark
-                            ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                            ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -535,8 +540,8 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                       onClick={() => setTransparentBg((prev) => !prev)}
                       className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-[10px] border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         transparentBg
-                          ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 border-[#007AFF]/45 text-[#0062CC] dark:text-[#64D2FF]'
-                          : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border-transparent text-slate-700 dark:text-slate-200'
+                          ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 border-[#007AFF]/45 text-[#0062CC] dark:text-[#64D2FF] backdrop-blur-sm'
+                          : 'ios-glass-control text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <span>Latar Transparan</span>
@@ -550,8 +555,8 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                       onClick={() => setShowProjectHeader((prev) => !prev)}
                       className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-[10px] border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         showProjectHeader
-                          ? 'bg-[#34C759]/12 dark:bg-[#30D158]/20 border-[#34C759]/40 text-[#15803D] dark:text-[#30D158]'
-                          : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border-transparent text-slate-700 dark:text-slate-200'
+                          ? 'bg-[#34C759]/12 dark:bg-[#30D158]/20 border-[#34C759]/40 text-[#15803D] dark:text-[#30D158] backdrop-blur-sm'
+                          : 'ios-glass-control text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <span>Judul Proyek</span>
@@ -587,7 +592,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                           onClick={() => setPngScale(item.scale)}
                           className={`px-2.5 py-1 rounded-[7px] text-xs font-bold tabular-nums transition-colors whitespace-nowrap cursor-pointer ${
                             pngScale === item.scale
-                              ? 'bg-white/95 dark:bg-white/[0.16] text-[#007AFF] dark:text-[#64D2FF] shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#007AFF] dark:text-[#64D2FF] shadow-xs'
                               : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -608,7 +613,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                     </span>
 
                     {resolvedAssetId === 'driver_breakdown' && (
-                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#E5E5EA]/70 dark:bg-[#2C2C2E]">
+                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] ios-glass-nav">
                         {(
                           [
                             { id: 'revenue', label: 'Pendapatan' },
@@ -622,7 +627,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                             onClick={() => setDriverKind(opt.id)}
                             className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
                               driverKind === opt.id
-                                ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                                ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -633,13 +638,13 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                     )}
 
                     {resolvedAssetId === 'sensitivity_matrix' && (
-                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#E5E5EA]/70 dark:bg-[#2C2C2E]">
+                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] ios-glass-nav">
                         <button
                           type="button"
                           onClick={() => setMatrixMode('revenue_vs_opex')}
                           className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
                             matrixMode === 'revenue_vs_opex'
-                              ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -650,7 +655,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                           onClick={() => setMatrixMode('revenue_vs_wacc')}
                           className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
                             matrixMode === 'revenue_vs_wacc'
-                              ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -660,7 +665,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                     )}
 
                     {resolvedAssetId === 'tornado_sensitivity' && (
-                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#E5E5EA]/70 dark:bg-[#2C2C2E]">
+                      <div className="inline-flex items-center gap-1 p-1 rounded-[10px] ios-glass-nav">
                         {[10, 20, 30].map((pct) => (
                           <button
                             key={pct}
@@ -668,7 +673,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                             onClick={() => setTornadoDeltaPct(pct)}
                             className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                               tornadoDeltaPct === pct
-                                ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                                ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -682,7 +687,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
 
                 {/* Preview Viewport */}
                 <div
-                  className="lg:flex-1 lg:min-h-[260px] lg:overflow-auto p-3.5 sm:p-6 flex bg-[#EEF1F6] dark:bg-[#0D1117]"
+                  className="lg:flex-1 lg:min-h-[260px] lg:overflow-auto p-3.5 sm:p-6 flex bg-black/[0.04] dark:bg-black/25 backdrop-blur-sm"
                   style={checkerboardStyle}
                 >
                   {previewUrl ? (

@@ -20,8 +20,9 @@ import { formatPercent } from '../utils/formatters';
 import { InfoTooltip } from './InfoTooltip';
 import { MiniSparkline } from './MiniSparkline';
 import { AnimatePresence, motion } from 'motion/react';
-import { AnimatedNumber, IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { AnimatedNumber, IOS_SPRING, PROMOTION_EASE } from './MotionPrimitives';
 import { ExplainSectionButton } from './ExplainSectionButton';
+import { CardExportMenu, type CardExportMenuItem } from './CardExportMenu';
 import {
   buildFinancialRatiosExplainRequest,
   type AiSectionExplainRequest,
@@ -157,9 +158,11 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
   const gridStrokeColor = isDark ? '#2C2C2E' : '#e2e8f0';
   const tooltipStyle = {
-    borderRadius: '12px',
-    border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(0,0,0,0.08)',
-    backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+    borderRadius: '14px',
+    border: isDark ? '1px solid rgba(255,255,255,0.16)' : '1px solid rgba(255,255,255,0.75)',
+    backgroundColor: isDark ? 'rgba(24, 28, 42, 0.84)' : 'rgba(255, 255, 255, 0.84)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
     color: isDark ? '#f8fafc' : '#0f172a',
     fontSize: '13px',
   };
@@ -191,7 +194,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full shrink-0">
           {onExplainSection && hasOperationalData && (
             <ExplainSectionButton
               title="Jelaskan rasio keuangan tahunan ini dengan AI"
@@ -203,27 +206,58 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               }
             />
           )}
-          {onOpenVisualAssets && (
-            <button
-              type="button"
-              onClick={() => onOpenVisualAssets('financial_ratios')}
-              title="Ekspor kartu rasio keuangan ini ke PNG atau SVG"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-              <span>PNG/SVG</span>
-            </button>
-          )}
-          {hasOperationalData && (
-            <button
-              type="button"
-              onClick={handleExportRatiosCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-              <span>Ekspor CSV Rasio</span>
-            </button>
-          )}
+          {(() => {
+            const exportItems: CardExportMenuItem[] = [
+              ...(onOpenVisualAssets
+                ? [
+                    {
+                      id: 'visual-assets',
+                      label: 'Kartu Gambar (PNG / SVG)',
+                      description: 'Siap tempel ke presentasi & Canva',
+                      icon: ImageIcon,
+                      onSelect: () => onOpenVisualAssets('financial_ratios'),
+                    },
+                  ]
+                : []),
+              ...(hasOperationalData
+                ? [
+                    {
+                      id: 'csv-ratios',
+                      label: 'Ekspor CSV Rasio',
+                      description: 'Data tabel rasio tahunan (.csv)',
+                      icon: Download,
+                      onSelect: handleExportRatiosCsv,
+                    },
+                  ]
+                : []),
+            ];
+
+            if (exportItems.length === 0) return null;
+            if (exportItems.length === 1) {
+              const single = exportItems[0];
+              const SingleIcon = single.icon;
+              return (
+                <button
+                  type="button"
+                  onClick={() => void single.onSelect()}
+                  title={single.label}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <SingleIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>{single.id === 'visual-assets' ? 'PNG/SVG' : 'Ekspor CSV'}</span>
+                </button>
+              );
+            }
+
+            return (
+              <CardExportMenu
+                items={exportItems}
+                label="Ekspor"
+                title="Ekspor rasio keuangan (PNG, SVG, atau CSV)"
+                testId="export-financial-ratios-menu"
+              />
+            );
+          })()}
         </div>
       </div>
 
@@ -235,7 +269,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
         <>
           {/* 4 Summary Ratio Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 space-y-1">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 space-y-1">
               <span className="text-xs text-slate-500 dark:text-slate-400 block">
                 Rata-Rata EBITDA Margin
               </span>
@@ -253,7 +287,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               </span>
             </div>
 
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 space-y-1">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 space-y-1">
               <span className="text-xs text-slate-500 dark:text-slate-400 block">
                 Rata-Rata Net Margin
               </span>
@@ -285,7 +319,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               </span>
             </div>
 
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 space-y-1">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 space-y-1">
               <span className="text-xs text-slate-500 dark:text-slate-400 block">
                 Rasio Biaya (BOPO)
               </span>
@@ -305,7 +339,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               </span>
             </div>
 
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 space-y-1">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 space-y-1">
               <span className="text-xs text-slate-500 dark:text-slate-400 block">
                 Rata-Rata ROIC
               </span>
@@ -327,7 +361,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
           {/* Chart Switcher + Visualization */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E]">
+              <div className="inline-flex items-center gap-1 p-1 rounded-[12px] ios-glass-nav">
                 <button
                   type="button"
                   onClick={() => setChartTab('margins')}
@@ -342,7 +376,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       layoutId="ratio-chart-tab-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[9px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Tren Margin &amp; Efisiensi (%)</span>
@@ -361,7 +395,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       layoutId="ratio-chart-tab-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[9px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Imbal Hasil Modal &amp; Aset (%)</span>
@@ -384,10 +418,9 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 <motion.div
                   key={chartTab}
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                  className="h-full w-full"
+                  animate={{ opacity: 1, transition: { duration: 0.15, ease: PROMOTION_EASE } }}
+                  exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeIn' } }}
+                  className="h-full w-full gpu-layer"
                 >
                   <ResponsiveContainer width="100%" height="100%">
                 {chartTab === 'margins' ? (
@@ -422,7 +455,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       stroke="#34C759"
                       strokeWidth={2.5}
                       dot={{ r: 3.5 }}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -430,7 +463,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       stroke="#007AFF"
                       strokeWidth={2.5}
                       dot={{ r: 3.5 }}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -439,7 +472,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       strokeWidth={2}
                       strokeDasharray="5 3"
                       dot={{ r: 3 }}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                   </LineChart>
                 ) : (
@@ -483,19 +516,19 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       dataKey="ROIC (%)"
                       fill="#7C3AED"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                     <Bar
                       dataKey="ROA (%)"
                       fill="#0EA5E9"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                     <Bar
                       dataKey="Return atas CapEx (%)"
                       fill="#10B981"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive animationDuration={520} animationEasing="ease-out"
+                      isAnimationActive animationDuration={340} animationEasing="ease-out"
                     />
                   </BarChart>
                 )}
@@ -511,13 +544,13 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Filter Rentang Tahun Tabel Rasio:
               </span>
-              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E]">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-[10px] ios-glass-nav">
                 <button
                   type="button"
                   onClick={() => setYearChunkIndex(-1)}
                   className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
                     yearChunkIndex === -1
-                      ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                      ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
                   }`}
                 >
@@ -530,7 +563,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                     onClick={() => setYearChunkIndex(ch.index)}
                     className={`px-2.5 py-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
                       yearChunkIndex === ch.index
-                        ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                        ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
                     }`}
                   >
@@ -544,19 +577,19 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
           <div className="overflow-auto max-h-[520px] rounded-[16px] border border-black/[0.06] dark:border-white/[0.08]">
             <table className="w-full text-xs sm:text-sm border-collapse">
               <thead>
-                <tr className="bg-[#F5F5F7] dark:bg-[#2C2C2E] border-b border-black/[0.06] dark:border-white/[0.08]">
-                  <th className="sticky left-0 top-0 z-30 bg-[#F5F5F7] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-left font-semibold text-slate-700 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="sticky left-0 top-0 z-30 bg-white/82 dark:bg-[#161B28]/84 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-left font-semibold text-slate-700 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">
                       Indikator Rasio
                     </div>
                   </th>
-                  <th className="sticky top-0 z-20 bg-[#F5F5F7] dark:bg-[#2C2C2E] py-2.5 px-2.5 text-center font-semibold text-slate-700 dark:text-slate-200 min-w-[82px] border-r border-black/[0.05] dark:border-white/[0.07]">
+                  <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 text-center font-semibold text-slate-700 dark:text-slate-200 min-w-[82px] border-r border-black/[0.05] dark:border-white/[0.07]">
                     Grafik
                   </th>
                   {visibleRatios.map((r) => (
                     <th
                       key={r.yearIndex}
-                      className="sticky top-0 z-20 bg-[#F5F5F7] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums"
+                      className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums"
                     >
                       <div>Thn {r.yearIndex}</div>
                       <div className="text-xs font-normal text-slate-500 dark:text-slate-400">
@@ -564,7 +597,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       </div>
                     </th>
                   ))}
-                  <th className="sticky top-0 z-20 md:right-0 md:z-30 py-2.5 px-2.5 sm:px-3 text-right font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap tabular-nums bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="sticky top-0 z-20 md:right-0 md:z-30 py-2.5 px-2.5 sm:px-3 text-right font-bold text-[#0055B3] dark:text-[#64D2FF] whitespace-nowrap tabular-nums bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08]">
                     Rata-Rata
                   </th>
                 </tr>
@@ -572,7 +605,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
                 {/* EBITDA Margin */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       EBITDA Margin
                       <InfoTooltip
@@ -602,14 +635,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.ebitdaMarginPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgEbitdaMarginPct)}
                   </td>
                 </tr>
 
                 {/* EBIT Margin */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       EBIT (Operating) Margin
                       <InfoTooltip
@@ -639,14 +672,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.ebitMarginPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgEbitMarginPct)}
                   </td>
                 </tr>
 
                 {/* Net Profit Margin */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Net Profit Margin
                       <InfoTooltip
@@ -676,14 +709,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.netMarginPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-[#0055B3] dark:text-[#64D2FF]">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-[#0055B3] dark:text-[#64D2FF]">
                     {fmtRatioCell(summary.avgNetMarginPct)}
                   </td>
                 </tr>
 
                 {/* Operating Cost Ratio (BOPO) */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Rasio Biaya Ops (BOPO)
                       <InfoTooltip
@@ -712,14 +745,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.operatingRatioPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgOperatingRatioPct)}
                   </td>
                 </tr>
 
                 {/* ROIC */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       ROIC (Return on Invested Capital)
                       <InfoTooltip
@@ -751,14 +784,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.roicPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgRoicPct)}
                   </td>
                 </tr>
 
                 {/* ROA */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       ROA (Return on Net Assets)
                       <InfoTooltip
@@ -788,14 +821,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.roaPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgRoaPct)}
                   </td>
                 </tr>
 
                 {/* Annual Return on Gross CapEx */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Return atas Investasi Awal
                       <InfoTooltip
@@ -825,14 +858,14 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.capexReturnPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgCapexReturnPct)}
                   </td>
                 </tr>
 
                 {/* Cash Conversion */}
                 <tr className="ios-table-row">
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Rasio Konversi Kas (OCF/EBITDA)
                       <InfoTooltip
@@ -858,7 +891,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       {fmtRatioCell(r.cashConversionPct)}
                     </td>
                   ))}
-                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF] dark:bg-[#102033] border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
+                  <td className="md:sticky md:right-0 md:z-10 py-2.5 px-2.5 sm:px-3 text-right font-bold tabular-nums whitespace-nowrap bg-[#EFF6FF]/82 dark:bg-[#0D223A]/84 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.08] text-slate-900 dark:text-white">
                     {fmtRatioCell(summary.avgCashConversionPct)}
                   </td>
                 </tr>

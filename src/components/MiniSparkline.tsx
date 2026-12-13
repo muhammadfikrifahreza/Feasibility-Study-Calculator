@@ -128,7 +128,7 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
           fill={geometry.resolvedColor}
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 0.14 }}
-          transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.28, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
         />
       )}
 
@@ -143,7 +143,7 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
           strokeOpacity={geometry.allZero ? 0.4 : 1}
           initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.4 }}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
         />
       )}
 
@@ -176,7 +176,7 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
         fillOpacity={geometry.allZero ? 0.5 : 1}
         initial={prefersReducedMotion ? false : { scale: 0.5, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.28, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.22, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
       />
     </svg>
   );

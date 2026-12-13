@@ -134,7 +134,7 @@ export const OpexStep: React.FC<OpexStepProps> = ({
             <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
               <table className="w-full border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
+                  <tr className="bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
                     <th className="py-2 px-3 text-left font-medium whitespace-nowrap">
                       Komponen
                     </th>
@@ -145,7 +145,7 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100/70 dark:divide-white/[0.06]">
                   <tr>
                     <td className="py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       Pendapatan Kotor
@@ -159,7 +159,7 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                       </td>
                     ))}
                   </tr>
-                  <tr className="bg-[#F5F3FF]/60 dark:bg-[#2B1F3D]/50 font-semibold">
+                  <tr className="bg-[#AF52DE]/[0.08] dark:bg-[#AF52DE]/[0.14] font-semibold">
                     <td className="py-2 px-3 text-slate-900 dark:text-white whitespace-nowrap">
                       Bagi Hasil ({formatPercent(revenueSharingRate, 1)})
                     </td>

@@ -24,7 +24,7 @@ import {
 import { formatPercent, formatRupiah } from '../utils/formatters';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
-import { IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING, IOS_SPRING_SHEET, PROMOTION_EASE } from './MotionPrimitives';
 
 interface AiDocumentImportModalProps {
   isOpen: boolean;
@@ -166,8 +166,8 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/45 backdrop-blur-md print:hidden"
+          transition={{ duration: 0.14, ease: PROMOTION_EASE }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/45 backdrop-blur-sm print:hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ai-import-title"
@@ -179,9 +179,14 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
             key="ai-import-panel"
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="w-full max-w-4xl max-h-[90vh] ios-glass-popover rounded-[26px] flex flex-col overflow-hidden"
+            exit={{ opacity: 0, scale: 0.975, y: 6 }}
+            transition={{
+              opacity: { duration: 0.15, ease: PROMOTION_EASE },
+              scale: IOS_SPRING_SHEET,
+              y: IOS_SPRING_SHEET,
+            }}
+            style={{ willChange: 'transform, opacity' }}
+            className="gpu-layer w-full max-w-4xl max-h-[90vh] ios-glass-popover rounded-[26px] flex flex-col overflow-hidden"
           >
         {/* Modal Header */}
         <div className="bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
@@ -220,11 +225,10 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
           {!extraction ? (
             <motion.div
               key="ai-upload-step"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: SMOOTH_EASE }}
-              className="space-y-4"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: PROMOTION_EASE } }}
+              exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+              className="space-y-4 gpu-layer"
             >
               {/* Source mode segmented control */}
               <div className="inline-flex rounded-xl ios-glass-nav p-1">
@@ -245,7 +249,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                       layoutId="ai-import-tab"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[9px] bg-white/95 dark:bg-white/[0.16] shadow-sm"
+                      className="absolute inset-0 rounded-[9px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-sm"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -270,7 +274,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                       layoutId="ai-import-tab"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-sm"
+                      className="absolute inset-0 rounded-[9px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-sm"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -284,11 +288,10 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
               {inputTab === 'file' ? (
                 <motion.div
                   key="ai-input-file"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                  className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.15, ease: PROMOTION_EASE } }}
+                  exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+                  className="ios-glass-tile rounded-[18px] p-5 space-y-4"
                 >
                   <input
                     ref={fileInputRef}
@@ -327,7 +330,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                     className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors cursor-pointer ${
                       isDragging
                         ? 'border-[#007AFF] bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/15'
-                        : 'border-slate-300 dark:border-white/20 hover:border-[#007AFF]/70 bg-[#F9F9FB] dark:bg-[#1C1C1E]/70'
+                        : 'border-slate-300/80 dark:border-white/20 hover:border-[#007AFF]/70 bg-white/40 dark:bg-white/[0.04] backdrop-blur-md'
                     }`}
                   >
                     <div className="w-12 h-12 rounded-2xl bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center mx-auto mb-3">
@@ -363,7 +366,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                        transition={{ duration: 0.14, ease: PROMOTION_EASE }}
                         className="flex items-center justify-between gap-3 rounded-xl bg-[#007AFF]/[0.07] dark:bg-[#0A84FF]/15 border border-[#007AFF]/20 px-4 py-3"
                       >
                         <div className="min-w-0 flex-1">
@@ -388,11 +391,10 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
               ) : (
                 <motion.div
                   key="ai-input-text"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                  className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-2"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.15, ease: PROMOTION_EASE } }}
+                  exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+                  className="ios-glass-tile rounded-[18px] p-5 space-y-2"
                 >
                   <label
                     htmlFor="ai-paste-text"
@@ -406,14 +408,14 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                     value={pastedText}
                     onChange={(e) => setPastedText(e.target.value)}
                     placeholder="Contoh: Proyek Pembukaan Kafe 5 tahun mulai 2026. Investasi sewa & renovasi Rp 350 juta, mesin espresso Rp 180 juta (umur 5 tahun). Target pendapatan tahun 1 Rp 900 juta naik 8%/tahun. Biaya bahan baku Rp 360 juta/tahun, gaji Rp 240 juta/tahun..."
-                    className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F9F9FB] dark:bg-[#1C1C1E] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
+                    className="w-full rounded-xl border ios-glass-input px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
                   />
                 </motion.div>
               )}
               </AnimatePresence>
 
               {/* Optional context hint */}
-              <div className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-1.5">
+              <div className="ios-glass-tile rounded-[18px] p-4 space-y-1.5">
                 <label
                   htmlFor="ai-user-hint"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
@@ -426,7 +428,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                   value={userHint}
                   onChange={(e) => setUserHint(e.target.value)}
                   placeholder="Contoh: Angka pada sheet RAB dalam ribuan rupiah; gunakan WACC 12% dan durasi 5 tahun."
-                  className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F9F9FB] dark:bg-[#1C1C1E] px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
+                  className="w-full rounded-xl border ios-glass-input px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
                 />
               </div>
             </motion.div>
@@ -435,11 +437,10 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
             previewState && (
               <motion.div
                 key="ai-preview-step"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-                className="space-y-4"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: PROMOTION_EASE } }}
+                exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+                className="space-y-4 gpu-layer"
               >
                 <div className="rounded-2xl bg-[#34C759]/12 dark:bg-[#30D158]/15 border border-[#34C759]/30 p-4 flex items-start gap-3">
                   <CheckCircle2
@@ -471,7 +472,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                 )}
 
                 {/* General Parameters Summary */}
-                <div className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
+                <div className="ios-glass-tile rounded-[18px] p-4 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Parameter Umum Terdeteksi
                   </h3>
@@ -513,7 +514,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
 
                 {/* Line Items Preview */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-2">
+                  <div className="ios-glass-tile rounded-[18px] p-4 space-y-2">
                     <h4 className="text-xs font-bold text-[#15803D] dark:text-[#30D158]">
                       Pendapatan ({previewState.revenues.length} item)
                     </h4>
@@ -532,7 +533,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                     </ul>
                   </div>
 
-                  <div className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-2">
+                  <div className="ios-glass-tile rounded-[18px] p-4 space-y-2">
                     <h4 className="text-xs font-bold text-[#B45309] dark:text-[#FBBF24]">
                       Investasi / CapEx ({previewState.investments.length} item)
                     </h4>
@@ -557,7 +558,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                     </ul>
                   </div>
 
-                  <div className="bg-white dark:bg-[#2C2C2E] rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-2">
+                  <div className="ios-glass-tile rounded-[18px] p-4 space-y-2">
                     <h4 className="text-xs font-bold text-[#6D28D9] dark:text-[#C4B5FD]">
                       Biaya Operasional ({previewState.opex.length} item)
                     </h4>
@@ -588,7 +589,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                transition={{ duration: 0.14, ease: PROMOTION_EASE }}
                 role="alert"
                 className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/[0.08] dark:bg-[#FF453A]/15 px-4 py-3 text-xs sm:text-sm text-[#C81E1E] dark:text-[#FF6961] flex items-start gap-2.5"
               >
@@ -600,14 +601,14 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-white dark:bg-[#2C2C2E] px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="bg-white/52 dark:bg-white/[0.04] backdrop-blur-xl px-5 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
           {!extraction ? (
             <>
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="px-4 py-2.5 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#3A3A3C] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-200 dark:hover:bg-[#48484A] transition-colors cursor-pointer"
+                className="px-4 py-2.5 min-h-[42px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
               >
                 Lanjutkan Input Manual
               </button>
@@ -636,7 +637,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetToUpload}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-slate-100 dark:bg-[#3A3A3C] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-200 dark:hover:bg-[#48484A] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>Unggah Ulang</span>

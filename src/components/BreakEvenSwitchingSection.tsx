@@ -22,7 +22,7 @@ import { formatDisplayCurrency, formatPercent } from '../utils/formatters';
 import { InfoTooltip } from './InfoTooltip';
 import { MiniSparkline } from './MiniSparkline';
 import { AnimatePresence, motion } from 'motion/react';
-import { AnimatedNumber, CollapsibleContent, IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { AnimatedNumber, CollapsibleContent, IOS_SPRING, PROMOTION_EASE } from './MotionPrimitives';
 import { ExplainSectionButton } from './ExplainSectionButton';
 import {
   buildBepExplainRequest,
@@ -102,9 +102,11 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
   const axisTickColor = isDark ? '#94a3b8' : '#64748b';
   const gridStrokeColor = isDark ? '#2C2C2E' : '#e2e8f0';
   const tooltipStyle = {
-    borderRadius: '12px',
-    border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(0,0,0,0.08)',
-    backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+    borderRadius: '14px',
+    border: isDark ? '1px solid rgba(255,255,255,0.16)' : '1px solid rgba(255,255,255,0.75)',
+    backgroundColor: isDark ? 'rgba(24, 28, 42, 0.84)' : 'rgba(255, 255, 255, 0.84)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
     color: isDark ? '#f8fafc' : '#0f172a',
     fontSize: '13px',
   };
@@ -115,27 +117,52 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
       data-testid="break-even-switching-section"
       className="ios-surface p-5 sm:p-6 space-y-5 transition-colors"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-xs">
-            <Scale className="w-5 h-5" aria-hidden="true" />
+      <div className="space-y-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Scale className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
+                Analisa Titik Impas (BEP) &amp; Switching Value
+                <InfoTooltip
+                  term="Break-Even & Switching Value (NPV)"
+                  description="BEP mengukur pendapatan minimal agar operasi tidak merugi (EBITDA=0 dan EBIT=0). Switching Value mengukur batas toleransi perubahan Pendapatan, OpEx, CapEx, dan WACC hingga mencapai ambang batas NPV."
+                />
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Mengukur Margin of Safety pendapatan tahunan dan batas aman kelayakan berdasarkan kriteria NPV.
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-semibold text-[#1C1C1E] dark:text-white flex items-center">
-              Analisa Titik Impas (BEP) &amp; Switching Value
-              <InfoTooltip
-                term="Break-Even & Switching Value (NPV)"
-                description="BEP mengukur pendapatan minimal agar operasi tidak merugi (EBITDA=0 dan EBIT=0). Switching Value mengukur batas toleransi perubahan Pendapatan, OpEx, CapEx, dan WACC hingga mencapai ambang batas NPV."
+
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            {onExplainSection && (
+              <ExplainSectionButton
+                title="Jelaskan Analisa BEP & Switching Value ini dengan AI"
+                testId="explain-bep-switching"
+                onClick={() =>
+                  onExplainSection(buildBepExplainRequest(state, report, effectiveTargetNpv))
+                }
               />
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Mengukur Margin of Safety pendapatan tahunan dan batas aman kelayakan berdasarkan kriteria NPV.
-            </p>
+            )}
+            {onOpenVisualAssets && (
+              <button
+                type="button"
+                onClick={() => onOpenVisualAssets('bep_analysis')}
+                title="Ekspor Analisa BEP & Switching Value ke PNG atau SVG"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                <span>PNG/SVG</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+        <div className="flex items-center">
+          <div className="inline-flex items-center gap-1 p-1 rounded-[11px] ios-glass-nav max-w-full overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setViewMode('overview')}
@@ -150,7 +177,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                   layoutId="bep-view-mode-pill"
                   transition={IOS_SPRING}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                  className="absolute inset-0 rounded-[8px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                 />
               )}
               <span className="relative z-10">Grafik &amp; Batas Aman</span>
@@ -169,7 +196,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                   layoutId="bep-view-mode-pill"
                   transition={IOS_SPRING}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                  className="absolute inset-0 rounded-[8px] bg-white/78 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -178,32 +205,12 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
               </span>
             </button>
           </div>
-          {onExplainSection && (
-            <ExplainSectionButton
-              title="Jelaskan Analisa BEP & Switching Value ini dengan AI"
-              testId="explain-bep-switching"
-              onClick={() =>
-                onExplainSection(buildBepExplainRequest(state, report, effectiveTargetNpv))
-              }
-            />
-          )}
-          {onOpenVisualAssets && (
-            <button
-              type="button"
-              onClick={() => onOpenVisualAssets('bep_analysis')}
-              title="Ekspor Analisa BEP & Switching Value ke PNG atau SVG"
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-              <span>PNG/SVG</span>
-            </button>
-          )}
         </div>
       </div>
 
       {/* Top KPI Strip: Average BEP & Margin of Safety */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/60 p-3.5">
+        <div className="rounded-2xl ios-glass-tile p-3.5">
           <span className="text-xs text-slate-500 dark:text-slate-400 block">
             Rata-rata Pendapatan / Thn
           </span>
@@ -218,7 +225,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
           </span>
         </div>
 
-        <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/60 p-3.5">
+        <div className="rounded-2xl ios-glass-tile p-3.5">
           <span className="text-xs text-slate-500 dark:text-slate-400 block">
             BEP Kas (EBITDA = 0)
           </span>
@@ -234,7 +241,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
           </span>
         </div>
 
-        <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/60 p-3.5">
+        <div className="rounded-2xl ios-glass-tile p-3.5">
           <span className="text-xs text-slate-500 dark:text-slate-400 block">
             BEP Akuntansi (EBIT = 0)
           </span>
@@ -251,12 +258,12 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
         </div>
 
         <div
-          className={`rounded-2xl border p-3.5 transition-colors duration-200 ${
+          className={`rounded-2xl border backdrop-blur-md p-3.5 transition-colors duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ${
             report.avgMarginOfSafetyEbitdaPct !== null && report.avgMarginOfSafetyEbitdaPct >= 20
-              ? 'border-[#34C759]/35 bg-[#EFFAF3] dark:border-[#30D158]/35 dark:bg-[#11281B]'
+              ? 'border-[#34C759]/35 bg-[#EFFAF3]/72 dark:border-[#30D158]/35 dark:bg-[#11281B]/68'
               : report.avgMarginOfSafetyEbitdaPct !== null && report.avgMarginOfSafetyEbitdaPct >= 0
-                ? 'border-[#FF9500]/35 bg-[#FFFBEB] dark:border-[#FF9F0A]/35 dark:bg-[#2B2111]'
-                : 'border-[#FF3B30]/35 bg-[#FEF2F2] dark:border-[#FF453A]/35 dark:bg-[#2B1416]'
+                ? 'border-[#FF9500]/35 bg-[#FFFBEB]/72 dark:border-[#FF9F0A]/35 dark:bg-[#2B2111]/68'
+                : 'border-[#FF3B30]/35 bg-[#FEF2F2]/72 dark:border-[#FF453A]/35 dark:bg-[#2B1416]/68'
           }`}
         >
           <span className="text-xs text-slate-500 dark:text-slate-400 block">
@@ -279,7 +286,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
 
       {/* Optional Unit BEP Strip when Unit Pricing is active */}
       {report.unitSummary && (
-        <div className="rounded-2xl border border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-[#EFF6FF]/70 dark:bg-[#112036]/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="rounded-2xl border border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-[#EFF6FF]/68 dark:bg-[#112036]/68 backdrop-blur-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div>
             <span className="font-semibold text-[#1C1C1E] dark:text-white">
               Titik Impas Berbasis Unit ({report.unitSummary.itemName})
@@ -296,7 +303,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
               </strong>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 tabular-nums shrink-0">
+          <div className="flex flex-wrap items-center gap-4 tabular-nums min-w-0 max-w-full">
             {report.unitSummary.bepEbitdaVolume !== null && (
               <div>
                 <span className="text-slate-500 dark:text-slate-400 block">BEP Kas</span>
@@ -324,10 +331,9 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
           <motion.div
             key="bep-overview"
             initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: PROMOTION_EASE } }}
+            exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch gpu-layer"
           >
           {/* Left: BEP Chart */}
           <div className="lg:col-span-5 flex flex-col">
@@ -359,19 +365,19 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                     dataKey="Pendapatan Rencana"
                     fill="#34C759"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive animationDuration={520} animationEasing="ease-out"
+                    isAnimationActive animationDuration={340} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="BEP Kas (EBITDA = 0)"
                     fill="#007AFF"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive animationDuration={520} animationEasing="ease-out"
+                    isAnimationActive animationDuration={340} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="BEP Akuntansi (EBIT = 0)"
                     fill="#AF52DE"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive animationDuration={520} animationEasing="ease-out"
+                    isAnimationActive animationDuration={340} animationEasing="ease-out"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -401,7 +407,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                 <button
                   type="button"
                   onClick={() => setShowCustomTargets((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[9px] text-xs font-medium bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#3A3A3C] transition-colors shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[9px] text-xs font-medium ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors shrink-0 cursor-pointer"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Atur Target NPV</span>
@@ -412,7 +418,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
             <CollapsibleContent isOpen={showCustomTargets}>
               <div
                 data-testid="switching-target-controls"
-                className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/70 p-3 space-y-2.5"
+                className="rounded-xl ios-glass-tile p-3 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -421,8 +427,8 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                       onClick={() => setTargetNpvInput(0)}
                       className={`px-2.5 py-1 rounded-[7px] text-xs font-medium border transition-colors cursor-pointer ${
                         isDefaultTargets
-                          ? 'border-[#007AFF]/40 bg-[#EFF6FF] text-[#0055B3] dark:border-[#0A84FF]/50 dark:bg-[#112036] dark:text-[#64D2FF]'
-                          : 'border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300'
+                          ? 'border-[#007AFF]/40 bg-[#EFF6FF]/80 text-[#0055B3] dark:border-[#0A84FF]/50 dark:bg-[#112036]/80 dark:text-[#64D2FF]'
+                          : 'ios-glass-control text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       Impas Standar (NPV = 0)
@@ -449,7 +455,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                     step={10_000_000}
                     value={targetNpvInput}
                     onChange={(e) => setTargetNpvInput(Number(e.target.value) || 0)}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-black/[0.1] dark:border-white/[0.14] bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white tabular-nums text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg ios-glass-input text-[#1C1C1E] dark:text-white tabular-nums text-xs"
                   />
                 </label>
               </div>
@@ -464,12 +470,12 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                   <div
                     key={item.key}
                     data-testid={`switching-card-${item.key}`}
-                    className={`rounded-2xl border p-3.5 transition-colors flex flex-col justify-between ${
+                    className={`rounded-2xl border backdrop-blur-md p-3.5 transition-colors flex flex-col justify-between ${
                       activeView.status === 'not_applicable'
-                        ? 'border-black/[0.06] dark:border-white/[0.08] bg-[#F9F9FB] dark:bg-[#2C2C2E]/50'
+                        ? 'ios-glass-tile'
                         : activeView.isSafeBuffer
-                          ? 'border-[#34C759]/30 bg-[#EFFAF3]/70 dark:border-[#30D158]/30 dark:bg-[#11281B]/70'
-                          : 'border-[#FF3B30]/30 bg-[#FEF2F2]/70 dark:border-[#FF453A]/30 dark:bg-[#2B1416]/70'
+                          ? 'border-[#34C759]/30 bg-[#EFFAF3]/68 dark:border-[#30D158]/30 dark:bg-[#11281B]/68'
+                          : 'border-[#FF3B30]/30 bg-[#FEF2F2]/68 dark:border-[#FF453A]/30 dark:bg-[#2B1416]/68'
                     }`}
                   >
                     <div>
@@ -513,38 +519,37 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
         <motion.div
           key="bep-table"
           initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-          className="overflow-auto max-h-[480px] border border-black/[0.06] dark:border-white/[0.1] rounded-2xl"
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: PROMOTION_EASE } }}
+          exit={{ opacity: 0, y: -3, transition: { duration: 0.08, ease: 'easeIn' } }}
+          className="overflow-auto max-h-[480px] border border-black/[0.06] dark:border-white/[0.1] rounded-2xl gpu-layer"
         >
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
-                <th className="sticky left-0 top-0 z-30 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-left font-semibold border-r border-slate-200 dark:border-white/[0.1]">
+              <tr className="bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.1] text-slate-600 dark:text-slate-300">
+                <th className="sticky left-0 top-0 z-30 bg-white/82 dark:bg-[#161B28]/84 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-left font-semibold border-r border-black/[0.06] dark:border-white/[0.1]">
                   <div className="w-[74px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">
                     Periode
                   </div>
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   Pendapatan Rencana
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   Biaya Ops Tetap
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   Penyusutan
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   BEP Kas (EBITDA=0)
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   BEP EBIT (=0)
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   MoS Kas
                 </th>
-                <th className="sticky top-0 z-20 bg-[#F9F9FB] dark:bg-[#2C2C2E] py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
+                <th className="sticky top-0 z-20 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right font-semibold whitespace-nowrap">
                   MoS Laba Usaha
                 </th>
               </tr>
@@ -555,7 +560,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                   key={row.yearIndex}
                   className="ios-table-row"
                 >
-                  <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 font-medium text-[#1C1C1E] dark:text-white border-r border-slate-100 dark:border-white/[0.08]">
+                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 px-2.5 sm:px-3 font-medium text-[#1C1C1E] dark:text-white border-r border-slate-100 dark:border-white/[0.08]">
                     <div className="w-[74px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">
                       Thn {row.yearIndex}{' '}
                       <span className="text-slate-400 font-normal">({row.calendarYear})</span>
@@ -603,11 +608,11 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
             </tbody>
             {report.yearlyRows.length > 1 && (
               <tfoot>
-                <tr className="bg-[#EFF6FF] dark:bg-[#102033] font-bold text-[#1C1C1E] dark:text-white border-t-2 border-slate-200 dark:border-white/[0.12]">
-                  <td className="sticky left-0 bottom-0 z-30 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 border-r border-slate-200 dark:border-white/[0.12] whitespace-nowrap">
+                <tr className="bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md font-bold text-[#1C1C1E] dark:text-white border-t-2 border-black/[0.08] dark:border-white/[0.12]">
+                  <td className="sticky left-0 bottom-0 z-30 bg-[#EFF6FF]/90 dark:bg-[#0D223A]/90 backdrop-blur-md py-2.5 px-2.5 sm:px-3 border-r border-black/[0.06] dark:border-white/[0.12] whitespace-nowrap">
                     Ringkasan
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
                     <div className="inline-flex items-center gap-2">
                       <MiniSparkline
                         values={report.yearlyRows.map((r) => r.projectedRevenue)}
@@ -623,29 +628,29 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                       </span>
                     </div>
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
                     {fmtMoney(
                       report.yearlyRows.reduce((s, r) => s + r.fixedOpex, 0),
                       { compact: true },
                     )}
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
                     {fmtMoney(
                       report.yearlyRows.reduce((s, r) => s + r.depreciation, 0),
                       { compact: true },
                     )}
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap text-[#007AFF] dark:text-[#64D2FF]">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap text-[#007AFF] dark:text-[#64D2FF]">
                     {report.avgBepEbitdaRevenue !== null
                       ? `Avg ${fmtMoney(report.avgBepEbitdaRevenue, { compact: true })}`
                       : '—'}
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap text-[#AF52DE] dark:text-[#BF5AF2]">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap text-[#AF52DE] dark:text-[#BF5AF2]">
                     {report.avgBepEbitRevenue !== null
                       ? `Avg ${fmtMoney(report.avgBepEbitRevenue, { compact: true })}`
                       : '—'}
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
                       <MiniSparkline
                         values={report.yearlyRows.map((r) => r.marginOfSafetyEbitdaPct ?? 0)}
@@ -661,7 +666,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                       </span>
                     </div>
                   </td>
-                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF] dark:bg-[#102033] py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="sticky bottom-0 z-20 bg-[#EFF6FF]/85 dark:bg-[#0D223A]/86 backdrop-blur-md py-2.5 px-2.5 sm:px-3 text-right tabular-nums whitespace-nowrap">
                     {report.avgMarginOfSafetyEbitPct !== null
                       ? formatPercent(report.avgMarginOfSafetyEbitPct, 1)
                       : '—'}

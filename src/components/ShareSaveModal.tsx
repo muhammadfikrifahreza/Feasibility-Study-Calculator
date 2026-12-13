@@ -23,7 +23,7 @@ import {
 } from '../utils/projectShare';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
-import { SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING_SHEET, PROMOTION_EASE } from './MotionPrimitives';
 
 interface ShareSaveModalProps {
   isOpen: boolean;
@@ -169,8 +169,8 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-md p-3 sm:p-6 print:hidden"
+          transition={{ duration: 0.14, ease: PROMOTION_EASE }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-3 sm:p-6 print:hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-save-title"
@@ -182,9 +182,14 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
             key="share-save-panel"
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="ios-glass-popover rounded-[26px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            exit={{ opacity: 0, scale: 0.975, y: 6 }}
+            transition={{
+              opacity: { duration: 0.15, ease: PROMOTION_EASE },
+              scale: IOS_SPRING_SHEET,
+              y: IOS_SPRING_SHEET,
+            }}
+            style={{ willChange: 'transform, opacity' }}
+            className="gpu-layer ios-glass-popover rounded-[26px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
           >
         {/* Modal Header */}
         <div className="px-5 py-4 bg-white/50 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
@@ -261,10 +266,10 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                 role="radio"
                 aria-checked={shareMode === 'editable'}
                 onClick={() => setShareMode('editable')}
-                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-[background-color,border-color] duration-150 cursor-pointer ${
                   shareMode === 'editable'
-                    ? 'border-[#007AFF] bg-white dark:bg-[#1C1C1E] shadow-xs ring-1 ring-[#007AFF]/25'
-                    : 'border-black/[0.06] dark:border-white/[0.1] bg-white/50 dark:bg-[#1C1C1E]/40 hover:bg-white dark:hover:bg-[#1C1C1E]'
+                    ? 'border-[#007AFF] bg-white/78 dark:bg-white/[0.16] backdrop-blur-md shadow-xs ring-1 ring-[#007AFF]/25'
+                    : 'ios-glass-tile hover:bg-white/70 dark:hover:bg-white/[0.10]'
                 }`}
               >
                 <span
@@ -291,10 +296,10 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                 role="radio"
                 aria-checked={shareMode === 'readonly'}
                 onClick={() => setShareMode('readonly')}
-                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-[background-color,border-color] duration-150 cursor-pointer ${
                   shareMode === 'readonly'
-                    ? 'border-[#D97706] dark:border-[#FBBF24] bg-white dark:bg-[#1C1C1E] shadow-xs ring-1 ring-[#D97706]/25'
-                    : 'border-black/[0.06] dark:border-white/[0.1] bg-white/50 dark:bg-[#1C1C1E]/40 hover:bg-white dark:hover:bg-[#1C1C1E]'
+                    ? 'border-[#D97706] dark:border-[#FBBF24] bg-white/78 dark:bg-white/[0.16] backdrop-blur-md shadow-xs ring-1 ring-[#D97706]/25'
+                    : 'ios-glass-tile hover:bg-white/70 dark:hover:bg-white/[0.10]'
                 }`}
               >
                 <span
@@ -325,13 +330,13 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                 value={isGeneratingUrl ? 'Menyiapkan link proyek...' : shareUrl}
                 onFocus={(e) => e.currentTarget.select()}
                 aria-label="Link berbagi proyek"
-                className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+                className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border ios-glass-input text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
               />
               <button
                 type="button"
                 disabled={!shareUrl || isGeneratingUrl}
                 onClick={handleCopyLink}
-                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold active:scale-[0.97] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
                   copied
                     ? 'bg-[#34C759] text-white'
                     : 'bg-[#007AFF] text-white hover:bg-[#0062CC]'
@@ -341,10 +346,10 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                   {copied ? (
                     <motion.span
                       key="copied-state"
-                      initial={{ opacity: 0, scale: 0.85 }}
+                      initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.11, ease: PROMOTION_EASE }}
                       className="inline-flex items-center gap-1.5"
                     >
                       <Check className="w-4 h-4" aria-hidden="true" />
@@ -353,10 +358,10 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                   ) : (
                     <motion.span
                       key="copy-state"
-                      initial={{ opacity: 0, scale: 0.85 }}
+                      initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.11, ease: PROMOTION_EASE }}
                       className="inline-flex items-center gap-1.5"
                     >
                       <Copy className="w-4 h-4" aria-hidden="true" />
@@ -410,7 +415,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                       text: `Seluruh ${projects.length} proyek berhasil diekspor ke dalam satu file.`,
                     });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
                 >
                   <FolderArchive className="w-4 h-4" aria-hidden="true" />
                   <span>Ekspor Semua Proyek ({projects.length})</span>

@@ -249,6 +249,7 @@ function wrapRunsToLines(
 type MarkdownBlock =
   | { type: 'heading'; level: 1 | 2 | 3; text: string }
   | { type: 'paragraph'; text: string }
+  | { type: 'blockquote'; text: string }
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
   | { type: 'table'; headers: string[]; rows: string[][] };
@@ -294,6 +295,20 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       continue;
     }
 
+    // Blockquote callout (> ...)
+    if (/^>\s*/.test(trimmed)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^>\s*/.test(lines[i].trim())) {
+        const cleanedQuote = lines[i].trim().replace(/^>\s*/, '').trim();
+        if (cleanedQuote) quoteLines.push(cleanedQuote);
+        i += 1;
+      }
+      if (quoteLines.length > 0) {
+        blocks.push({ type: 'blockquote', text: quoteLines.join(' ') });
+      }
+      continue;
+    }
+
     // Headings
     const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
     if (headingMatch) {
@@ -335,6 +350,7 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       i < lines.length &&
       lines[i].trim() !== '' &&
       !/^---+$/.test(lines[i].trim()) &&
+      !/^>\s*/.test(lines[i].trim()) &&
       !/^#{1,3}\s+/.test(lines[i].trim()) &&
       !/^[-*•]\s+/.test(lines[i].trim()) &&
       !/^\d+[.)]\s+/.test(lines[i].trim())
@@ -506,6 +522,9 @@ export function buildFallbackNarrativeMarkdown(
   lines.push(
     `- **Profitability Index (PI):** **${formatIndex(result.pi)}** (${result.isPiFeasible ? 'Layak > 1,00x' : 'Belum memenuhi batas > 1,00x'}).`,
   );
+  lines.push(
+    `> **Sorotan Efisiensi Modal:** Setiap satuan investasi yang ditanamkan berpotensi menghasilkan nilai kini arus kas masuk sebesar **${formatIndex(result.pi)}**, dengan cakupan pengembalian modal nominal pada **${result.simplePayback.formatted}** dibanding horizon proyek **${duration} tahun**.`,
+  );
 
   lines.push('');
   lines.push('## 5. Kinerja Rasio Keuangan & Titik Impas (BEP)');
@@ -537,6 +556,12 @@ export function buildFallbackNarrativeMarkdown(
   bepReport.switchingValues.forEach((sw) => {
     lines.push(`- **Batas Aman ${sw.label}:** ${sw.interpretation}`);
   });
+  const pessScenario = metrics.scenarios.find((s) => s.config.key === 'pessimistic');
+  if (pessScenario) {
+    lines.push(
+      `> **Catatan Ketahanan Skenario:** Pada kondisi tekanan skenario **${pessScenario.config.label}**, NPV tercatat **${fmtMoney(pessScenario.result.npv)}** (${pessScenario.result.overallFeasible ? 'tetap mempertahankan kelayakan finansial' : 'menunjukkan area sensitivitas yang perlu dimitigasi'}) dengan IRR **${pessScenario.result.irr.value !== null ? formatPercent(pessScenario.result.irr.value, 2) : 'N/A'}**.`,
+    );
+  }
 
   lines.push('');
   lines.push('## 7. Risiko Utama, Mitigasi & Kesimpulan Rekomendasi');
@@ -819,11 +844,174 @@ export function buildNarrativePdfDocument(
   // ==========================================
   let cursorY = kpiY + kpiH + 7.2;
 
+  const execMetrics = computeExecutiveMetrics(state, result);
+
   const ensureSpace = (neededHeight: number) => {
     if (cursorY + neededHeight > BOTTOM_LIMIT_Y) {
       doc.addPage();
       cursorY = TOP_CONTINUATION_Y;
     }
+  };
+
+  const drawNarrativeVisualSnapshotCard = () => {
+    const cardH = 44;
+    ensureSpace(cardH + 5);
+    const cardY = cursorY;
+
+    // Elevation shadow + outer container
+    doc.setFillColor(...COLORS.shadow);
+    doc.roundedRect(MARGIN_X + 0.5, cardY + 0.6, CONTENT_W, cardH, 2.4, 2.4, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...COLORS.border);
+    doc.setLineWidth(0.28);
+    doc.roundedRect(MARGIN_X, cardY, CONTENT_W, cardH, 2.4, 2.4, 'FD');
+
+    // Top accent strip
+    doc.setFillColor(...COLORS.blue);
+    doc.roundedRect(MARGIN_X, cardY, CONTENT_W, 1.2, 0.8, 0.8, 'F');
+
+    const panelGap = 5.0;
+    const panelW = (CONTENT_W - 10 - panelGap) / 2;
+    const leftX = MARGIN_X + 5;
+    const rightX = leftX + panelW + panelGap;
+
+    // Vertical divider
+    doc.setDrawColor(...COLORS.border);
+    doc.setLineWidth(0.25);
+    doc.line(leftX + panelW + panelGap / 2, cardY + 4.5, leftX + panelW + panelGap / 2, cardY + cardH - 3.5);
+
+    // --- LEFT PANEL: 3-SCENARIO NPV HORIZONTAL COMPARISON ---
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...COLORS.ink);
+    doc.text('SNAPSHOT KETAHANAN 3 SKENARIO (NPV)', leftX, cardY + 6.2);
+
+    const scens = execMetrics.scenarios;
+    const maxAbsNpv = Math.max(1, ...scens.map((s) => Math.abs(s.result.npv)));
+    const rowStartY = cardY + 11.0;
+    const rowStep = 9.8;
+    const labelColW = 19;
+    const valColW = 24;
+    const barTrackX = leftX + labelColW;
+    const barTrackW = panelW - labelColW - valColW - 2;
+
+    scens.forEach((sc, idx) => {
+      const ry = rowStartY + idx * rowStep;
+      const isPos = sc.result.npv >= 0;
+      const barColor: Rgb = isPos ? COLORS.emerald : COLORS.rose;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.8);
+      doc.setTextColor(...COLORS.inkSub);
+      doc.text(sanitizePdfAscii(sc.config.label), leftX, ry + 3.1);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.5);
+      doc.setTextColor(...COLORS.inkMuted);
+      const revSign = sc.config.revenueDeltaPct >= 0 ? `+${sc.config.revenueDeltaPct}%` : `${sc.config.revenueDeltaPct}%`;
+      doc.text(`Rev ${revSign}`, leftX, ry + 6.3);
+
+      // Bar track
+      doc.setFillColor(...COLORS.surface);
+      doc.roundedRect(barTrackX, ry + 0.8, barTrackW, 4.4, 1.0, 1.0, 'F');
+      const fillW = Math.max(2.2, (Math.abs(sc.result.npv) / maxAbsNpv) * barTrackW);
+      doc.setFillColor(...barColor);
+      doc.roundedRect(barTrackX, ry + 0.8, fillW, 4.4, 1.0, 1.0, 'F');
+
+      // Compact NPV label + status
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.7);
+      doc.setTextColor(...barColor);
+      doc.text(
+        formatPdfMoney(sc.result.npv, g, { compact: true }),
+        barTrackX + barTrackW + 2.2,
+        ry + 3.2,
+      );
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.4);
+      doc.setTextColor(...COLORS.inkMuted);
+      doc.text(sc.result.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK', barTrackX + barTrackW + 2.2, ry + 6.2);
+    });
+
+    // --- RIGHT PANEL: CUMULATIVE CASH FLOW RECOVERY CURVE ---
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...COLORS.ink);
+    doc.text('KURVA PEMULIHAN ARUS KAS KUMULATIF', rightX, cardY + 6.2);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.8);
+    doc.setTextColor(...(result.simplePayback.achieved ? COLORS.emerald : COLORS.rose));
+    doc.text(
+      sanitizePdfAscii(`Impas: ${result.simplePayback.formatted}`),
+      rightX + panelW,
+      cardY + 6.2,
+      { align: 'right' },
+    );
+
+    const cfs = result.cashFlows;
+    const cumValues = cfs.map((cf) => cf.cumulativeCashFlow);
+    const minCum = Math.min(0, ...cumValues);
+    const maxCum = Math.max(1, ...cumValues);
+    const span = Math.max(1, maxCum - minCum);
+
+    const maxTickText = formatPdfMoney(maxCum, g, { compact: true });
+    const minTickText = formatPdfMoney(minCum, g, { compact: true });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.4);
+    const maxTickW = Math.max(doc.getTextWidth(maxTickText), doc.getTextWidth(minTickText), doc.getTextWidth('0'));
+    const leftPad = Math.min(24, Math.max(14, maxTickW + 2.5));
+    const plotX = rightX + leftPad;
+    const plotW = panelW - leftPad - 2;
+    const plotY = cardY + 10.2;
+    const plotH = 26.5;
+    const zeroY = plotY + (maxCum / span) * plotH;
+
+    // Horizontal guides
+    doc.setDrawColor(236, 241, 247);
+    doc.setLineWidth(0.2);
+    doc.line(plotX, plotY, plotX + plotW, plotY);
+    doc.line(plotX, plotY + plotH, plotX + plotW, plotY + plotH);
+
+    // Zero baseline
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.32);
+    doc.line(plotX, zeroY, plotX + plotW, zeroY);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.4);
+    doc.setTextColor(...COLORS.inkMuted);
+    doc.text(maxTickText, plotX - 1.5, plotY + 2.0, { align: 'right' });
+    doc.text(minTickText, plotX - 1.5, plotY + plotH, { align: 'right' });
+
+    const pts = cfs.map((cf, i) => ({
+      x: plotX + (cfs.length > 1 ? (i / (cfs.length - 1)) * plotW : plotW / 2),
+      y: plotY + ((maxCum - cf.cumulativeCashFlow) / span) * plotH,
+      val: cf.cumulativeCashFlow,
+      yr: cf.yearIndex,
+    }));
+
+    // Plot curve segments
+    doc.setDrawColor(...COLORS.blue);
+    doc.setLineWidth(0.65);
+    for (let i = 1; i < pts.length; i++) {
+      doc.line(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    }
+
+    // Plot nodes & sparse X-axis labels
+    const labelStep = pts.length > 10 ? 2 : 1;
+    pts.forEach((pt, idx) => {
+      doc.setFillColor(...(pt.val >= 0 ? COLORS.emerald : COLORS.rose));
+      doc.circle(pt.x, pt.y, 0.9, 'F');
+      if (idx === 0 || idx === pts.length - 1 || idx % labelStep === 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.3);
+        doc.setTextColor(...COLORS.inkMuted);
+        doc.text(`T${pt.yr}`, pt.x, plotY + plotH + 4.2, { align: 'center' });
+      }
+    });
+
+    cursorY = cardY + cardH + 5.2;
   };
 
   const renderStyledLine = (
@@ -844,12 +1032,14 @@ export function buildNarrativePdfDocument(
       const nonSpaceWidth = words
         .filter((w) => w.text !== ' ')
         .reduce((s, w) => s + w.width, 0);
+      doc.setFont('helvetica', 'normal');
+      const normalSpaceW = Math.max(0.8, doc.getTextWidth(' '));
       const deficit = justifyWidth - lineWidth;
       if (
         spaceCount > 0 &&
         deficit > 0.2 &&
-        nonSpaceWidth >= justifyWidth * 0.52 &&
-        deficit / spaceCount <= justifyWidth * 0.14
+        nonSpaceWidth >= justifyWidth * 0.62 &&
+        deficit / spaceCount <= Math.min(justifyWidth * 0.085, normalSpaceW * 3.8)
       ) {
         extraPerSpace = deficit / spaceCount;
       }
@@ -868,16 +1058,27 @@ export function buildNarrativePdfDocument(
   };
 
   const blocks = parseMarkdownBlocks(markdownContent);
+  let hasRenderedVisualSnapshot = false;
 
   for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
     const block = blocks[bIdx];
+
+    if (
+      !hasRenderedVisualSnapshot &&
+      block.type === 'heading' &&
+      block.level <= 2 &&
+      /^(?:5|6)\b|rasio|titik\s*impas|sensitivitas|skenario/i.test(block.text)
+    ) {
+      drawNarrativeVisualSnapshotCard();
+      hasRenderedVisualSnapshot = true;
+    }
 
     if (block.type === 'heading') {
       const isMajor = block.level <= 2;
       const fontSize = block.level === 1 ? 11.6 : block.level === 2 ? 10.2 : 9.4;
       const lineHeight = block.level === 1 ? 5.2 : 4.8;
       const titleClean = sanitizePdfAscii(block.text);
-      const wrapWidth = isMajor ? CONTENT_W - 7.5 : CONTENT_W;
+      const wrapWidth = isMajor ? CONTENT_W - 7.5 : CONTENT_W - 4.0;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(fontSize);
       const wrapped = doc.splitTextToSize(titleClean, wrapWidth) as string[];
@@ -887,7 +1088,7 @@ export function buildNarrativePdfDocument(
       ensureSpace(bandH + 15);
 
       if (bIdx > 0 && cursorY > TOP_CONTINUATION_Y + 2) {
-        cursorY += isMajor ? 2.6 : 1.4;
+        cursorY += isMajor ? 2.6 : 1.6;
       }
 
       if (isMajor) {
@@ -908,16 +1109,52 @@ export function buildNarrativePdfDocument(
         doc.setDrawColor(...COLORS.border);
         doc.setLineWidth(0.28);
         doc.line(MARGIN_X, bandTopY + bandH, MARGIN_X + CONTENT_W, bandTopY + bandH);
-        cursorY = bandTopY + bandH + 4.4;
+        cursorY = bandTopY + bandH + 4.6;
       } else {
+        doc.setFillColor(...COLORS.blue);
+        doc.roundedRect(MARGIN_X, cursorY - 2.9, 1.3, 3.4, 0.5, 0.5, 'F');
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(fontSize);
         doc.setTextColor(...COLORS.slateDark);
         wrapped.forEach((line, lIdx) => {
-          doc.text(line, MARGIN_X, cursorY + lIdx * lineHeight);
+          doc.text(line, MARGIN_X + 3.2, cursorY + lIdx * lineHeight);
         });
-        cursorY += wrapped.length * lineHeight + 1.4;
+        cursorY += wrapped.length * lineHeight + 1.6;
       }
+      continue;
+    }
+
+    if (block.type === 'blockquote') {
+      const fontSize = 8.9;
+      const lineHeight = 4.45;
+      const padX = 5.0;
+      const quoteW = CONTENT_W - padX - 4.0;
+      const runs = parseInlineRuns(block.text);
+      const wrappedLines = wrapRunsToLines(doc, runs, quoteW, fontSize);
+      const cardH = Math.max(10.5, wrappedLines.length * lineHeight + 5.0);
+
+      ensureSpace(cardH + 2);
+
+      const cardTopY = cursorY - 3.2;
+      doc.setFillColor(...COLORS.blueLight);
+      doc.setDrawColor(191, 219, 254);
+      doc.setLineWidth(0.28);
+      doc.roundedRect(MARGIN_X, cardTopY, CONTENT_W, cardH, 2.0, 2.0, 'FD');
+      doc.setFillColor(...COLORS.blue);
+      doc.roundedRect(MARGIN_X, cardTopY, 1.7, cardH, 0.8, 0.8, 'F');
+
+      wrappedLines.forEach((lineWords, lIdx) => {
+        const isLast = lIdx === wrappedLines.length - 1;
+        renderStyledLine(
+          lineWords,
+          MARGIN_X + padX,
+          cardTopY + 4.7 + lIdx * lineHeight,
+          fontSize,
+          COLORS.ink,
+          isLast ? undefined : quoteW,
+        );
+      });
+      cursorY = cardTopY + cardH + 4.2;
       continue;
     }
 
@@ -1028,25 +1265,40 @@ export function buildNarrativePdfDocument(
 
     if (block.type === 'table') {
       ensureSpace(22);
+      const columnStyles: Record<number, { halign: 'left' | 'right' }> = {};
+      block.headers.forEach((_h, cIdx) => {
+        const values = block.rows
+          .map((row) => (row[cIdx] ?? '').trim())
+          .filter((val) => val.length > 0);
+        const numericCount = values.filter(
+          (val) =>
+            /^[-+(]?\s*(?:Rp|USD|EUR|SGD|JPY|GBP|AUD|[0-9])/i.test(val) ||
+            /[%x]$/i.test(val),
+        ).length;
+        const isNumericCol = values.length > 0 && numericCount >= Math.ceil(values.length * 0.6);
+        columnStyles[cIdx] = { halign: isNumericCol ? 'right' : 'left' };
+      });
+
       autoTable(doc, {
         startY: cursorY,
         margin: { left: MARGIN_X, right: MARGIN_X, top: TOP_CONTINUATION_Y, bottom: 18 },
         head: [block.headers],
         body: block.rows,
-        theme: 'grid',
+        theme: 'striped',
+        columnStyles,
         headStyles: {
           fillColor: COLORS.slateDark,
           textColor: [255, 255, 255],
           fontSize: 8,
-          cellPadding: 2.3,
+          cellPadding: 2.4,
           fontStyle: 'bold',
         },
         bodyStyles: {
           fontSize: 8,
           textColor: COLORS.ink,
-          cellPadding: 2.1,
+          cellPadding: 2.2,
           lineColor: COLORS.border,
-          lineWidth: 0.2,
+          lineWidth: { top: 0, right: 0, bottom: 0.22, left: 0 },
         },
         alternateRowStyles: {
           fillColor: COLORS.surface,
@@ -1054,6 +1306,10 @@ export function buildNarrativePdfDocument(
       });
       cursorY = getLastAutoTableFinalY(doc, cursorY + 18) + 4.8;
     }
+  }
+
+  if (!hasRenderedVisualSnapshot) {
+    drawNarrativeVisualSnapshotCard();
   }
 
   // Note on foreign currencies if any

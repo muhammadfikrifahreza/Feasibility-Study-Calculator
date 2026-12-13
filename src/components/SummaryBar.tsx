@@ -13,7 +13,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { InfoTooltip } from './InfoTooltip';
 import { AutoScrollText } from './AutoScrollText';
-import { AnimatedNumber, SMOOTH_EASE } from './MotionPrimitives';
+import { AnimatedNumber, PROMOTION_EASE } from './MotionPrimitives';
 
 interface SummaryBarProps {
   result: FeasibilityResult;
@@ -47,7 +47,7 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
-              transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+              transition={{ duration: 0.14, ease: PROMOTION_EASE }}
               className={`inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 ${
                 result.overallFeasible
                   ? 'text-[#15803D] dark:text-[#30D158]'

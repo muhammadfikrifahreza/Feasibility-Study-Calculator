@@ -215,7 +215,12 @@ function drawJustifiedLines(
     const wordsWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
     const gapTotal = maxWidth - wordsWidth;
     const spaceGap = gapTotal / (words.length - 1);
-    if (gapTotal <= 0 || wordsWidth < maxWidth * 0.55 || spaceGap > maxWidth * 0.16) {
+    const normalSpaceW = Math.max(0.7, doc.getTextWidth(' '));
+    if (
+      gapTotal <= 0 ||
+      wordsWidth < maxWidth * 0.62 ||
+      spaceGap > Math.min(maxWidth * 0.085, normalSpaceW * 3.8)
+    ) {
       doc.text(trimmed, x, lineY);
       return;
     }
@@ -425,9 +430,16 @@ function drawRevenueVsCostChart(
   const scale = computeNiceAxisScale(Math.min(...allVals), Math.max(...allVals), 4);
   const valRange = scale.max - scale.min || 1;
 
-  const plotX = x + 23;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.5);
+  const maxTickW = Math.max(
+    12,
+    ...scale.ticks.map((tick) => doc.getTextWidth(formatPdfMoney(tick, general, { compact: true }))),
+  );
+  const leftPad = Math.min(30, Math.max(21, maxTickW + 5.2));
+  const plotX = x + leftPad;
   const plotY = y + 19;
-  const plotW = w - 27;
+  const plotW = w - leftPad - 4;
   const plotH = h - 27;
 
   doc.setFillColor(250, 252, 255);
@@ -524,9 +536,16 @@ function drawCumulativeCashFlowChart(
   const scale = computeNiceAxisScale(Math.min(...allVals), Math.max(...allVals), 4);
   const valRange = scale.max - scale.min || 1;
 
-  const plotX = x + 23;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.5);
+  const maxTickW = Math.max(
+    12,
+    ...scale.ticks.map((tick) => doc.getTextWidth(formatPdfMoney(tick, general, { compact: true }))),
+  );
+  const leftPad = Math.min(30, Math.max(21, maxTickW + 5.2));
+  const plotX = x + leftPad;
   const plotY = y + 19;
-  const plotW = w - 28;
+  const plotW = w - leftPad - 5;
   const plotH = h - 27;
 
   doc.setFillColor(250, 252, 255);
@@ -674,9 +693,16 @@ function drawScenarioNpvChart(
   const scale = computeNiceAxisScale(Math.min(...npvs), Math.max(...npvs), 4);
   const valRange = scale.max - scale.min || 1;
 
-  const plotX = x + 23;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.5);
+  const maxTickW = Math.max(
+    12,
+    ...scale.ticks.map((tick) => doc.getTextWidth(formatPdfMoney(tick, general, { compact: true }))),
+  );
+  const leftPad = Math.min(30, Math.max(21, maxTickW + 5.2));
+  const plotX = x + leftPad;
   const plotY = y + 20;
-  const plotW = w - 28;
+  const plotW = w - leftPad - 5;
   const plotH = h - 30;
 
   const valueToY = (val: number): number =>
@@ -832,7 +858,7 @@ function addSectionHeader(
   title: string,
   marginX: number,
   contentWidth: number,
-  y = 15,
+  y = 16,
   accentRgb: [number, number, number] = [5, 150, 105],
 ): number {
   doc.setFillColor(248, 250, 252);
@@ -847,6 +873,77 @@ function addSectionHeader(
   doc.setLineWidth(0.32);
   doc.line(marginX, y + 3.6, marginX + contentWidth, y + 3.6);
   return y + 7.8;
+}
+
+function drawFourKpiStrip(
+  doc: jsPDF,
+  marginX: number,
+  contentWidth: number,
+  y: number,
+  cards: Array<{
+    title: string;
+    value: string;
+    sub: string;
+    accent: [number, number, number];
+  }>,
+): number {
+  const gap = 3.6;
+  const cardW = (contentWidth - gap * 3) / 4;
+  const prepared = cards.map((item) => {
+    const innerW = cardW - 7.5;
+    doc.setFont('helvetica', 'bold');
+    let valFont = 10.2;
+    doc.setFontSize(valFont);
+    while (valFont > 7.2 && doc.getTextWidth(item.value) > innerW) {
+      valFont = Number((valFont - 0.3).toFixed(2));
+      doc.setFontSize(valFont);
+    }
+    const valLines = doc.getTextWidth(item.value) <= innerW
+      ? [item.value]
+      : (doc.splitTextToSize(item.value, innerW) as string[]);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.8);
+    const subLines = doc.splitTextToSize(item.sub, innerW) as string[];
+    const neededH = Math.max(19.5, 8.8 + valLines.length * 4.0 + subLines.length * 2.9 + 2.4);
+    return { item, valFont, valLines, subLines, neededH };
+  });
+  const cardH = Math.max(20, ...prepared.map((p) => p.neededH));
+
+  prepared.forEach(({ item, valFont, valLines, subLines }, idx) => {
+    const kx = marginX + idx * (cardW + gap);
+    doc.setFillColor(229, 234, 242);
+    doc.roundedRect(kx + 0.35, y + 0.45, cardW, cardH, 2.0, 2.0, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.26);
+    doc.roundedRect(kx, y, cardW, cardH, 2.0, 2.0, 'FD');
+
+    doc.setFillColor(...item.accent);
+    doc.roundedRect(kx + 0.3, y + 0.25, cardW - 0.6, 1.2, 0.55, 0.55, 'F');
+    doc.circle(kx + 4.1, y + 4.8, 0.8, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.3);
+    doc.setTextColor(100, 116, 139);
+    doc.text(item.title, kx + 6.0, y + 5.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(valFont);
+    doc.setTextColor(15, 23, 42);
+    valLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 3.8, y + 11.2 + lIdx * 4.0);
+    });
+
+    const subY = y + cardH - 3.0 - (subLines.length - 1) * 2.9;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.6);
+    doc.setTextColor(100, 116, 139);
+    subLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 3.8, subY + lIdx * 2.9);
+    });
+  });
+
+  return y + cardH + 4.8;
 }
 
 function formatSwitchingBadge(item: {
@@ -1426,9 +1523,9 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     notes &&
     (notes.businessAssumptions.trim() || notes.targetMarket.trim() || notes.risks.length > 0)
   ) {
-    if (cursorY > 170) {
+    if (cursorY > 168) {
       doc.addPage();
-      cursorY = 14;
+      cursorY = 16;
     }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
@@ -1448,12 +1545,16 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         startY: cursorY + 2.5,
         margin: { left: marginX, right: marginX },
         body: noteRows,
-        theme: 'grid',
+        theme: 'plain',
+        styles: {
+          lineWidth: { top: 0, bottom: 0.2, left: 0, right: 0 },
+          lineColor: [226, 232, 240],
+        },
         columnStyles: {
           0: { cellWidth: 48, fontStyle: 'bold', fillColor: [248, 250, 252] },
           1: { cellWidth: contentWidth - 48, halign: 'justify' },
         },
-        bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 2.2 },
+        bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 2.3 },
       });
       cursorY = getLastAutoTableFinalY(doc, cursorY + 18) + 4;
     }
@@ -1465,8 +1566,14 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         head: [['Risiko Bisnis', 'Tingkat Dampak', 'Rencana Mitigasi']],
         body: notes.risks.map((r) => [r.risk || '-', r.level, r.mitigation || '-']),
         theme: 'striped',
-        headStyles: { fillColor: [88, 86, 214], textColor: [255, 255, 255], fontSize: 8 },
-        bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42], cellPadding: 2 },
+        headStyles: { fillColor: [88, 86, 214], textColor: [255, 255, 255], fontSize: 8, cellPadding: 2.2 },
+        bodyStyles: {
+          fontSize: 7.8,
+          textColor: [15, 23, 42],
+          cellPadding: 2.1,
+          lineWidth: { top: 0, bottom: 0.15, left: 0, right: 0 },
+          lineColor: [226, 232, 240],
+        },
         columnStyles: {
           0: { cellWidth: 78, halign: 'justify' },
           1: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
@@ -1480,25 +1587,25 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   // HALAMAN 2: VISUALISASI GRAFIK KEUANGAN
   // ==========================================
   doc.addPage();
-  addSectionHeader(doc, 'Visualisasi Grafik Keuangan & Kelayakan', marginX, contentWidth, 14);
+  addSectionHeader(doc, 'Visualisasi Grafik Keuangan & Kelayakan', marginX, contentWidth, 16);
 
   const topChartW = (contentWidth - 6) / 2;
-  drawRevenueVsCostChart(doc, g, result, marginX, 20, topChartW, 86);
+  drawRevenueVsCostChart(doc, g, result, marginX, 22, topChartW, 85);
   drawCumulativeCashFlowChart(
     doc,
     g,
     result,
     state.general.duration,
     marginX + topChartW + 6,
-    20,
+    22,
     topChartW,
-    86,
+    85,
   );
 
   const bottomLeftW = 148;
   const bottomRightW = contentWidth - bottomLeftW - 6;
-  drawScenarioNpvChart(doc, g, scenarios, marginX, 112, bottomLeftW, 76);
-  drawFinancialSummaryCard(doc, state, result, marginX + bottomLeftW + 6, 112, bottomRightW, 76);
+  drawScenarioNpvChart(doc, g, scenarios, marginX, 113, bottomLeftW, 75);
+  drawFinancialSummaryCard(doc, state, result, marginX + bottomLeftW + 6, 113, bottomRightW, 75);
 
   // ==========================================
   // HALAMAN 3: RINCIAN PENDAPATAN, INVESTASI & BIAYA OPERASIONAL
@@ -1509,7 +1616,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Rincian Struktur Pendapatan, Investasi & Biaya Operasional',
     marginX,
     contentWidth,
-    14,
+    16,
   );
 
   const opFlows = result.cashFlows.filter((cf) => cf.yearIndex >= 1);
@@ -1560,9 +1667,15 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     margin: { left: marginX, right: marginX },
     head: [['Sumber Pendapatan', 'Pola Eskalasi', firstYrLabel, lastYrLabel, `Total (${state.general.duration} Thn)`, 'Porsi']],
     body: revDetailRows,
-    theme: 'grid',
-    headStyles: { fillColor: [5, 150, 105], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2 },
-    bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42], cellPadding: 1.9 },
+    theme: 'striped',
+    headStyles: { fillColor: [5, 150, 105], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2.2 },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [15, 23, 42],
+      cellPadding: 2.1,
+      lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+      lineColor: [226, 232, 240],
+    },
     columnStyles: {
       0: { cellWidth: 83, halign: 'left' },
       1: { cellWidth: 40, halign: 'left' },
@@ -1578,14 +1691,23 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       if (data.section === 'body' && data.row.index === revDetailRows.length - 1) {
         data.cell.styles.fillColor = [236, 253, 245];
         data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.lineWidth = { top: 0.35, bottom: 0.45, left: 0, right: 0 };
+        data.cell.styles.lineColor = [5, 150, 105];
       }
     },
   });
 
   detailY = getLastAutoTableFinalY(doc, detailY + 30) + 6;
-  if (detailY > 155) {
+  const estInvH =
+    14 +
+    Math.min(
+      5,
+      state.investments.length + (state.general.initialWorkingCapital > 0 ? 1 : 0) + 1,
+    ) *
+      8.5;
+  if (detailY + estInvH > pageHeight - 16) {
     doc.addPage();
-    detailY = 14;
+    detailY = 16;
   }
 
   // 3B. Rincian Biaya Investasi (CapEx) & Penyusutan
@@ -1676,9 +1798,15 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     margin: { left: marginX, right: marginX },
     head: [['Item Investasi', 'Skema, Umur & Jadwal', 'Total Investasi', 'Penyusutan / Thn', 'Nilai Sisa / Kembali', 'Porsi']],
     body: invDetailRows,
-    theme: 'grid',
-    headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2 },
-    bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42], cellPadding: 1.9 },
+    theme: 'striped',
+    headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2.2 },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [15, 23, 42],
+      cellPadding: 2.1,
+      lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+      lineColor: [226, 232, 240],
+    },
     columnStyles: {
       0: { cellWidth: 74, halign: 'left' },
       1: { cellWidth: 53, halign: 'left' },
@@ -1694,21 +1822,23 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       if (data.section === 'body' && data.row.index === invDetailRows.length - 1) {
         data.cell.styles.fillColor = [255, 247, 237];
         data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.lineWidth = { top: 0.35, bottom: 0.45, left: 0, right: 0 };
+        data.cell.styles.lineColor = [217, 119, 6];
       }
     },
   });
 
   detailY = getLastAutoTableFinalY(doc, detailY + 32) + 6;
-  if (detailY > 155) {
-    doc.addPage();
-    detailY = 14;
-  }
-
-  // 3C. Rincian Biaya Operasional (OpEx)
   const revSharingActive = Boolean(state.general.enableRevenueSharing);
   const revSharingRate = state.general.revenueSharingRate ?? 0;
   const opexCountDisplay = state.opex.length + (revSharingActive ? 1 : 0);
+  const estOpexH = 14 + Math.min(5, opexCountDisplay + 1) * 8.2;
+  if (detailY + estOpexH > pageHeight - 16) {
+    doc.addPage();
+    detailY = 16;
+  }
 
+  // 3C. Rincian Biaya Operasional (OpEx)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(79, 70, 229);
@@ -1763,9 +1893,15 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     margin: { left: marginX, right: marginX },
     head: [['Item Biaya Operasional', 'Pola Eskalasi', firstYrLabel, lastYrLabel, `Total (${state.general.duration} Thn)`, 'Porsi']],
     body: opexDetailRows,
-    theme: 'grid',
-    headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2 },
-    bodyStyles: { fontSize: 7.8, textColor: [15, 23, 42], cellPadding: 1.9 },
+    theme: 'striped',
+    headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2.2 },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [15, 23, 42],
+      cellPadding: 2.1,
+      lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+      lineColor: [226, 232, 240],
+    },
     columnStyles: {
       0: { cellWidth: 83, halign: 'left' },
       1: { cellWidth: 40, halign: 'left' },
@@ -1781,6 +1917,8 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       if (data.section === 'body' && data.row.index === opexDetailRows.length - 1) {
         data.cell.styles.fillColor = [238, 242, 255];
         data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.lineWidth = { top: 0.35, bottom: 0.45, left: 0, right: 0 };
+        data.cell.styles.lineColor = [79, 70, 229];
       }
     },
   });
@@ -1824,7 +1962,8 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
           : 'Rasio Keuangan Tahunan (Profitabilitas, Efisiensi & Pengembalian Modal)',
         marginX,
         contentWidth,
-        14,
+        16,
+        [14, 116, 144],
       );
 
       if (startIdx === 0) {
@@ -1837,32 +1976,32 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
             ? `${trendDelta >= 0 ? '+' : ''}${formatPercent(trendDelta, 1)} poin`
             : '-';
 
-        autoTable(doc, {
-          startY: ratioY,
-          margin: { left: marginX, right: marginX },
-          head: [[
-            'Rata-rata Margin EBITDA',
-            'Rata-rata Net Margin',
-            'Rata-rata BOPO & ROIC',
-            'Tahun Margin Terbaik & Tren',
-          ]],
-          body: [[
-            fmtRatioCell(ratiosReport.summary.avgEbitdaMarginPct),
-            fmtRatioCell(ratiosReport.summary.avgNetMarginPct),
-            `BOPO: ${fmtRatioCell(ratiosReport.summary.avgOperatingRatioPct)}  |  ROIC: ${fmtRatioCell(ratiosReport.summary.avgRoicPct)}`,
-            `${bestYrText}  |  Tren: ${trendText}`,
-          ]],
-          theme: 'grid',
-          headStyles: { fillColor: [14, 116, 144], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2 },
-          bodyStyles: { fontSize: 8.2, fontStyle: 'bold', textColor: [15, 23, 42], cellPadding: 2.4 },
-          columnStyles: {
-            0: { cellWidth: contentWidth * 0.22 },
-            1: { cellWidth: contentWidth * 0.22 },
-            2: { cellWidth: contentWidth * 0.28 },
-            3: { cellWidth: contentWidth * 0.28 },
+        ratioY = drawFourKpiStrip(doc, marginX, contentWidth, ratioY, [
+          {
+            title: 'RATA-RATA MARGIN EBITDA',
+            value: fmtRatioCell(ratiosReport.summary.avgEbitdaMarginPct),
+            sub: `EBIT Margin: ${fmtRatioCell(ratiosReport.summary.avgEbitMarginPct)}`,
+            accent: [16, 185, 129],
           },
-        });
-        ratioY = getLastAutoTableFinalY(doc, ratioY + 18) + 5;
+          {
+            title: 'RATA-RATA NET MARGIN',
+            value: fmtRatioCell(ratiosReport.summary.avgNetMarginPct),
+            sub: `Konversi Kas: ${fmtRatioCell(ratiosReport.summary.avgCashConversionPct)}`,
+            accent: [0, 122, 255],
+          },
+          {
+            title: 'EFISIENSI BOPO & ROIC',
+            value: `${fmtRatioCell(ratiosReport.summary.avgOperatingRatioPct)} | ${fmtRatioCell(ratiosReport.summary.avgRoicPct)}`,
+            sub: `ROA Rata-rata: ${fmtRatioCell(ratiosReport.summary.avgRoaPct)}`,
+            accent: [124, 58, 237],
+          },
+          {
+            title: 'MARGIN TERBAIK & TREN',
+            value: bestYrText,
+            sub: `Tren Net Margin: ${trendText}`,
+            accent: [14, 116, 144],
+          },
+        ]);
       }
 
       const ratioColW = ratioYearsAvail / chunkRatios.length;
@@ -1891,18 +2030,20 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
           ...chunkRatios.map((r) => fmtRatioCell(m.getVal(r))),
           fmtRatioCell(m.avg),
         ]),
-        theme: 'grid',
+        theme: 'striped',
         headStyles: {
           fillColor: [15, 23, 42],
           textColor: [255, 255, 255],
           fontSize: 7.6,
           halign: 'right',
-          cellPadding: 2.2,
+          cellPadding: 2.3,
         },
         bodyStyles: {
           fontSize: 7.8,
           textColor: [15, 23, 42],
-          cellPadding: 2.1,
+          cellPadding: 2.2,
+          lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+          lineColor: [226, 232, 240],
         },
         columnStyles: ratioColStyles,
         didParseCell: (data) => {
@@ -1937,44 +2078,36 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Analisis Titik Impas (BEP), Margin of Safety & Switching Value (NPV)',
     marginX,
     contentWidth,
-    14,
+    16,
+    [14, 165, 233],
   );
 
-  // Top 4-column BEP summary table
-  const bepColW = contentWidth / 4;
-  autoTable(doc, {
-    startY: bepY,
-    margin: { left: marginX, right: marginX },
-    head: [[
-      'Rata-rata Pendapatan / Thn',
-      'BEP Kas Rata-rata (EBITDA = 0)',
-      'BEP Akuntansi Rata-rata (EBIT = 0)',
-      'Margin of Safety (Kas)',
-    ]],
-    body: [[
-      fmtMoney(bepReport.avgProjectedRevenue),
-      bepReport.avgBepEbitdaRevenue !== null ? fmtMoney(bepReport.avgBepEbitdaRevenue) : '-',
-      bepReport.avgBepEbitRevenue !== null ? fmtMoney(bepReport.avgBepEbitRevenue) : '-',
-      bepReport.avgMarginOfSafetyEbitdaPct !== null
-        ? `${formatPercent(bepReport.avgMarginOfSafetyEbitdaPct, 1)} (EBIT MoS: ${
-            bepReport.avgMarginOfSafetyEbitPct !== null
-              ? formatPercent(bepReport.avgMarginOfSafetyEbitPct, 1)
-              : '-'
-          })`
-        : '-',
-    ]],
-    theme: 'grid',
-    headStyles: { fillColor: [14, 165, 233], textColor: [255, 255, 255], fontSize: 7.8, cellPadding: 2.2 },
-    bodyStyles: { fontSize: 8.4, fontStyle: 'bold', textColor: [15, 23, 42], cellPadding: 2.6 },
-    columnStyles: {
-      0: { cellWidth: bepColW },
-      1: { cellWidth: bepColW },
-      2: { cellWidth: bepColW },
-      3: { cellWidth: bepColW },
+  bepY = drawFourKpiStrip(doc, marginX, contentWidth, bepY, [
+    {
+      title: 'RATA-RATA PENDAPATAN / THN',
+      value: fmtMoney(bepReport.avgProjectedRevenue),
+      sub: `Horizon ${g.duration} tahun operasional`,
+      accent: [16, 185, 129],
     },
-  });
-
-  bepY = getLastAutoTableFinalY(doc, bepY + 18) + 4;
+    {
+      title: 'BEP KAS (EBITDA = 0)',
+      value: bepReport.avgBepEbitdaRevenue !== null ? fmtMoney(bepReport.avgBepEbitdaRevenue) : '-',
+      sub: 'Omzet minimal penutup biaya tunai',
+      accent: [14, 165, 233],
+    },
+    {
+      title: 'BEP LABA USAHA (EBIT = 0)',
+      value: bepReport.avgBepEbitRevenue !== null ? fmtMoney(bepReport.avgBepEbitRevenue) : '-',
+      sub: 'Termasuk beban penyusutan aset',
+      accent: [99, 102, 241],
+    },
+    {
+      title: 'MARGIN OF SAFETY (KAS)',
+      value: bepReport.avgMarginOfSafetyEbitdaPct !== null ? formatPercent(bepReport.avgMarginOfSafetyEbitdaPct, 1) : '-',
+      sub: `EBIT MoS: ${bepReport.avgMarginOfSafetyEbitPct !== null ? formatPercent(bepReport.avgMarginOfSafetyEbitPct, 1) : '-'}`,
+      accent: [245, 158, 11],
+    },
+  ]);
 
   if (bepReport.unitSummary) {
     const us = bepReport.unitSummary;
@@ -2070,9 +2203,10 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   });
 
   bepY = getLastAutoTableFinalY(doc, bepY + 32) + 6;
-  if (bepY > 152) {
+  const estBepRowsH = 14 + Math.min(bepReport.yearlyRows.length, 4) * 7.0;
+  if (bepY + estBepRowsH > pageHeight - 16) {
     doc.addPage();
-    bepY = 14;
+    bepY = 16;
   }
 
   // Annual BEP & Margin of Safety Table
@@ -2103,9 +2237,16 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       row.marginOfSafetyEbitdaPct !== null ? formatPercent(row.marginOfSafetyEbitdaPct, 1) : '-',
       row.marginOfSafetyEbitPct !== null ? formatPercent(row.marginOfSafetyEbitPct, 1) : '-',
     ]),
-    theme: 'grid',
-    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontSize: 7.6, cellPadding: 2, halign: 'right' },
-    bodyStyles: { fontSize: 7.5, textColor: [15, 23, 42], cellPadding: 1.8, halign: 'right' },
+    theme: 'striped',
+    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontSize: 7.6, cellPadding: 2.2, halign: 'right' },
+    bodyStyles: {
+      fontSize: 7.5,
+      textColor: [15, 23, 42],
+      cellPadding: 2.0,
+      halign: 'right',
+      lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+      lineColor: [226, 232, 240],
+    },
     columnStyles: {
       0: { cellWidth: 34, halign: 'left', fontStyle: 'bold' },
       1: { cellWidth: 46 },
@@ -2143,10 +2284,11 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Analisis Sensitivitas Lanjutan: Diagram Tornado & Matriks Kelayakan 2D',
     marginX,
     contentWidth,
-    14,
+    16,
+    [124, 58, 237],
   );
 
-  drawTornadoChart(doc, g, result.npv, tornadoDrivers, marginX, 20, contentWidth, 74);
+  drawTornadoChart(doc, g, result.npv, tornadoDrivers, marginX, 22, contentWidth, 73);
 
   const matrixW = (contentWidth - 6) / 2;
   drawSensitivityMatrixCard(
@@ -2156,9 +2298,9 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Matriks 2D: Pendapatan vs Biaya Operasional',
     'Hijau = Layak (4 kriteria), Kuning = NPV > 0, Merah = NPV <= 0, Biru = Basis',
     marginX,
-    98,
+    99,
     matrixW,
-    98,
+    97,
   );
   drawSensitivityMatrixCard(
     doc,
@@ -2167,49 +2309,103 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Matriks 2D: Pendapatan vs Tingkat Diskonto (WACC)',
     'Uji ketahanan proyek terhadap perubahan omzet dan biaya modal (WACC)',
     marginX + matrixW + 6,
-    98,
+    99,
     matrixW,
-    98,
+    97,
   );
 
   // ==========================================
-  // HALAMAN BERIKUTNYA: TABEL PROYEKSI ARUS KAS LENGKAP PER ITEM (TANPA POTONG ANGKA)
+  // HALAMAN BERIKUTNYA: TABEL PROYEKSI ARUS KAS LENGKAP PER ITEM + KOLOM TOTAL/AKHIR
   // ==========================================
-  const allRows: { label: string; values: string[]; highlight?: 'subtle' | 'strong'; isSubItem?: boolean }[] = [
-    ...state.revenues.map((rev, idx) => ({
-      label: `Pendapatan: ${rev.name.trim() || `Sumber #${idx + 1}`}`,
-      values: result.cashFlows.map((cf) => fmtMoney(cf.revenuesBySource[idx]?.amount ?? 0)),
-      isSubItem: true,
-    })),
-    { label: 'Total Pendapatan', values: result.cashFlows.map((cf) => fmtMoney(cf.totalRevenue)), highlight: 'subtle' },
-    ...state.opex.map((cost, idx) => ({
-      label: `Biaya: ${cost.name.trim() || `Item #${idx + 1}`}`,
-      values: result.cashFlows.map((cf) => fmtMoney(cf.opexByItem[idx]?.amount ?? 0)),
-      isSubItem: true,
-    })),
+  const allRows: {
+    label: string;
+    values: string[];
+    totalValue: string;
+    highlight?: 'subtle' | 'strong';
+    isSubItem?: boolean;
+  }[] = [
+    ...state.revenues.map((rev, idx) => {
+      const sum = result.cashFlows.reduce((s, cf) => s + (cf.revenuesBySource[idx]?.amount ?? 0), 0);
+      return {
+        label: `Pendapatan: ${rev.name.trim() || `Sumber #${idx + 1}`}`,
+        values: result.cashFlows.map((cf) => fmtMoney(cf.revenuesBySource[idx]?.amount ?? 0)),
+        totalValue: fmtMoney(sum),
+        isSubItem: true,
+      };
+    }),
+    {
+      label: 'Total Pendapatan',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.totalRevenue)),
+      totalValue: fmtMoney(result.totalRevenueNominal),
+      highlight: 'subtle',
+    },
+    ...state.opex.map((cost, idx) => {
+      const sum = result.cashFlows.reduce((s, cf) => s + (cf.opexByItem[idx]?.amount ?? 0), 0);
+      return {
+        label: `Biaya: ${cost.name.trim() || `Item #${idx + 1}`}`,
+        values: result.cashFlows.map((cf) => fmtMoney(cf.opexByItem[idx]?.amount ?? 0)),
+        totalValue: fmtMoney(sum),
+        isSubItem: true,
+      };
+    }),
     ...(revSharingActive
       ? [
           {
             label: `Biaya: Revenue Sharing (${formatPercent(revSharingRate, 1)})`,
             values: result.cashFlows.map((cf) => fmtMoney(cf.revenueSharing)),
+            totalValue: fmtMoney(result.totalRevenueSharingNominal),
             isSubItem: true,
           },
         ]
       : []),
-    { label: 'Total Biaya Operasional', values: result.cashFlows.map((cf) => fmtMoney(cf.totalOpex)), highlight: 'subtle' },
-    { label: 'EBITDA', values: result.cashFlows.map((cf) => fmtMoney(cf.ebitda)), highlight: 'subtle' },
-    { label: 'Penyusutan (Garis Lurus)', values: result.cashFlows.map((cf) => fmtMoney(cf.depreciation)) },
-    { label: 'Laba Kena Pajak', values: result.cashFlows.map((cf) => fmtMoney(cf.taxableIncome)) },
-    { label: `Pajak (${state.general.taxRate}%)`, values: result.cashFlows.map((cf) => fmtMoney(cf.tax)) },
-    { label: 'Laba Bersih', values: result.cashFlows.map((cf) => fmtMoney(cf.netIncome)), highlight: 'subtle' },
-    ...state.investments.map((item, idx) => ({
-      label: `Investasi: ${item.name.trim() || `Item #${idx + 1}`}`,
-      values: result.cashFlows.map((_, yIdx) => {
-        const amt = invSchedules[idx]?.investmentOutflowByYear[yIdx] ?? 0;
-        return amt > 0 ? fmtMoney(-amt) : zeroPdfMoney;
-      }),
-      isSubItem: true,
-    })),
+    {
+      label: 'Total Biaya Operasional',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.totalOpex)),
+      totalValue: fmtMoney(result.totalOpexNominal),
+      highlight: 'subtle',
+    },
+    {
+      label: 'EBITDA',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.ebitda)),
+      totalValue: fmtMoney(result.cashFlows.reduce((s, cf) => s + cf.ebitda, 0)),
+      highlight: 'subtle',
+    },
+    {
+      label: 'Penyusutan (Garis Lurus)',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.depreciation)),
+      totalValue: fmtMoney(result.cashFlows.reduce((s, cf) => s + cf.depreciation, 0)),
+    },
+    {
+      label: 'Laba Kena Pajak',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.taxableIncome)),
+      totalValue: fmtMoney(result.cashFlows.reduce((s, cf) => s + cf.taxableIncome, 0)),
+    },
+    {
+      label: `Pajak (${state.general.taxRate}%)`,
+      values: result.cashFlows.map((cf) => fmtMoney(cf.tax)),
+      totalValue: fmtMoney(result.cashFlows.reduce((s, cf) => s + cf.tax, 0)),
+    },
+    {
+      label: 'Laba Bersih',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.netIncome)),
+      totalValue: fmtMoney(result.totalNetProfitNominal),
+      highlight: 'subtle',
+    },
+    ...state.investments.map((item, idx) => {
+      const sum = result.cashFlows.reduce(
+        (s, _, yIdx) => s + (invSchedules[idx]?.investmentOutflowByYear[yIdx] ?? 0),
+        0,
+      );
+      return {
+        label: `Investasi: ${item.name.trim() || `Item #${idx + 1}`}`,
+        values: result.cashFlows.map((_, yIdx) => {
+          const amt = invSchedules[idx]?.investmentOutflowByYear[yIdx] ?? 0;
+          return amt > 0 ? fmtMoney(-amt) : zeroPdfMoney;
+        }),
+        totalValue: sum > 0 ? fmtMoney(-sum) : zeroPdfMoney,
+        isSubItem: true,
+      };
+    }),
     ...(state.general.initialWorkingCapital > 0
       ? [
           {
@@ -2219,6 +2415,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
                 ? fmtMoney(-state.general.initialWorkingCapital)
                 : zeroPdfMoney,
             ),
+            totalValue: fmtMoney(-state.general.initialWorkingCapital),
             isSubItem: true,
           },
         ]
@@ -2228,6 +2425,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       values: result.cashFlows.map((cf) =>
         cf.investmentOutflow > 0 ? fmtMoney(-cf.investmentOutflow) : zeroPdfMoney,
       ),
+      totalValue: result.totalInvestmentNominal > 0 ? fmtMoney(-result.totalInvestmentNominal) : zeroPdfMoney,
       highlight: 'subtle',
     },
     {
@@ -2235,12 +2433,37 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       values: result.cashFlows.map((cf) =>
         fmtMoney(cf.salvageInflow + cf.workingCapitalReturnInflow),
       ),
+      totalValue: fmtMoney(
+        result.cashFlows.reduce((s, cf) => s + cf.salvageInflow + cf.workingCapitalReturnInflow, 0),
+      ),
     },
-    { label: 'Arus Kas Bersih (NCF)', values: result.cashFlows.map((cf) => fmtMoney(cf.netCashFlow)), highlight: 'strong' },
-    { label: 'Arus Kas Kumulatif', values: result.cashFlows.map((cf) => fmtMoney(cf.cumulativeCashFlow)) },
-    { label: 'Faktor Diskonto', values: result.cashFlows.map((cf) => cf.discountFactor.toFixed(4)) },
-    { label: 'PV Arus Kas', values: result.cashFlows.map((cf) => fmtMoney(cf.pvCashFlow)) },
-    { label: 'PV Kumulatif (NPV)', values: result.cashFlows.map((cf) => fmtMoney(cf.cumulativePv)), highlight: 'strong' },
+    {
+      label: 'Arus Kas Bersih (NCF)',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.netCashFlow)),
+      totalValue: fmtMoney(result.cashFlows.reduce((s, cf) => s + cf.netCashFlow, 0)),
+      highlight: 'strong',
+    },
+    {
+      label: 'Arus Kas Kumulatif',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.cumulativeCashFlow)),
+      totalValue: fmtMoney(result.cashFlows[result.cashFlows.length - 1]?.cumulativeCashFlow ?? 0),
+    },
+    {
+      label: 'Faktor Diskonto',
+      values: result.cashFlows.map((cf) => cf.discountFactor.toFixed(4)),
+      totalValue: '-',
+    },
+    {
+      label: 'PV Arus Kas',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.pvCashFlow)),
+      totalValue: fmtMoney(result.npv),
+    },
+    {
+      label: 'PV Kumulatif (NPV)',
+      values: result.cashFlows.map((cf) => fmtMoney(cf.cumulativePv)),
+      totalValue: fmtMoney(result.npv),
+      highlight: 'strong',
+    },
   ];
 
   // Measure widest string so no numeric cell ever wraps onto multiple lines
@@ -2256,43 +2479,60 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   const labelColWidth = Math.min(62, Math.ceil(maxLabelW));
 
   const cellPad = 4.2; // left+right cellPadding (1.8 * 2) + 0.6mm safety margin
-  let maxValueW = doc.getTextWidth('Thn 30 (2055)') + cellPad;
+  let maxValueW = Math.max(
+    doc.getTextWidth('Thn 30 (2055)') + cellPad,
+    doc.getTextWidth('Total / Akhir') + cellPad,
+  );
   for (const row of allRows) {
-    for (const val of row.values) {
+    for (const val of [...row.values, row.totalValue]) {
       const w = doc.getTextWidth(val) + cellPad;
       if (w > maxValueW) maxValueW = w;
     }
   }
   const minDataColWidth = Math.max(30, Math.ceil(maxValueW));
   const availableForYears = contentWidth - labelColWidth;
-  const yearsPerChunk = Math.max(1, Math.floor(availableForYears / minDataColWidth));
+  const maxColsTotal = Math.max(2, Math.floor(availableForYears / minDataColWidth));
 
   const totalYearsCount = result.cashFlows.length;
-  for (let startIdx = 0; startIdx < totalYearsCount; startIdx += yearsPerChunk) {
-    const endIdx = Math.min(totalYearsCount, startIdx + yearsPerChunk);
+  let startIdx = 0;
+  while (startIdx < totalYearsCount) {
+    const remainingYears = totalYearsCount - startIdx;
+    const includeTotalCol = remainingYears + 1 <= maxColsTotal;
+    const chunkYearCount = includeTotalCol
+      ? remainingYears
+      : remainingYears === maxColsTotal
+        ? Math.max(1, maxColsTotal - 1)
+        : maxColsTotal;
+    const endIdx = Math.min(totalYearsCount, startIdx + chunkYearCount);
     const chunkFlows = result.cashFlows.slice(startIdx, endIdx);
 
     doc.addPage();
-    let tableY = 14;
+    let tableY = 16;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
     doc.setTextColor(15, 23, 42);
 
     const chunkSuffix =
-      totalYearsCount > yearsPerChunk
+      startIdx > 0 || !includeTotalCol
         ? ` (Tahun ${chunkFlows[0].yearIndex} - ${chunkFlows[chunkFlows.length - 1].yearIndex})`
         : '';
     doc.text(`Tabel Proyeksi Arus Kas per Tahun${chunkSuffix}`, marginX, tableY);
-    tableY += 3;
+    tableY += 3.2;
 
     const cfHeaders = [
       'Komponen Proyeksi',
       ...chunkFlows.map((cf) => `Thn ${cf.yearIndex}\n(${cf.calendarYear})`),
+      ...(includeTotalCol ? ['Total /\nAkhir'] : []),
     ];
 
-    const cfBody = allRows.map((row) => [row.label, ...row.values.slice(startIdx, endIdx)]);
+    const cfBody = allRows.map((row) => [
+      row.label,
+      ...row.values.slice(startIdx, endIdx),
+      ...(includeTotalCol ? [row.totalValue] : []),
+    ]);
 
-    const dataColWidth = availableForYears / chunkFlows.length;
+    const totalDataCols = chunkFlows.length + (includeTotalCol ? 1 : 0);
+    const dataColWidth = availableForYears / totalDataCols;
     const colStyles: Record<
       number,
       { halign?: 'left' | 'right' | 'center'; fontStyle?: 'bold' | 'normal'; cellWidth?: number }
@@ -2300,7 +2540,12 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       0: { halign: 'left', fontStyle: 'bold', cellWidth: labelColWidth },
     };
     for (let c = 1; c < cfHeaders.length; c++) {
-      colStyles[c] = { halign: 'right', cellWidth: dataColWidth };
+      const isTotalSummaryCol = includeTotalCol && c === cfHeaders.length - 1;
+      colStyles[c] = {
+        halign: 'right',
+        fontStyle: isTotalSummaryCol ? 'bold' : 'normal',
+        cellWidth: dataColWidth,
+      };
     }
 
     autoTable(doc, {
@@ -2308,7 +2553,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       margin: { left: marginX, right: marginX },
       head: [cfHeaders],
       body: cfBody,
-      theme: 'grid',
+      theme: 'striped',
       headStyles: {
         fillColor: [15, 23, 42],
         textColor: [255, 255, 255],
@@ -2319,7 +2564,9 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       bodyStyles: {
         fontSize: tableFontSize,
         textColor: [15, 23, 42],
-        cellPadding: 1.7,
+        cellPadding: 1.85,
+        lineWidth: { top: 0, bottom: 0.14, left: 0, right: 0 },
+        lineColor: [226, 232, 240],
       },
       columnStyles: colStyles,
       didParseCell: (data) => {
@@ -2328,12 +2575,17 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         }
         if (data.section === 'body') {
           const rowMeta = allRows[data.row.index];
+          const isTotalSummaryCol = includeTotalCol && data.column.index === cfHeaders.length - 1;
           if (rowMeta?.highlight === 'strong') {
             data.cell.styles.fillColor = [236, 253, 245];
             data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.lineWidth = { top: 0.3, bottom: 0.4, left: 0, right: 0 };
+            data.cell.styles.lineColor = [16, 185, 129];
           } else if (rowMeta?.highlight === 'subtle') {
-            data.cell.styles.fillColor = [248, 250, 252];
+            data.cell.styles.fillColor = [241, 245, 249];
             data.cell.styles.fontStyle = 'bold';
+          } else if (isTotalSummaryCol) {
+            data.cell.styles.fillColor = [248, 250, 252];
           } else if (rowMeta?.isSubItem && data.column.index === 0) {
             data.cell.styles.fontStyle = 'normal';
             data.cell.styles.textColor = [51, 65, 85];
@@ -2350,6 +2602,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
         }
       },
     });
+    startIdx = endIdx;
   }
 
   // ==========================================
@@ -2361,7 +2614,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     'Metodologi Perhitungan & Asumsi Kurs Valas',
     marginX,
     contentWidth,
-    14,
+    16,
   );
 
   const usedForeignCurrencies = new Set<string>();
@@ -2417,9 +2670,15 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     margin: { left: marginX, right: marginX },
     head: [['Aspek Metodologi & Kebijakan', 'Keterangan & Parameter Model yang Diterapkan']],
     body: methodologyRows,
-    theme: 'grid',
-    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 8, cellPadding: 2.2 },
-    bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 2.3 },
+    theme: 'striped',
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 8, cellPadding: 2.3 },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [30, 41, 59],
+      cellPadding: 2.4,
+      lineWidth: { top: 0, bottom: 0.16, left: 0, right: 0 },
+      lineColor: [226, 232, 240],
+    },
     columnStyles: {
       0: { cellWidth: 68, fontStyle: 'bold', fillColor: [248, 250, 252] },
       1: { cellWidth: contentWidth - 68, halign: 'justify' },

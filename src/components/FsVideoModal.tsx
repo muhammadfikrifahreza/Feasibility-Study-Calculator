@@ -53,7 +53,7 @@ import {
   type VoiceoverSegmentScript,
 } from '../utils/fsVideoVoiceover';
 import { AutoScrollText } from './AutoScrollText';
-import { SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING_SHEET, PROMOTION_EASE } from './MotionPrimitives';
 
 interface FsVideoModalProps {
   isOpen: boolean;
@@ -554,19 +554,24 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+          transition={{ duration: 0.14, ease: PROMOTION_EASE }}
           role="dialog"
           aria-modal="true"
           aria-label="Buat Video Ringkas Studi Kelayakan"
           data-testid="fs-video-modal"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 lg:p-6 print:hidden"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 lg:p-6 print:hidden"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 10 }}
+            initial={{ opacity: 0, scale: 0.965, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-            className="w-full max-w-6xl max-h-[94vh] rounded-[26px] ios-glass-popover flex flex-col overflow-hidden"
+            exit={{ opacity: 0, scale: 0.975, y: 6 }}
+            transition={{
+              opacity: { duration: 0.15, ease: PROMOTION_EASE },
+              scale: IOS_SPRING_SHEET,
+              y: IOS_SPRING_SHEET,
+            }}
+            style={{ willChange: 'transform, opacity' }}
+            className="gpu-layer w-full max-w-6xl max-h-[94vh] rounded-[26px] ios-glass-popover flex flex-col overflow-hidden"
           >
             {/* Header */}
             <header className="px-4 sm:px-6 py-3.5 bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
@@ -615,7 +620,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                     width={dimensions.width}
                     height={dimensions.height}
                     aria-label="Pratinjau video animasi studi kelayakan"
-                    className={`rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.22)] bg-white dark:bg-[#060A13] transition-all ${
+                    className={`rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.22)] bg-white dark:bg-[#060A13] transition-[width,height] duration-150 ${
                       aspectRatio === '9:16'
                         ? 'h-[360px] sm:h-[460px] w-auto max-w-full'
                         : 'w-full max-w-full h-auto max-h-[440px] aspect-video'
@@ -636,8 +641,8 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                       </p>
                       <div className="w-56 h-2 rounded-full bg-white/20 overflow-hidden mt-3">
                         <div
-                          className="h-full bg-[#34D399] transition-[width] duration-100"
-                          style={{ width: `${Math.round(renderProgress * 100)}%` }}
+                          className="h-full w-full bg-[#34D399] origin-left transition-transform duration-100"
+                          style={{ transform: `scaleX(${Math.max(0, Math.min(1, renderProgress))})` }}
                         />
                       </div>
                       <button
@@ -784,7 +789,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                       className={`relative inline-flex h-[31px] w-[51px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                         voiceEnabled
                           ? 'bg-[#34C759] dark:bg-[#30D158]'
-                          : 'bg-[#E5E5EA] dark:bg-[#39393D]'
+                          : 'bg-black/15 dark:bg-white/[0.18]'
                       }`}
                     >
                       <span
@@ -808,10 +813,10 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                             setVoiceName(nextVoice);
                             void generateVoiceover(activeScripts, nextVoice);
                           }}
-                          className="flex-1 px-3 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-xs font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
+                          className="flex-1 px-3 py-2 min-h-[40px] rounded-[12px] ios-glass-input border text-xs font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
                         >
                           {TTS_VOICE_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
+                            <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#1C1C1E]">
                               {opt.label} · {opt.description}
                             </option>
                           ))}
@@ -825,7 +830,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                           }
                           title="Buat ulang suara narasi"
                           aria-label="Buat ulang suara narasi"
-                          className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-[#1C1C1E] dark:text-white disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-white disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                         >
                           {isGeneratingVoice ? (
                             <Loader2
@@ -903,7 +908,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                                     );
                                   });
                                 }}
-                                className="w-full rounded-[10px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F9F9FB] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF]"
+                                className="w-full rounded-[10px] border ios-glass-input px-2.5 py-1.5 text-xs text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF]"
                               />
                             </div>
                           ))}
@@ -956,7 +961,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                         className={`flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-[12px] text-xs font-semibold border transition-colors cursor-pointer ${
                           aspectRatio === '16:9'
                             ? 'bg-[#007AFF] border-[#007AFF] text-white'
-                            : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border-transparent text-[#1C1C1E] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                            : 'ios-glass-control text-[#1C1C1E] dark:text-white hover:bg-white/85 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -969,7 +974,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                         className={`flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-[12px] text-xs font-semibold border transition-colors cursor-pointer ${
                           aspectRatio === '9:16'
                             ? 'bg-[#007AFF] border-[#007AFF] text-white'
-                            : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border-transparent text-[#1C1C1E] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                            : 'ios-glass-control text-[#1C1C1E] dark:text-white hover:bg-white/85 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -991,7 +996,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                         className={`px-3 py-2.5 min-h-[42px] rounded-[12px] text-xs font-semibold transition-colors cursor-pointer ${
                           durationPreset === 'short'
                             ? 'bg-[#007AFF] text-white'
-                            : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                            : 'ios-glass-control text-[#1C1C1E] dark:text-white hover:bg-white/85 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         Ringkas (10s+)
@@ -1003,7 +1008,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                         className={`px-3 py-2.5 min-h-[42px] rounded-[12px] text-xs font-semibold transition-colors cursor-pointer ${
                           durationPreset === 'standard'
                             ? 'bg-[#007AFF] text-white'
-                            : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[#1C1C1E] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                            : 'ios-glass-control text-[#1C1C1E] dark:text-white hover:bg-white/85 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         Standar (15s+)
@@ -1017,14 +1022,14 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 block">
                         Tema Video
                       </span>
-                      <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E]">
+                      <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] ios-glass-nav">
                         <button
                           type="button"
                           disabled={isRendering}
                           onClick={() => setVideoThemeDark(false)}
                           className={`inline-flex items-center justify-center gap-1 py-1.5 rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                             !videoThemeDark
-                              ? 'bg-white text-[#1C1C1E] shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -1037,7 +1042,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                           onClick={() => setVideoThemeDark(true)}
                           className={`inline-flex items-center justify-center gap-1 py-1.5 rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                             videoThemeDark
-                              ? 'bg-[#3A3A3C] text-white shadow-xs'
+                              ? 'bg-white/78 dark:bg-white/[0.18] backdrop-blur-md text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -1071,10 +1076,10 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                             void generateVoiceover(updated, voiceName);
                           }
                         }}
-                        className="w-full px-3 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-xs font-bold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
+                        className="w-full px-3 py-2 min-h-[40px] rounded-[12px] ios-glass-input border text-xs font-bold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
                       >
                         {SUPPORTED_CURRENCIES.map((code) => (
-                          <option key={code} value={code}>
+                          <option key={code} value={code} className="bg-white dark:bg-[#1C1C1E]">
                             {CURRENCY_META[code].shortLabel}
                           </option>
                         ))}
@@ -1131,7 +1136,7 @@ export const FsVideoModal: React.FC<FsVideoModalProps> = ({
                     disabled={isRendering || isGeneratingVoice || !supportedCodec}
                     onClick={() => void handleRenderAndDownload()}
                     data-testid="render-download-video-btn"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[46px] rounded-[14px] bg-[#007AFF] hover:bg-[#0062CC] text-white text-sm font-semibold shadow-[0_4px_14px_rgba(0,122,255,0.28)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[46px] rounded-[14px] bg-[#007AFF] hover:bg-[#0062CC] text-white text-sm font-semibold shadow-[0_4px_14px_rgba(0,122,255,0.28)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color,opacity] duration-150 cursor-pointer"
                   >
                     {isRendering ? (
                       <>

@@ -44,7 +44,7 @@ import type {
 import { normalizeCurrencyCode } from '../utils/currencies';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
-import { CollapsibleContent, SMOOTH_EASE } from './MotionPrimitives';
+import { CollapsibleContent, PROMOTION_EASE } from './MotionPrimitives';
 import {
   CHART_PALETTES,
   CHART_PRESET_METADATA,
@@ -60,6 +60,7 @@ import {
 } from '../utils/visualAssetSvgBuilder';
 import { formatDisplayCurrency } from '../utils/formatters';
 import { ExplainSectionButton } from './ExplainSectionButton';
+import { CardExportMenu } from './CardExportMenu';
 import {
   buildCustomChartExplainRequest,
   type AiSectionExplainRequest,
@@ -134,11 +135,13 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
   const tooltipStyle = useMemo(
     () => ({
       borderRadius: '14px',
-      border: isDark ? '1px solid #38383A' : '1px solid rgba(0,0,0,0.08)',
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
+      border: isDark ? '1px solid rgba(255,255,255,0.16)' : '1px solid rgba(255,255,255,0.75)',
+      backgroundColor: isDark ? 'rgba(24, 28, 42, 0.84)' : 'rgba(255, 255, 255, 0.84)',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
       color: isDark ? '#F5F5F7' : '#1C1C1E',
       fontSize: '13px',
-      boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.45)' : '0 8px 24px rgba(0,0,0,0.08)',
+      boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.45)' : '0 8px 24px rgba(15,23,42,0.10)',
     }),
     [isDark],
   );
@@ -192,7 +195,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
               innerRadius="50%"
               outerRadius="80%"
               paddingAngle={3}
-              isAnimationActive animationDuration={520} animationEasing="ease-out"
+              isAnimationActive animationDuration={340} animationEasing="ease-out"
             >
               {dataset.donutData.map((entry) => (
                 <Cell key={entry.name} fill={entry.color} stroke="none" />
@@ -257,7 +260,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
                 stroke={s.color}
                 strokeWidth={2.5}
                 dot={{ r: 3.5 }}
-                isAnimationActive animationDuration={520} animationEasing="ease-out"
+                isAnimationActive animationDuration={340} animationEasing="ease-out"
               />
             ))}
           </LineChart>
@@ -306,7 +309,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
                 fill={s.color}
                 fillOpacity={isDark ? 0.24 : 0.16}
                 strokeWidth={2.25}
-                isAnimationActive animationDuration={520} animationEasing="ease-out"
+                isAnimationActive animationDuration={340} animationEasing="ease-out"
               />
             ))}
           </AreaChart>
@@ -353,7 +356,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
               fill={s.color}
               stackId={isStacked ? 'stack' : undefined}
               radius={isStacked ? [2, 2, 0, 0] : [5, 5, 0, 0]}
-              isAnimationActive animationDuration={520} animationEasing="ease-out"
+              isAnimationActive animationDuration={340} animationEasing="ease-out"
             />
           ))}
         </BarChart>
@@ -416,7 +419,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
       className="rounded-[18px] ios-glass-tile p-4 flex flex-col gap-3 transition-colors"
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div className="min-w-[200px] flex-1">
+        <div className="min-w-0 flex-1 basis-[200px]">
           <AutoScrollText
             as="h4"
             className="text-sm sm:text-base font-semibold text-[#1C1C1E] dark:text-white"
@@ -429,7 +432,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full shrink-0">
           {onExplainSection && chart.seriesKeys.length > 0 && (
             <ExplainSectionButton
               compact
@@ -440,40 +443,41 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
               }
             />
           )}
-          <button
-            type="button"
-            onClick={handleDownloadPng}
-            title="Unduh gambar PNG"
-            aria-label={`Unduh PNG ${chart.title}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] ios-glass-control text-xs font-medium text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {downloaded ? (
-              <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
-            ) : (
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-            <span>{downloaded ? 'Tersimpan' : 'PNG'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadSvg}
-            title="Unduh vektor SVG"
-            aria-label={`Unduh SVG ${chart.title}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] ios-glass-control text-xs font-medium text-[#7E22CE] dark:text-[#C084FC] hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>SVG</span>
-          </button>
+          <CardExportMenu
+            compact
+            label={downloaded ? 'Tersimpan' : 'Ekspor'}
+            title={`Ekspor grafik "${chart.title || 'Grafik Kustom'}" (PNG atau SVG)`}
+            testId={`export-custom-chart-${chart.id}`}
+            items={[
+              {
+                id: 'png',
+                label: 'Unduh Gambar (PNG)',
+                description: 'Resolusi tinggi untuk presentasi',
+                icon: downloaded ? Check : Download,
+                iconClassName: downloaded
+                  ? 'text-[#34C759]'
+                  : 'text-[#007AFF] dark:text-[#64D2FF]',
+                onSelect: handleDownloadPng,
+              },
+              {
+                id: 'svg',
+                label: 'Unduh Vektor (SVG)',
+                description: 'Tajam di semua ukuran (Canva / Figma)',
+                icon: FileCode2,
+                iconClassName: 'text-[#7E22CE] dark:text-[#C084FC]',
+                onSelect: handleDownloadSvg,
+              },
+            ]}
+          />
 
           {!readOnly && (
-            <>
+            <div className="inline-flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => onEdit(chart)}
                 title="Edit grafik"
                 aria-label={`Edit ${chart.title}`}
-                className="p-1.5 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#007AFF] dark:hover:text-[#64D2FF] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#007AFF] dark:hover:text-[#64D2FF] transition-colors cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -483,7 +487,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
                 onClick={() => onDuplicate(chart)}
                 title="Duplikat grafik"
                 aria-label={`Duplikat ${chart.title}`}
-                className="p-1.5 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#5856D6] dark:hover:text-[#A78BFA] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#5856D6] dark:hover:text-[#A78BFA] transition-colors cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -493,11 +497,11 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
                 onClick={() => onDelete(chart.id)}
                 title="Hapus grafik"
                 aria-label={`Hapus ${chart.title}`}
-                className="p-1.5 rounded-[10px] ios-glass-control text-slate-500 dark:text-slate-400 hover:text-[#FF3B30] dark:hover:text-[#FF453A] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] ios-glass-control text-slate-500 dark:text-slate-400 hover:text-[#FF3B30] dark:hover:text-[#FF453A] transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -652,7 +656,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
           <button
             type="button"
             onClick={() => (isEditorOpen ? setIsEditorOpen(false) : handleOpenNew('cashflow_overview'))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.2)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.2)] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isEditorOpen ? (
               <>
@@ -689,10 +693,10 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                         key={presetKey}
                         type="button"
                         onClick={() => handleApplyPreset(presetKey)}
-                        className={`text-left px-2.5 py-2 rounded-[11px] border text-xs transition-all min-w-0 cursor-pointer ${
+                        className={`text-left px-2.5 py-2 rounded-[11px] border text-xs transition-[background-color,border-color] duration-150 min-w-0 cursor-pointer ${
                           active
-                            ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 border-[#007AFF]/40 dark:border-[#0A84FF]/50 text-[#0062CC] dark:text-[#64D2FF] font-semibold'
-                            : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]'
+                            ? 'bg-[#007AFF]/14 dark:bg-[#0A84FF]/24 border-[#007AFF]/40 dark:border-[#0A84FF]/50 text-[#0062CC] dark:text-[#64D2FF] font-semibold backdrop-blur-md'
+                            : 'ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         <AutoScrollText>{meta.label}</AutoScrollText>
@@ -716,7 +720,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                   value={draft.title}
                   onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="Contoh: Komposisi Pendapatan per Tahun"
-                  className="w-full rounded-[12px] border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] px-3 py-2 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
+                  className="w-full rounded-[12px] ios-glass-input px-3 py-2 text-sm text-[#1C1C1E] dark:text-white focus:outline-none"
                 />
               </div>
 
@@ -734,10 +738,10 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                         key={opt.type}
                         type="button"
                         onClick={() => setDraft((prev) => ({ ...prev, chartType: opt.type }))}
-                        className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[9px] text-xs font-medium transition-all min-w-0 cursor-pointer ${
+                        className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-[9px] text-xs font-medium transition-[background-color,color] duration-150 min-w-0 cursor-pointer ${
                           active
                             ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/[0.10]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -764,10 +768,10 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                         key={paletteKey}
                         type="button"
                         onClick={() => setDraft((prev) => ({ ...prev, palette: paletteKey }))}
-                        className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[11px] border text-xs transition-all min-w-0 cursor-pointer ${
+                        className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[11px] border text-xs transition-[background-color,border-color] duration-150 min-w-0 cursor-pointer ${
                           active
-                            ? 'bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 border-[#007AFF]/45 text-[#0062CC] dark:text-[#64D2FF] font-semibold'
-                            : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]'
+                            ? 'bg-[#007AFF]/14 dark:bg-[#0A84FF]/22 border-[#007AFF]/45 text-[#0062CC] dark:text-[#64D2FF] font-semibold backdrop-blur-md'
+                            : 'ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-white/[0.14]'
                         }`}
                       >
                         <AutoScrollText className="flex-1">{palette.label}</AutoScrollText>
@@ -803,7 +807,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                   )}
                 </div>
 
-                <div className="max-h-52 overflow-y-auto rounded-[12px] border border-black/[0.07] dark:border-white/[0.09] bg-white dark:bg-[#1C1C1E] p-2.5 space-y-3">
+                <div className="max-h-52 overflow-y-auto rounded-[12px] ios-glass-tile p-2.5 space-y-3">
                   {METRIC_GROUPS.map((groupName) => {
                     const groupItems = availableMetrics.filter((m) => m.group === groupName);
                     if (groupItems.length === 0) return null;
@@ -823,7 +827,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[9px] text-xs font-medium border transition-colors cursor-pointer ${
                                   selected
                                     ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-[#007AFF] dark:border-[#0A84FF] text-white'
-                                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border-transparent text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                                    : 'ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14]'
                                 }`}
                               >
                                 {selected && <Check className="w-3 h-3" aria-hidden="true" />}
@@ -905,7 +909,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                     type="button"
                     onClick={handleDownloadPreviewPng}
                     disabled={draft.seriesKeys.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {previewDownloaded ? (
                       <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
@@ -934,7 +938,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                     setIsEditorOpen(false);
                     setEditingChartId(null);
                   }}
-                  className="px-4 py-2 min-h-[40px] rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-4 py-2 min-h-[40px] rounded-[12px] ios-glass-control text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/85 dark:hover:bg-white/[0.14] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -982,7 +986,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                   key={presetKey}
                   type="button"
                   onClick={() => handleOpenNew(presetKey)}
-                  className="text-left rounded-[14px] ios-glass-tile p-3.5 hover:border-[#007AFF]/45 dark:hover:border-[#0A84FF]/55 transition-all group cursor-pointer"
+                  className="text-left rounded-[14px] ios-glass-tile p-3.5 hover:border-[#007AFF]/45 dark:hover:border-[#0A84FF]/55 transition-[background-color,border-color] duration-150 group cursor-pointer"
                 >
                   <span className="block text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF]">
                     {meta.label}
@@ -1004,10 +1008,11 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                 <motion.div
                   key={chart.id}
                   layout="position"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: PROMOTION_EASE }}
+                  className="gpu-layer"
                 >
                   <SavedChartCard
                     chart={chart}

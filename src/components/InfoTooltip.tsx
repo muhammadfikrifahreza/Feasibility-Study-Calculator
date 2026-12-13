@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SMOOTH_EASE } from './MotionPrimitives';
+import { IOS_SPRING_SNAPPY, PROMOTION_EASE } from './MotionPrimitives';
 
 interface InfoTooltipProps {
   term: string;
@@ -46,12 +46,16 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ term, description }) =
         {open && (
           <motion.span
             role="tooltip"
-            initial={{ opacity: 0, y: 4, scale: 0.94 }}
+            initial={{ opacity: 0, y: 4, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 3, scale: 0.95 }}
-            transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-            style={{ transformOrigin: 'bottom center' }}
-            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[14px] bg-[#1C1C1E]/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl text-slate-100 border border-white/12 text-xs leading-relaxed shadow-[0_8px_24px_rgba(0,0,0,0.28)] z-50 pointer-events-none text-left font-normal normal-case"
+            exit={{ opacity: 0, y: 2, scale: 0.96 }}
+            transition={{
+              opacity: { duration: 0.1, ease: PROMOTION_EASE },
+              y: IOS_SPRING_SNAPPY,
+              scale: IOS_SPRING_SNAPPY,
+            }}
+            style={{ transformOrigin: 'bottom center', willChange: 'transform, opacity' }}
+            className="gpu-layer absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[14px] bg-[#161B28]/72 dark:bg-[#1E2436]/70 backdrop-blur-2xl text-slate-100 border border-white/22 text-xs leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_32px_rgba(0,0,0,0.34)] z-50 pointer-events-none text-left font-normal normal-case"
           >
             <span className="block font-semibold text-white mb-1">{term}</span>
             <span>{description}</span>

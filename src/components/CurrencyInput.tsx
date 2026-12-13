@@ -107,11 +107,11 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
   return (
     <div className={className}>
       <div
-        className={`flex items-center rounded-[13px] border bg-white/65 dark:bg-white/[0.06] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 ease-out focus-within:bg-white/95 dark:focus-within:bg-[#2C2C2E]/95 ${
+        className={`flex items-center rounded-[13px] border bg-white/46 dark:bg-white/[0.065] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.72)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[background-color,border-color,box-shadow] duration-150 ease-out focus-within:bg-white/78 dark:focus-within:bg-white/[0.12] ${
           error || isNegativeInvalid
             ? 'border-[#FF3B30] focus-within:border-[#FF3B30] focus-within:shadow-[0_0_0_3.5px_rgba(255,59,48,0.18)]'
-            : 'border-black/[0.08] dark:border-white/[0.12] hover:border-black/[0.14] dark:hover:border-white/[0.2] focus-within:border-[#007AFF] dark:focus-within:border-[#0A84FF] focus-within:shadow-[0_0_0_3.5px_rgba(0,122,255,0.18)]'
-        } ${disabled ? 'bg-[#E5E5EA]/70 dark:bg-[#1C1C1E] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75' : ''}`}
+            : 'border-black/[0.08] dark:border-white/[0.13] hover:border-black/[0.14] dark:hover:border-white/[0.22] focus-within:border-[#007AFF] dark:focus-within:border-[#0A84FF] focus-within:shadow-[0_0_0_3.5px_rgba(0,122,255,0.18)]'
+        } ${disabled ? 'bg-black/[0.05] dark:bg-white/[0.03] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-70' : ''}`}
       >
         {prefix && (
           <span className="pl-3 pr-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 select-none shrink-0">

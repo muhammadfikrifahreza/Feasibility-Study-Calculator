@@ -82,7 +82,8 @@ import type { AiSectionExplainRequest } from './utils/aiSectionExplain';
 import { AutoScrollText } from './components/AutoScrollText';
 import {
   IOS_SPRING,
-  SMOOTH_EASE,
+  IOS_SPRING_SNAPPY,
+  PROMOTION_EASE,
   ToastBanner,
   type ToastNotice,
 } from './components/MotionPrimitives';
@@ -193,7 +194,7 @@ export default function App() {
     if (skipScrollTopRef.current) {
       skipScrollTopRef.current = false;
     } else {
-      window.scrollTo({ top: 0, behavior });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [activeStep]);
 
@@ -638,15 +639,15 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative isolate min-h-screen bg-[#E9F0FA] dark:bg-[#070B14] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-x-clip transition-colors duration-300">
-      {/* Soft Ambient iOS Glass Backdrop */}
+      <div className="relative isolate min-h-screen bg-gradient-to-br from-[#DCE9FC] via-[#EBF1FA] to-[#D7F0EC] dark:from-[#050914] dark:via-[#0B1224] dark:to-[#081A22] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-x-clip transition-colors duration-200">
+      {/* Soft Ambient iOS Glass Backdrop (Zero-blur radial gradients for 120Hz compositing) */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 overflow-hidden pointer-events-none print:hidden"
+        className="ios-ambient-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none print:hidden"
       >
-        <div className="ios-orb-a absolute -top-36 -left-28 w-[540px] h-[540px] rounded-full bg-[#38BDF8]/[0.20] dark:bg-[#0EA5E9]/[0.16] blur-[95px] transition-colors duration-500" />
-        <div className="ios-orb-b absolute top-[18%] -right-32 w-[520px] h-[520px] rounded-full bg-[#818CF8]/[0.18] dark:bg-[#6366F1]/[0.16] blur-[100px] transition-colors duration-500" />
-        <div className="ios-orb-c absolute -bottom-40 left-[22%] w-[600px] h-[500px] rounded-full bg-[#2DD4BF]/[0.14] dark:bg-[#10B981]/[0.10] blur-[110px] transition-colors duration-500" />
+        <div className="ios-orb-a ios-ambient-orb-sky absolute -top-48 -left-40 w-[720px] h-[720px] rounded-full" />
+        <div className="ios-orb-b ios-ambient-orb-indigo absolute top-[14%] -right-44 w-[700px] h-[700px] rounded-full" />
+        <div className="ios-orb-c ios-ambient-orb-teal absolute -bottom-52 left-[18%] w-[780px] h-[680px] rounded-full" />
       </div>
 
       {/* Clean Translucent Frosted Glass Top Bar */}
@@ -723,7 +724,7 @@ export default function App() {
                   setAiExplainRequest(null);
                   setIsAiAdvisorOpen(true);
                 }}
-                className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-all shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-[transform,background-color] duration-150 shrink-0 cursor-pointer"
               >
                 <MessageSquareText className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
               </button>
@@ -732,7 +733,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSaveReadOnlyCopy}
-                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.97] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Salin &amp; Edit</span>
@@ -744,7 +745,7 @@ export default function App() {
                     aria-label="Impor otomatis dari dokumen dengan AI"
                     title="Impor AI"
                     onClick={() => setIsAiImportOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Impor AI</span>
@@ -755,7 +756,7 @@ export default function App() {
                     aria-label="Simpan dan bagikan proyek"
                     title="Simpan & Bagikan"
                     onClick={() => setIsShareSaveOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.97] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Simpan & Bagikan</span>
@@ -771,7 +772,7 @@ export default function App() {
                   aria-label="Alat dan opsi lainnya"
                   aria-expanded={isMoreMenuOpen}
                   onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-                  className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] sm:min-w-[40px] rounded-[11px] sm:rounded-[12px] ios-glass-control text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] sm:min-w-[40px] rounded-[11px] sm:rounded-[12px] ios-glass-control text-xs sm:text-sm font-medium transition-[transform,background-color,color] duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                     isMoreMenuOpen
                       ? 'bg-white/90 dark:bg-white/[0.16] text-[#1C1C1E] dark:text-white'
                       : 'text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14]'
@@ -785,12 +786,16 @@ export default function App() {
                 {isMoreMenuOpen && (
                   <motion.div
                     role="menu"
-                    initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: -4 }}
-                    transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                    style={{ transformOrigin: 'top right' }}
-                    className="absolute right-0 mt-2 w-60 rounded-[18px] ios-glass-popover p-1.5 z-50"
+                    exit={{ opacity: 0, scale: 0.96, y: -3, transition: { duration: 0.1, ease: 'easeIn' } }}
+                    transition={{
+                      scale: IOS_SPRING_SNAPPY,
+                      y: IOS_SPRING_SNAPPY,
+                      opacity: { duration: 0.12, ease: 'easeOut' },
+                    }}
+                    style={{ transformOrigin: 'top right', willChange: 'transform, opacity' }}
+                    className="absolute right-0 mt-2 w-60 rounded-[18px] ios-glass-dropdown p-1.5 z-50"
                   >
                     <button
                       type="button"
@@ -799,7 +804,7 @@ export default function App() {
                         setIsMoreMenuOpen(false);
                         setIsPitchViewOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                     >
                       <Presentation className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
                       <span>Mode Presentasi (Pitch)</span>
@@ -812,7 +817,7 @@ export default function App() {
                         setIsMoreMenuOpen(false);
                         setIsVideoModalOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                     >
                       <Film className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
                       <span>Video Animasi Ringkas FS</span>
@@ -822,7 +827,7 @@ export default function App() {
                       type="button"
                       role="menuitem"
                       onClick={() => handleOpenVisualAssets('kpi_scorecard')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                     >
                       <ImageIcon className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
                       <span>Ekspor Kartu KPI &amp; Grafik</span>
@@ -834,7 +839,7 @@ export default function App() {
                           type="button"
                           role="menuitem"
                           onClick={handleOpenChartBuilder}
-                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                         >
                           <BarChart3 className="w-4 h-4 text-[#0F766E] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
                           <span>Buat Grafik Kustom</span>
@@ -847,7 +852,7 @@ export default function App() {
                             handleLoadSample();
                             setIsMoreMenuOpen(false);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
                         >
                           <Database className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" aria-hidden="true" />
                           <span>Muat Contoh Data Proyek</span>
@@ -866,7 +871,7 @@ export default function App() {
                               handleReset();
                             }
                           }}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all cursor-pointer ${
+                          className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-semibold active:scale-[0.98] transition-[transform,background-color,color] duration-150 cursor-pointer ${
                             confirmReset
                               ? 'bg-[#FF3B30] text-white'
                               : 'text-[#C81E1E] dark:text-[#FF6961] hover:bg-[#FF3B30]/10'
@@ -893,7 +898,7 @@ export default function App() {
               aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
               aria-pressed={isDark}
               title={isDark ? 'Mode Terang' : 'Mode Gelap'}
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-800 dark:text-slate-100 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-all shrink-0 cursor-pointer overflow-hidden"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] ios-glass-control text-slate-800 dark:text-slate-100 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.97] transition-[transform,background-color] duration-150 shrink-0 cursor-pointer overflow-hidden"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isDark ? (
@@ -902,7 +907,7 @@ export default function App() {
                     initial={{ opacity: 0, rotate: -35, scale: 0.75 }}
                     animate={{ opacity: 1, rotate: 0, scale: 1 }}
                     exit={{ opacity: 0, rotate: 35, scale: 0.75 }}
-                    transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                    transition={{ duration: 0.11, ease: PROMOTION_EASE }}
                     className="inline-flex"
                   >
                     <Sun className="w-4 h-4 text-[#FFD60A]" aria-hidden="true" />
@@ -913,7 +918,7 @@ export default function App() {
                     initial={{ opacity: 0, rotate: 35, scale: 0.75 }}
                     animate={{ opacity: 1, rotate: 0, scale: 1 }}
                     exit={{ opacity: 0, rotate: -35, scale: 0.75 }}
-                    transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                    transition={{ duration: 0.11, ease: PROMOTION_EASE }}
                     className="inline-flex"
                   >
                     <Moon className="w-4 h-4 text-[#5856D6]" aria-hidden="true" />
@@ -964,11 +969,12 @@ export default function App() {
         {activeStep !== 0 && (
           <motion.div
             key="summary-bar-strip"
-            initial={{ opacity: 0, y: -12, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.99 }}
-            transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="sticky top-0 z-30 print:hidden"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8, transition: { duration: 0.11, ease: 'easeIn' } }}
+            transition={{ duration: 0.18, ease: PROMOTION_EASE }}
+            style={{ willChange: 'transform, opacity' }}
+            className="sticky top-0 z-30 gpu-layer print:hidden"
           >
             <SummaryBar
               result={result}
@@ -1026,7 +1032,7 @@ export default function App() {
                         layoutId="active-step-pill"
                         transition={IOS_SPRING}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-[12px] bg-white/95 dark:bg-white/[0.16] border border-white/80 dark:border-white/[0.18] shadow-[0_2px_10px_rgba(15,23,42,0.08)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+                        className="absolute inset-0 rounded-[12px] bg-white/72 dark:bg-white/[0.16] backdrop-blur-md border border-white/80 dark:border-white/[0.2] shadow-[0_2px_12px_rgba(15,23,42,0.08)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
                       />
                     )}
                     <span className="relative z-10 inline-flex items-center justify-center gap-2">
@@ -1088,7 +1094,7 @@ export default function App() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: SMOOTH_EASE }}
+              transition={{ duration: 0.15, ease: PROMOTION_EASE }}
               role="status"
               data-testid="readonly-share-banner"
               className="rounded-[18px] border border-[#007AFF]/25 dark:border-[#0A84FF]/35 bg-[#EFF6FF]/80 dark:bg-[#111E33]/75 backdrop-blur-xl px-4 py-3 text-xs sm:text-sm text-[#1E3A8A] dark:text-[#93C5FD] flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs"
@@ -1111,7 +1117,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleExitReadOnly}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] rounded-[10px] bg-white/85 dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-white dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] rounded-[10px] ios-glass-control text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-white/75 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Kembali ke Proyek Saya</span>
                 </button>
@@ -1128,7 +1134,7 @@ export default function App() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: SMOOTH_EASE }}
+              transition={{ duration: 0.15, ease: PROMOTION_EASE }}
               role="status"
               className="rounded-[18px] border border-[#34C759]/30 bg-[#EFFAF3]/80 dark:bg-[#11281B]/75 backdrop-blur-xl px-4 py-3 text-xs sm:text-sm text-[#15803D] dark:text-[#30D158] flex items-center justify-between gap-3 shadow-xs"
             >
@@ -1168,7 +1174,7 @@ export default function App() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: SMOOTH_EASE }}
+              transition={{ duration: 0.15, ease: PROMOTION_EASE }}
               role="alert"
               className="rounded-[18px] border border-[#FF3B30]/30 bg-[#FFF5F5]/80 dark:bg-[#291517]/75 backdrop-blur-xl px-4 py-3 text-xs sm:text-sm text-[#C81E1E] dark:text-[#FF6961] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
@@ -1192,15 +1198,21 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Active Step View with Smooth Directional Slide */}
+        {/* Active Step View with Smooth 120Hz Directional Slide */}
         <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
           <motion.div
             key={activeStep}
             custom={stepDirection}
-            initial={{ opacity: 0, x: stepDirection * 18 }}
+            initial={{ opacity: 0, x: stepDirection * 14 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: stepDirection * -14 }}
-            transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+            exit={{
+              opacity: 0,
+              x: stepDirection * -10,
+              transition: { duration: 0.085, ease: 'easeIn' },
+            }}
+            transition={{ duration: 0.2, ease: PROMOTION_EASE }}
+            style={{ willChange: 'transform, opacity' }}
+            className="gpu-layer"
           >
             {(activeStep === 0 || isReadOnly) && activeStep !== 5 && (
               <ExecutiveDashboard
@@ -1356,7 +1368,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveStep(0)}
-                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Kembali ke Ringkasan</span>
@@ -1365,7 +1377,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveStep(5)}
-                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer"
               >
                 <span>Lanjut: Hasil &amp; Grafik</span>
                 <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1384,7 +1396,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
-                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all cursor-pointer"
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-[transform,background-color] duration-150 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">Langkah Sebelumnya</span>
@@ -1399,7 +1411,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveStep((prev) => Math.min(5, prev + 1))}
-                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer"
               >
                 <span>{`Lanjut: ${STEPS[activeStep + 1]?.shortLabel}`}</span>
                 <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1408,7 +1420,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveStep(0)}
-                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] ios-glass-control text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap cursor-pointer"
               >
                 <span>Kembali ke Dashboard</span>
               </button>

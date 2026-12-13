@@ -41,7 +41,7 @@ export const IOSSwitch: React.FC<IOSSwitchProps> = ({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-[31px] w-[51px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1C1C1E] ${
-          checked ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-[#E5E5EA] dark:bg-[#39393D]'
+          checked ? 'bg-[#34C759] dark:bg-[#30D158]' : 'bg-black/15 dark:bg-white/[0.18] backdrop-blur-sm'
         }`}
       >
         <span className="sr-only">{label}</span>
