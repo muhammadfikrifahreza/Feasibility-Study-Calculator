@@ -500,7 +500,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                       </div>
                     </div>
 
-                    <p className="mt-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="mt-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                       {activeView.interpretation}
                     </p>
                   </div>

@@ -90,6 +90,7 @@ interface ResultsAnalysisStepProps {
   onExplainSection?: (req: AiSectionExplainRequest) => void;
   onChangeDisplayCurrency?: (currency: CurrencyCode) => void;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
+  readOnly?: boolean;
 }
 
 export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
@@ -106,6 +107,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
   onExplainSection,
   onChangeDisplayCurrency,
   onNotify,
+  readOnly = false,
 }) => {
   const [revenueDeltaPct, setRevenueDeltaPct] = useState<number>(0);
   const [opexDeltaPct, setOpexDeltaPct] = useState<number>(0);
@@ -376,7 +378,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
 
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="text-xl sm:text-[26px] leading-tight font-bold text-white break-words">
+                <h2 className="text-[22px] sm:text-[28px] leading-tight font-bold text-white break-words">
                   {state.general.projectName.trim() || 'Laporan Kelayakan Proyek'}
                 </h2>
                 <p className="text-xs sm:text-sm text-white/90 mt-1.5 tabular-nums">
@@ -386,32 +388,14 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
-                {onChangeDisplayCurrency && (
-                  <select
-                    aria-label="Mata uang tampilan hasil"
-                    value={displayCurrency}
-                    onChange={(e) => onChangeDisplayCurrency(e.target.value as CurrencyCode)}
-                    className="w-full sm:w-auto px-3 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white text-xs sm:text-sm font-bold border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer"
-                  >
-                    {SUPPORTED_CURRENCIES.map((code) => (
-                      <option
-                        key={code}
-                        value={code}
-                        className="text-[#1C1C1E] bg-white dark:bg-[#1C1C1E] dark:text-white"
-                      >
-                        {CURRENCY_META[code].shortLabel}
-                      </option>
-                    ))}
-                  </select>
-                )}
+              <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
                 {onOpenAiAdvisor && (
                   <button
                     type="button"
                     onClick={onOpenAiAdvisor}
-                    className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#0F172A] text-xs sm:text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <MessageSquareText className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                    <MessageSquareText className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                     <span>Tanya AI</span>
                   </button>
                 )}
@@ -419,7 +403,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                   <button
                     type="button"
                     onClick={onOpenPitchView}
-                    className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E]/80 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/80 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Presentation className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                     <span>Presentasi</span>
@@ -462,18 +446,43 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Kesimpulan Analisis Otomatis
               </h3>
-              {onExplainSection && (
-                <ExplainSectionButton
-                  label="Jelaskan Kesimpulan"
-                  title="Jelaskan kesimpulan kelayakan proyek ini dengan AI"
-                  testId="explain-overall-conclusion"
-                  onClick={() =>
-                    onExplainSection(buildOverallConclusionExplainRequest(state, result))
-                  }
-                />
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {onChangeDisplayCurrency && (
+                  <label className="inline-flex items-center gap-1.5 rounded-[9px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-2.5 py-1.5 text-xs focus-within:ring-2 focus-within:ring-[#007AFF]/50">
+                    <span className="font-medium text-slate-500 dark:text-slate-400">
+                      Mata uang:
+                    </span>
+                    <select
+                      aria-label="Mata uang tampilan hasil"
+                      value={displayCurrency}
+                      onChange={(e) => onChangeDisplayCurrency(e.target.value as CurrencyCode)}
+                      className="bg-transparent font-semibold text-[#1C1C1E] dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      {SUPPORTED_CURRENCIES.map((code) => (
+                        <option
+                          key={code}
+                          value={code}
+                          className="text-[#1C1C1E] bg-white dark:bg-[#1C1C1E] dark:text-white"
+                        >
+                          {CURRENCY_META[code].shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {onExplainSection && (
+                  <ExplainSectionButton
+                    label="Jelaskan Kesimpulan"
+                    title="Jelaskan kesimpulan kelayakan proyek ini dengan AI"
+                    testId="explain-overall-conclusion"
+                    onClick={() =>
+                      onExplainSection(buildOverallConclusionExplainRequest(state, result))
+                    }
+                  />
+                )}
+              </div>
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed text-justify">
               {result.conclusion}
             </p>
           </div>
@@ -523,13 +532,8 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {pillarCards.map((pillar) => {
           const IconComponent = pillar.icon;
-          return (
-            <button
-              key={pillar.step}
-              type="button"
-              onClick={() => onNavigateStep(pillar.step)}
-              className={`group text-left ios-surface p-3.5 sm:p-4 flex items-center gap-3 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${pillar.tint}`}
-            >
+          const cardBody = (
+            <>
               <div
                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-[12px] ${pillar.iconBg} text-white flex items-center justify-center shrink-0 shadow-sm`}
               >
@@ -550,10 +554,34 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                   )}
                 </AutoScrollText>
               </div>
-              <ChevronRight
-                className="w-4 h-4 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors"
-                aria-hidden="true"
-              />
+              {!readOnly && (
+                <ChevronRight
+                  className="w-4 h-4 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#0A84FF] shrink-0 transition-colors"
+                  aria-hidden="true"
+                />
+              )}
+            </>
+          );
+
+          if (readOnly) {
+            return (
+              <div
+                key={pillar.step}
+                className="text-left ios-surface p-3.5 sm:p-4 flex items-center gap-3"
+              >
+                {cardBody}
+              </div>
+            );
+          }
+
+          return (
+            <button
+              key={pillar.step}
+              type="button"
+              onClick={() => onNavigateStep(pillar.step)}
+              className={`group text-left ios-surface p-3.5 sm:p-4 flex items-center gap-3 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${pillar.tint}`}
+            >
+              {cardBody}
             </button>
           );
         })}
@@ -755,6 +783,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
           openRequestCounter={chartBuilderOpenSignal}
           onNotify={onNotify}
           onExplainSection={onExplainSection}
+          readOnly={readOnly}
         />
       </RevealSection>
 
@@ -1019,22 +1048,26 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigateStep(1)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-medium text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Ubah Asumsi & Risiko</span>
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => onNavigateStep(1)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-medium text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ubah Asumsi & Risiko</span>
+            </button>
+          )}
         </div>
 
         {!state.notes ||
         (!state.notes.businessAssumptions.trim() &&
           !state.notes.targetMarket.trim() &&
           state.notes.risks.length === 0) ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Belum ada catatan asumsi atau profil risiko yang diisi. Klik &ldquo;Ubah Asumsi & Risiko&rdquo; untuk melengkapi proposal PDF Anda.
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed text-justify">
+            {readOnly
+              ? 'Belum ada catatan asumsi atau profil risiko pada proyek ini.'
+              : 'Belum ada catatan asumsi atau profil risiko yang diisi. Klik “Ubah Asumsi & Risiko” untuk melengkapi proposal PDF Anda.'}
           </p>
         ) : (
           <div className="space-y-4">
@@ -1045,7 +1078,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">
                       Asumsi Utama Bisnis
                     </span>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                       {state.notes.businessAssumptions}
                     </p>
                   </div>
@@ -1055,7 +1088,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">
                       Target Pasar & Strategi
                     </span>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                       {state.notes.targetMarket}
                     </p>
                   </div>
@@ -1090,7 +1123,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                             {item.level}
                           </span>
                         </td>
-                        <td className="py-2 px-2.5 sm:px-3 text-slate-600 dark:text-slate-300 leading-snug">
+                        <td className="py-2 px-2.5 sm:px-3 text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                           {item.mitigation || '—'}
                         </td>
                       </tr>

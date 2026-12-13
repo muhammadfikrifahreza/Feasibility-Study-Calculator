@@ -792,7 +792,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     {generatedRisks.length > 0 && (
                       <div className="space-y-3 pt-1">
                         {aiRiskSummary && (
-                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                             {aiRiskSummary}
                           </p>
                         )}
@@ -831,7 +831,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                                     {item.risk}
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                                   <span className="font-semibold">Mitigasi:</span> {item.mitigation}
                                 </p>
                               </div>

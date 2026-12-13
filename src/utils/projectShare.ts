@@ -13,6 +13,13 @@ export interface FeasibilityProjectBundle {
   projects: ProjectState[];
 }
 
+export type ShareLinkAccessMode = 'editable' | 'readonly';
+
+export interface ExtractedShareLink {
+  token: string;
+  mode: ShareLinkAccessMode;
+}
+
 function sanitizeFileSlug(name: string): string {
   const cleaned = name
     .toLowerCase()
@@ -80,10 +87,20 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
       revenueSharingRate: Number.isFinite(Number(candidate.general.revenueSharingRate))
         ? Number(candidate.general.revenueSharingRate)
         : 0,
+      usdToIdrRate: Number.isFinite(Number(candidate.general.usdToIdrRate))
+        ? Number(candidate.general.usdToIdrRate)
+        : undefined,
+      exchangeRates:
+        candidate.general.exchangeRates && typeof candidate.general.exchangeRates === 'object'
+          ? candidate.general.exchangeRates
+          : undefined,
+      exchangeRateMode: candidate.general.exchangeRateMode === 'manual' ? 'manual' : 'auto',
+      displayCurrency: candidate.general.displayCurrency,
     },
     revenues: candidate.revenues.filter(isValidOperatingItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `rev-${idx + 1}`,
       name: item.name || `Pendapatan #${idx + 1}`,
+      currency: item.currency,
       assumptionNote:
         typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
           ? item.assumptionNote.trim().slice(0, 280)
@@ -123,6 +140,7 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
     investments: candidate.investments.filter(isValidInvestmentItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `inv-${idx + 1}`,
       name: item.name || `Investasi #${idx + 1}`,
+      currency: item.currency,
       assumptionNote:
         typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
           ? item.assumptionNote.trim().slice(0, 280)
@@ -158,6 +176,7 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
     opex: candidate.opex.filter(isValidOperatingItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `opex-${idx + 1}`,
       name: item.name || `Biaya Operasional #${idx + 1}`,
+      currency: item.currency,
       assumptionNote:
         typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
           ? item.assumptionNote.trim().slice(0, 280)
@@ -195,6 +214,7 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
         : Array(duration).fill(0),
     })),
     notes: normalizeProjectNotes(candidate.notes),
+    customCharts: Array.isArray(candidate.customCharts) ? candidate.customCharts : undefined,
   };
 
   return normalizeProjectState(sanitized);
@@ -346,7 +366,10 @@ async function decompressUtf8(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
-export async function encodeProjectShareUrl(state: ProjectState): Promise<string> {
+export async function encodeProjectShareUrl(
+  state: ProjectState,
+  options?: { mode?: ShareLinkAccessMode },
+): Promise<string> {
   const json = JSON.stringify(normalizeProjectState(state));
   const utf8Bytes = new TextEncoder().encode(json);
   const compressed = await compressUtf8(utf8Bytes);
@@ -356,7 +379,8 @@ export async function encodeProjectShareUrl(state: ProjectState): Promise<string
     : `b64.${bytesToBase64Url(utf8Bytes)}`;
 
   const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#share=${token}`;
+  const modeSuffix = options?.mode === 'readonly' ? '&mode=ro' : '';
+  return `${base}#share=${token}${modeSuffix}`;
 }
 
 export async function decodeProjectShareToken(token: string): Promise<ProjectState | null> {
@@ -383,24 +407,41 @@ export async function decodeProjectShareToken(token: string): Promise<ProjectSta
   }
 }
 
-export function extractShareTokenFromLocation(): string | null {
+function parseShareModeParam(params: URLSearchParams): ShareLinkAccessMode {
+  const rawMode = (params.get('mode') ?? '').trim().toLowerCase();
+  const rawRo = (params.get('ro') ?? params.get('readonly') ?? '').trim().toLowerCase();
+  if (rawMode === 'ro' || rawMode === 'readonly' || rawRo === '1' || rawRo === 'true') {
+    return 'readonly';
+  }
+  return 'editable';
+}
+
+export function extractShareLinkFromLocation(): ExtractedShareLink | null {
   if (typeof window === 'undefined') return null;
 
   const hash = window.location.hash;
   if (hash && hash.includes('share=')) {
     const params = new URLSearchParams(hash.replace(/^#/, ''));
     const token = params.get('share');
-    if (token) return token;
+    if (token) {
+      return { token, mode: parseShareModeParam(params) };
+    }
   }
 
   const search = window.location.search;
   if (search && search.includes('share=')) {
     const params = new URLSearchParams(search);
     const token = params.get('share');
-    if (token) return token;
+    if (token) {
+      return { token, mode: parseShareModeParam(params) };
+    }
   }
 
   return null;
+}
+
+export function extractShareTokenFromLocation(): string | null {
+  return extractShareLinkFromLocation()?.token ?? null;
 }
 
 export function clearShareTokenFromLocation(): void {
@@ -410,6 +451,18 @@ export function clearShareTokenFromLocation(): void {
 
   if (url.searchParams.has('share')) {
     url.searchParams.delete('share');
+    changed = true;
+  }
+  if (url.searchParams.has('mode')) {
+    url.searchParams.delete('mode');
+    changed = true;
+  }
+  if (url.searchParams.has('ro')) {
+    url.searchParams.delete('ro');
+    changed = true;
+  }
+  if (url.searchParams.has('readonly')) {
+    url.searchParams.delete('readonly');
     changed = true;
   }
   if (url.hash && url.hash.includes('share=')) {

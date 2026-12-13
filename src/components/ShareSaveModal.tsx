@@ -10,6 +10,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Share2,
+  Eye,
+  Pencil,
 } from 'lucide-react';
 import type { ProjectState, SavedProject } from '../types/feasibility';
 import {
@@ -17,6 +19,7 @@ import {
   downloadProjectFile,
   encodeProjectShareUrl,
   parseImportedProjectFile,
+  type ShareLinkAccessMode,
 } from '../utils/projectShare';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
@@ -42,6 +45,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
   onNotify,
 }) => {
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [shareMode, setShareMode] = useState<ShareLinkAccessMode>('editable');
   const [isGeneratingUrl, setIsGeneratingUrl] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [importMode, setImportMode] = useState<'new' | 'replace'>('new');
@@ -60,7 +64,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
     setStatusMessage(null);
     setIsGeneratingUrl(true);
 
-    encodeProjectShareUrl(activeState)
+    encodeProjectShareUrl(activeState, { mode: shareMode })
       .then((url) => {
         if (!cancelled) {
           setShareUrl(url);
@@ -80,7 +84,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, activeState]);
+  }, [isOpen, activeState, shareMode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,6 +97,11 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
 
   const projectName = activeState.general.projectName.trim() || 'Proyek Tanpa Nama';
 
+  const copyToastText =
+    shareMode === 'readonly'
+      ? 'Tautan mode hanya-baca disalin ke clipboard'
+      : 'Tautan proyek disalin ke clipboard';
+
   const handleCopyLink = async () => {
     if (!shareUrl) return;
     try {
@@ -103,14 +112,14 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
         document.execCommand('copy');
       }
       setCopied(true);
-      onNotify?.('Tautan proyek disalin ke clipboard');
+      onNotify?.(copyToastText);
       window.setTimeout(() => setCopied(false), 3000);
     } catch {
       if (urlInputRef.current) {
         urlInputRef.current.select();
         document.execCommand('copy');
         setCopied(true);
-        onNotify?.('Tautan proyek disalin ke clipboard');
+        onNotify?.(copyToastText);
         window.setTimeout(() => setCopied(false), 3000);
       }
     }
@@ -236,10 +245,76 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   1. Bagikan via Link (Paling Mudah)
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Salin link proyek <span className="font-semibold">{projectName}</span> dan kirim lewat WhatsApp atau email. Penerima tinggal klik link untuk langsung membuka data.
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
+                  Salin link proyek <span className="font-semibold">{projectName}</span> dan kirim lewat WhatsApp atau email. Pilih mode akses penerima sebelum menyalin link.
                 </p>
               </div>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Mode akses tautan berbagi"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={shareMode === 'editable'}
+                onClick={() => setShareMode('editable')}
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  shareMode === 'editable'
+                    ? 'border-[#007AFF] bg-white dark:bg-[#1C1C1E] shadow-xs ring-1 ring-[#007AFF]/25'
+                    : 'border-black/[0.06] dark:border-white/[0.1] bg-white/50 dark:bg-[#1C1C1E]/40 hover:bg-white dark:hover:bg-[#1C1C1E]'
+                }`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    shareMode === 'editable'
+                      ? 'bg-[#007AFF] text-white'
+                      : 'bg-black/[0.06] dark:bg-white/[0.1] text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-[#1C1C1E] dark:text-white">
+                    Bisa Diedit (Kolaborasi)
+                  </span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                    Penerima bisa mengimpor &amp; mengubah angka proyek.
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={shareMode === 'readonly'}
+                onClick={() => setShareMode('readonly')}
+                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  shareMode === 'readonly'
+                    ? 'border-[#D97706] dark:border-[#FBBF24] bg-white dark:bg-[#1C1C1E] shadow-xs ring-1 ring-[#D97706]/25'
+                    : 'border-black/[0.06] dark:border-white/[0.1] bg-white/50 dark:bg-[#1C1C1E]/40 hover:bg-white dark:hover:bg-[#1C1C1E]'
+                }`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    shareMode === 'readonly'
+                      ? 'bg-[#D97706] text-white'
+                      : 'bg-black/[0.06] dark:bg-white/[0.1] text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-[#1C1C1E] dark:text-white">
+                    Hanya-Baca (Presentasi)
+                  </span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                    Aman untuk investor: hanya lihat Ringkasan, Grafik &amp; Ekspor.
+                  </span>
+                </span>
+              </button>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">

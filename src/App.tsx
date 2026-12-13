@@ -22,8 +22,17 @@ import {
   MessageSquareText,
   Film,
   Image as ImageIcon,
+  Eye,
+  Lock,
+  Copy,
 } from 'lucide-react';
-import type { ForeignCurrencyCode, ProjectState, RiskNote, SavedProject } from './types/feasibility';
+import type {
+  CurrencyCode,
+  ForeignCurrencyCode,
+  ProjectState,
+  RiskNote,
+  SavedProject,
+} from './types/feasibility';
 import { buildFsAiContext } from './utils/aiProjectContext';
 import {
   calculateFeasibility,
@@ -80,7 +89,7 @@ import {
 import {
   clearShareTokenFromLocation,
   decodeProjectShareToken,
-  extractShareTokenFromLocation,
+  extractShareLinkFromLocation,
 } from './utils/projectShare';
 
 const THEME_STORAGE_KEY = 'feasibility_study_theme_v1';
@@ -133,6 +142,8 @@ export default function App() {
     VisualAssetId | undefined
   >(undefined);
   const [sharedBanner, setSharedBanner] = useState<string | null>(null);
+  const [readOnlyProject, setReadOnlyProject] = useState<ProjectState | null>(null);
+  const isReadOnly = readOnlyProject !== null;
   const [chartBuilderSignal, setChartBuilderSignal] = useState<number>(0);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
   const [isRefreshingRates, setIsRefreshingRates] = useState<boolean>(false);
@@ -235,6 +246,7 @@ export default function App() {
   };
 
   const handleNavigateStep = (step: number, sectionId?: string) => {
+    if (isReadOnly && step !== 0 && step !== 5) return;
     if (sectionId) {
       skipScrollTopRef.current = true;
       setActiveStep(step);
@@ -260,9 +272,10 @@ export default function App() {
       workspace.projects[0],
     [workspace],
   );
-  const state = activeProject.state;
+  const state = readOnlyProject ?? activeProject.state;
 
   const setState = (updater: ProjectState | ((prev: ProjectState) => ProjectState)) => {
+    if (readOnlyProject !== null) return;
     setWorkspace((prev) => {
       const targetId =
         prev.projects.find((p) => p.id === prev.activeProjectId)?.id ??
@@ -282,6 +295,19 @@ export default function App() {
         }),
       };
     });
+  };
+
+  const handleDisplayCurrencyChange = (displayCurrency: CurrencyCode) => {
+    if (isReadOnly) {
+      setReadOnlyProject((prev) =>
+        prev ? { ...prev, general: { ...prev.general, displayCurrency } } : prev,
+      );
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      general: { ...prev.general, displayCurrency },
+    }));
   };
 
   // Sync dark mode class on <html> and persist preference
@@ -315,15 +341,25 @@ export default function App() {
     let active = true;
 
     const handleShareUrl = async () => {
-      const token = extractShareTokenFromLocation();
-      if (!token) return;
-      const decodedState = await decodeProjectShareToken(token);
+      const link = extractShareLinkFromLocation();
+      if (!link) return;
+      const decodedState = await decodeProjectShareToken(link.token);
       if (!active || !decodedState) return;
+      const normalized = normalizeProjectState(decodedState);
 
+      if (link.mode === 'readonly') {
+        setReadOnlyProject(normalized);
+        setActiveStep(0);
+        setConfirmReset(false);
+        setSharedBanner(null);
+        return;
+      }
+
+      setReadOnlyProject(null);
       const importedProject: SavedProject = {
         id: generateProjectId(),
         updatedAt: new Date().toISOString(),
-        state: normalizeProjectState(decodedState),
+        state: normalized,
       };
 
       setWorkspace((prev) => ({
@@ -348,6 +384,37 @@ export default function App() {
       window.removeEventListener('hashchange', onHashChange);
     };
   }, []);
+
+  const handleSaveReadOnlyCopy = () => {
+    if (!readOnlyProject) return;
+    const clonedState: ProjectState = JSON.parse(JSON.stringify(readOnlyProject));
+    clonedState.general.projectName = `${clonedState.general.projectName || 'Proyek'} (Salinan)`;
+    const savedCopy: SavedProject = {
+      id: generateProjectId(),
+      updatedAt: new Date().toISOString(),
+      state: normalizeProjectState(clonedState),
+    };
+    setWorkspace((prev) => ({
+      projects: [...prev.projects, savedCopy],
+      activeProjectId: savedCopy.id,
+    }));
+    setReadOnlyProject(null);
+    clearShareTokenFromLocation();
+    setActiveStep(1);
+    setConfirmReset(false);
+    showToast(
+      `Salinan "${savedCopy.state.general.projectName}" tersimpan dan siap diedit.`,
+      'success',
+    );
+  };
+
+  const handleExitReadOnly = () => {
+    setReadOnlyProject(null);
+    clearShareTokenFromLocation();
+    setActiveStep(0);
+    setConfirmReset(false);
+    showToast('Kembali ke daftar proyek Anda.', 'info');
+  };
 
   // Automatically fetch latest market exchange rates on initial load and apply to auto-mode projects
   useEffect(() => {
@@ -437,6 +504,11 @@ export default function App() {
     }
     return null;
   }, [validation]);
+
+  const visibleSteps = useMemo(
+    () => (isReadOnly ? [STEPS[0], STEPS[5]] : [...STEPS]),
+    [isReadOnly],
+  );
 
   const handleDurationChange = (newDuration: number) => {
     const clamped = Math.max(1, Math.min(30, Math.round(newDuration || 1)));
@@ -599,58 +671,88 @@ export default function App() {
                 className="hidden sm:inline-block w-px h-5 bg-black/[0.08] dark:bg-white/[0.12] shrink-0"
               />
 
-              <button
-                type="button"
-                onClick={() => setIsProjectsModalOpen(true)}
-                title="Kelola daftar proyek atau bandingkan proyek"
-                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors min-w-0 max-w-[220px] md:max-w-[290px] cursor-pointer"
-              >
-                <FolderKanban className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
-                <AutoScrollText className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
-                  {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
-                </AutoScrollText>
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                  ({workspace.projects.length})
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-              </button>
+              {isReadOnly ? (
+                <div
+                  title="Tautan dibagikan dalam mode hanya-baca"
+                  className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 border border-[#007AFF]/20 dark:border-[#0A84FF]/25 text-left min-w-0 max-w-[260px] md:max-w-[320px]"
+                >
+                  <Lock className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
+                  <AutoScrollText className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                    {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
+                  </AutoScrollText>
+                  <span className="text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] whitespace-nowrap shrink-0">
+                    Hanya-Baca
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsProjectsModalOpen(true)}
+                  title="Kelola daftar proyek atau bandingkan proyek"
+                  className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors min-w-0 max-w-[220px] md:max-w-[290px] cursor-pointer"
+                >
+                  <FolderKanban className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
+                  <AutoScrollText className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                    {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
+                  </AutoScrollText>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                    ({workspace.projects.length})
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
-            {/* Right: Primary Actions + Overflow Menu + Theme Toggle */}
+            {/* Right: Primary Action + Compact Secondary Actions + Theme Toggle */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 aria-label="Tanya AI terkait data studi kelayakan"
                 title="Tanya AI FS"
-                onClick={() => setIsAiAdvisorOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF] text-xs sm:text-sm font-semibold hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => {
+                  setAiExplainRequest(null);
+                  setIsAiAdvisorOpen(true);
+                }}
+                className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.97] transition-all shrink-0 cursor-pointer"
               >
-                <MessageSquareText className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Tanya AI</span>
+                <MessageSquareText className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                aria-label="Impor otomatis dari dokumen dengan AI"
-                title="Impor AI"
-                onClick={() => setIsAiImportOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#5856D6]/10 dark:bg-[#5E5CE6]/22 text-[#4F46E5] dark:text-[#A78BFA] text-xs sm:text-sm font-semibold hover:bg-[#5856D6]/18 dark:hover:bg-[#5E5CE6]/32 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Impor AI</span>
-              </button>
+              {isReadOnly ? (
+                <button
+                  type="button"
+                  onClick={handleSaveReadOnlyCopy}
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.22)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Salin &amp; Edit</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Impor otomatis dari dokumen dengan AI"
+                    title="Impor AI"
+                    onClick={() => setIsAiImportOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:px-3 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Impor AI</span>
+                  </button>
 
-              <button
-                type="button"
-                aria-label="Simpan dan bagikan proyek"
-                title="Simpan & Bagikan"
-                onClick={() => setIsShareSaveOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.22)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Simpan & Bagikan</span>
-                <span className="hidden min-[410px]:inline sm:hidden">Bagikan</span>
-              </button>
+                  <button
+                    type="button"
+                    aria-label="Simpan dan bagikan proyek"
+                    title="Simpan & Bagikan"
+                    onClick={() => setIsShareSaveOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 w-9 h-9 min-[410px]:w-auto min-[410px]:px-3 sm:px-3.5 sm:py-2 sm:min-h-[40px] rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_8px_rgba(0,122,255,0.22)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Simpan & Bagikan</span>
+                    <span className="hidden min-[410px]:inline sm:hidden">Bagikan</span>
+                  </button>
+                </>
+              )}
 
               {/* Overflow Menu: Chart Builder, Sample Data, Reset */}
               <div className="relative" ref={moreMenuRef}>
@@ -716,56 +818,60 @@ export default function App() {
                       <span>Ekspor Kartu KPI &amp; Grafik</span>
                     </button>
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleOpenChartBuilder}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
-                    >
-                      <BarChart3 className="w-4 h-4 text-[#0F766E] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
-                      <span>Buat Grafik Kustom</span>
-                    </button>
+                    {!isReadOnly && (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={handleOpenChartBuilder}
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                        >
+                          <BarChart3 className="w-4 h-4 text-[#0F766E] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
+                          <span>Buat Grafik Kustom</span>
+                        </button>
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        handleLoadSample();
-                        setIsMoreMenuOpen(false);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
-                    >
-                      <Database className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" aria-hidden="true" />
-                      <span>Muat Contoh Data Proyek</span>
-                    </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            handleLoadSample();
+                            setIsMoreMenuOpen(false);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                        >
+                          <Database className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF] shrink-0" aria-hidden="true" />
+                          <span>Muat Contoh Data Proyek</span>
+                        </button>
 
-                    <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
+                        <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        if (confirmReset) {
-                          handleReset();
-                          setIsMoreMenuOpen(false);
-                        } else {
-                          handleReset();
-                        }
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all cursor-pointer ${
-                        confirmReset
-                          ? 'bg-[#FF3B30] text-white'
-                          : 'text-[#C81E1E] dark:text-[#FF6961] hover:bg-[#FF3B30]/10'
-                      }`}
-                    >
-                      <RotateCcw
-                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                          confirmReset ? '-rotate-45' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{confirmReset ? 'Klik Lagi untuk Reset Kosong' : 'Reset Data Proyek'}</span>
-                    </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            if (confirmReset) {
+                              handleReset();
+                              setIsMoreMenuOpen(false);
+                            } else {
+                              handleReset();
+                            }
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all cursor-pointer ${
+                            confirmReset
+                              ? 'bg-[#FF3B30] text-white'
+                              : 'text-[#C81E1E] dark:text-[#FF6961] hover:bg-[#FF3B30]/10'
+                          }`}
+                        >
+                          <RotateCcw
+                            className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                              confirmReset ? '-rotate-45' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>{confirmReset ? 'Klik Lagi untuk Reset Kosong' : 'Reset Data Proyek'}</span>
+                        </button>
+                      </>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -809,23 +915,37 @@ export default function App() {
           </div>
 
           {/* Mobile Active Project Switcher Row */}
-          <button
-            type="button"
-            onClick={() => setIsProjectsModalOpen(true)}
-            title="Kelola daftar proyek atau bandingkan proyek"
-            className="sm:hidden w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-2 min-w-0 flex-1">
-              <FolderKanban className="w-3.5 h-3.5 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
-              <AutoScrollText className="text-xs font-semibold text-[#1C1C1E] dark:text-white">
-                {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
-              </AutoScrollText>
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-              <span>{workspace.projects.length} proyek</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-            </span>
-          </button>
+          {isReadOnly ? (
+            <div className="sm:hidden w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/18 border border-[#007AFF]/20 dark:border-[#0A84FF]/25 text-left">
+              <span className="flex items-center gap-2 min-w-0 flex-1">
+                <Lock className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
+                <AutoScrollText className="text-xs font-semibold text-[#1C1C1E] dark:text-white">
+                  {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
+                </AutoScrollText>
+              </span>
+              <span className="text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] shrink-0">
+                Hanya-Baca
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsProjectsModalOpen(true)}
+              title="Kelola daftar proyek atau bandingkan proyek"
+              className="sm:hidden w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-left transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2 min-w-0 flex-1">
+                <FolderKanban className="w-3.5 h-3.5 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
+                <AutoScrollText className="text-xs font-semibold text-[#1C1C1E] dark:text-white">
+                  {state.general.projectName.trim() || 'Proyek Tanpa Nama'}
+                </AutoScrollText>
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                <span>{workspace.projects.length} proyek</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              </span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -859,17 +979,22 @@ export default function App() {
           aria-label="Langkah Analisis Kelayakan"
           className="bg-[#E5E5EA]/85 dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.08] rounded-[16px] p-1 overflow-x-auto transition-colors"
         >
-          <ol className="flex items-center gap-1 min-w-max sm:grid sm:grid-cols-6">
-            {STEPS.map((step) => {
+          <ol
+            className={`flex items-center gap-1 min-w-max sm:grid ${
+              isReadOnly ? 'sm:grid-cols-2' : 'sm:grid-cols-6'
+            }`}
+          >
+            {visibleSteps.map((step) => {
               const isActive = activeStep === step.id;
-              const isPassed = step.id > 0 && activeStep > step.id;
+              const isPassed = !isReadOnly && step.id > 0 && activeStep > step.id;
               const hasStepError =
-                (step.id === 1 && Object.keys(validation.general).length > 0) ||
-                (step.id === 2 && Object.keys(validation.revenues).length > 0) ||
-                (step.id === 3 && Object.keys(validation.investments).length > 0) ||
-                (step.id === 4 &&
-                  (Object.keys(validation.opex).length > 0 ||
-                    Boolean(validation.general.revenueSharingRate)));
+                !isReadOnly &&
+                ((step.id === 1 && Object.keys(validation.general).length > 0) ||
+                  (step.id === 2 && Object.keys(validation.revenues).length > 0) ||
+                  (step.id === 3 && Object.keys(validation.investments).length > 0) ||
+                  (step.id === 4 &&
+                    (Object.keys(validation.opex).length > 0 ||
+                      Boolean(validation.general.revenueSharingRate))));
 
               return (
                 <li key={step.id} className="flex-1">
@@ -900,6 +1025,15 @@ export default function App() {
                           className={`w-4 h-4 shrink-0 ${
                             isActive
                               ? 'text-[#007AFF] dark:text-[#64D2FF]'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      ) : step.id === 5 && isReadOnly ? (
+                        <BarChart3
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive
+                              ? 'text-[#0F766E] dark:text-[#64D2FF]'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                           aria-hidden="true"
@@ -935,6 +1069,46 @@ export default function App() {
             })}
           </ol>
         </nav>
+
+        {/* Read-Only Presentation Share Banner */}
+        <AnimatePresence>
+          {isReadOnly && (
+            <motion.div
+              key="readonly-share-banner"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: SMOOTH_EASE }}
+              role="status"
+              data-testid="readonly-share-banner"
+              className="rounded-[18px] border border-[#007AFF]/25 dark:border-[#0A84FF]/30 bg-[#EFF6FF] dark:bg-[#111E33] px-4 py-3 text-xs sm:text-sm text-[#1E3A8A] dark:text-[#93C5FD] flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs"
+            >
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <Eye className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+                <p className="leading-relaxed text-justify">
+                  <strong className="font-semibold">Mode Pratinjau Hanya-Baca.</strong> Anda sedang meninjau proyek yang dibagikan tanpa mengubah asumsi sumber atau menimpa daftar proyek Anda.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSaveReadOnlyCopy}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] rounded-[10px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Salin &amp; Edit Proyek</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExitReadOnly}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] rounded-[10px] bg-white/85 dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-white dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Kembali ke Proyek Saya</span>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Shared Project Confirmation Banner */}
         <AnimatePresence>
@@ -978,7 +1152,7 @@ export default function App() {
 
         {/* Global Validation Warning Banner if any errors exist */}
         <AnimatePresence>
-          {validation.hasErrors && (
+          {!isReadOnly && validation.hasErrors && (
             <motion.div
               key="validation-banner"
               initial={{ opacity: 0, y: -8 }}
@@ -1018,11 +1192,12 @@ export default function App() {
             exit={{ opacity: 0, x: stepDirection * -14 }}
             transition={{ duration: 0.18, ease: SMOOTH_EASE }}
           >
-            {activeStep === 0 && (
+            {(activeStep === 0 || isReadOnly) && activeStep !== 5 && (
               <ExecutiveDashboard
                 state={state}
                 result={result}
                 isDark={isDark}
+                readOnly={isReadOnly}
                 onNavigateStep={handleNavigateStep}
                 onOpenChartBuilder={handleOpenChartBuilder}
                 onOpenPitchView={() => setIsPitchViewOpen(true)}
@@ -1034,16 +1209,11 @@ export default function App() {
                 }}
                 onExplainSection={handleExplainSection}
                 onNotify={showToast}
-                onChangeDisplayCurrency={(displayCurrency) =>
-                  setState((prev) => ({
-                    ...prev,
-                    general: { ...prev.general, displayCurrency },
-                  }))
-                }
+                onChangeDisplayCurrency={handleDisplayCurrencyChange}
               />
             )}
 
-        {activeStep === 1 && (
+        {!isReadOnly && activeStep === 1 && (
           <GeneralParamsStep
             general={state.general}
             notes={normalizeProjectNotes(state.notes ?? createEmptyNotes())}
@@ -1074,7 +1244,7 @@ export default function App() {
           />
         )}
 
-        {activeStep === 2 && (
+        {!isReadOnly && activeStep === 2 && (
           <RevenueStep
             revenues={state.revenues}
             duration={state.general.duration}
@@ -1086,7 +1256,7 @@ export default function App() {
           />
         )}
 
-        {activeStep === 3 && (
+        {!isReadOnly && activeStep === 3 && (
           <InvestmentStep
             investments={state.investments}
             initialWorkingCapital={state.general.initialWorkingCapital}
@@ -1113,7 +1283,7 @@ export default function App() {
           />
         )}
 
-        {activeStep === 4 && (
+        {!isReadOnly && activeStep === 4 && (
           <OpexStep
             opex={state.opex}
             duration={state.general.duration}
@@ -1145,6 +1315,7 @@ export default function App() {
                 state={state}
                 result={result}
                 isDark={isDark}
+                readOnly={isReadOnly}
                 onNavigateStep={handleNavigateStep}
                 onChangeCustomCharts={(customCharts) =>
                   setState((prev) => ({ ...prev, customCharts }))
@@ -1159,125 +1330,154 @@ export default function App() {
                 }}
                 onExplainSection={handleExplainSection}
                 onNotify={showToast}
-                onChangeDisplayCurrency={(displayCurrency) =>
-                  setState((prev) => ({
-                    ...prev,
-                    general: { ...prev.general, displayCurrency },
-                  }))
-                }
+                onChangeDisplayCurrency={handleDisplayCurrencyChange}
               />
             )}
           </motion.div>
         </AnimatePresence>
 
         {/* Step Navigation Footer */}
-        <div className="w-full max-w-full min-w-0 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3 pt-2 pb-2">
-          <button
-            type="button"
-            disabled={activeStep === 0}
-            onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
-            className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+        {isReadOnly ? (
+          <div className="w-full max-w-full min-w-0 flex items-center justify-end sm:justify-between gap-2 sm:gap-3 pt-2 pb-2">
+            <span className="hidden sm:inline-block shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {activeStep === 5 ? 'Hasil & Grafik Analisis' : 'Ringkasan Eksekutif (Hanya-Baca)'}
+            </span>
+            {activeStep === 5 ? (
+              <button
+                type="button"
+                onClick={() => setActiveStep(0)}
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Kembali ke Ringkasan</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveStep(5)}
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              >
+                <span>Lanjut: Hasil &amp; Grafik</span>
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            className={`w-full max-w-full min-w-0 gap-2 sm:gap-3 pt-2 pb-2 ${
+              activeStep === 0
+                ? 'flex items-center justify-end sm:justify-between'
+                : 'grid grid-cols-2 sm:flex sm:items-center sm:justify-between'
+            }`}
           >
-            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <AutoScrollText align="center" className="min-w-0">
-              Langkah Sebelumnya
-            </AutoScrollText>
-          </button>
+            {activeStep > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveStep((prev) => Math.max(0, prev - 1))}
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">Langkah Sebelumnya</span>
+              </button>
+            )}
 
-          <span className="hidden sm:inline-block shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-            {activeStep === 0 ? 'Ringkasan Eksekutif' : `Langkah ${activeStep} dari 5`}
-          </span>
+            <span className="hidden sm:inline-block shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              {activeStep === 0 ? 'Ringkasan Eksekutif' : `Langkah ${activeStep} dari 5`}
+            </span>
 
-          {activeStep < 5 ? (
-            <button
-              type="button"
-              onClick={() => setActiveStep((prev) => Math.min(5, prev + 1))}
-              className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-3 sm:px-4.5 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <AutoScrollText align="center" className="min-w-0">
-                {`Lanjut: ${STEPS[activeStep + 1]?.title}`}
-              </AutoScrollText>
-              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setActiveStep(0)}
-              className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <AutoScrollText align="center" className="min-w-0">
-                Kembali ke Dashboard
-              </AutoScrollText>
-            </button>
-          )}
-        </div>
+            {activeStep < 5 ? (
+              <button
+                type="button"
+                onClick={() => setActiveStep((prev) => Math.min(5, prev + 1))}
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] dark:hover:bg-[#0070E0] shadow-[0_2px_10px_rgba(0,122,255,0.28)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              >
+                <span>{`Lanjut: ${STEPS[activeStep + 1]?.shortLabel}`}</span>
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveStep(0)}
+                className="w-full sm:w-auto min-w-0 max-w-full inline-flex items-center justify-center sm:justify-end gap-1.5 px-4 py-2.5 min-h-[44px] rounded-[14px] border border-black/[0.06] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E] text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#0A84FF] hover:bg-slate-50 dark:hover:bg-[#2C2C2E] shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              >
+                <span>Kembali ke Dashboard</span>
+              </button>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Print-only executive report */}
       <PrintReport state={state} result={result} />
 
       {/* Multi-Project Manager & Comparison Modal */}
-      <ProjectManagerModal
-        isOpen={isProjectsModalOpen}
-        isDark={isDark}
-        projects={workspace.projects}
-        activeProjectId={activeProject.id}
-        onClose={() => setIsProjectsModalOpen(false)}
-        onSelectProject={(id) => {
-          setWorkspace((prev) => ({ ...prev, activeProjectId: id }));
-          setConfirmReset(false);
-        }}
-        onCreateBlankProject={() => handleCreateProject(createEmptyProjectState())}
-        onCreateAlternativeSample={() =>
-          handleCreateProject(createAlternativeSampleProjectState())
-        }
-        onDuplicateProject={handleDuplicateProject}
-        onDeleteProject={handleDeleteProject}
-        onOpenExportImport={() => setIsShareSaveOpen(true)}
-      />
+      {!isReadOnly && (
+        <ProjectManagerModal
+          isOpen={isProjectsModalOpen}
+          isDark={isDark}
+          projects={workspace.projects}
+          activeProjectId={activeProject.id}
+          onClose={() => setIsProjectsModalOpen(false)}
+          onSelectProject={(id) => {
+            setWorkspace((prev) => ({ ...prev, activeProjectId: id }));
+            setConfirmReset(false);
+          }}
+          onCreateBlankProject={() => handleCreateProject(createEmptyProjectState())}
+          onCreateAlternativeSample={() =>
+            handleCreateProject(createAlternativeSampleProjectState())
+          }
+          onDuplicateProject={handleDuplicateProject}
+          onDeleteProject={handleDeleteProject}
+          onOpenExportImport={() => setIsShareSaveOpen(true)}
+        />
+      )}
 
       {/* Save, Export/Import JSON & Share Link Modal */}
-      <ShareSaveModal
-        isOpen={isShareSaveOpen}
-        activeState={state}
-        projects={workspace.projects}
-        onClose={() => setIsShareSaveOpen(false)}
-        onNotify={showToast}
-        onImportProjectsAsNew={(importedStates) => {
-          const now = new Date().toISOString();
-          const createdProjects: SavedProject[] = importedStates.map((item) => ({
-            id: generateProjectId(),
-            updatedAt: now,
-            state: normalizeProjectState(item),
-          }));
-          if (createdProjects.length === 0) return;
-          setWorkspace((prev) => ({
-            projects: [...prev.projects, ...createdProjects],
-            activeProjectId: createdProjects[createdProjects.length - 1].id,
-          }));
-          setActiveStep(1);
-          setConfirmReset(false);
-        }}
-        onReplaceCurrentProject={(importedState) => {
-          setState(normalizeProjectState(importedState));
-          setActiveStep(1);
-          setConfirmReset(false);
-        }}
-      />
+      {!isReadOnly && (
+        <ShareSaveModal
+          isOpen={isShareSaveOpen}
+          activeState={state}
+          projects={workspace.projects}
+          onClose={() => setIsShareSaveOpen(false)}
+          onNotify={showToast}
+          onImportProjectsAsNew={(importedStates) => {
+            const now = new Date().toISOString();
+            const createdProjects: SavedProject[] = importedStates.map((item) => ({
+              id: generateProjectId(),
+              updatedAt: now,
+              state: normalizeProjectState(item),
+            }));
+            if (createdProjects.length === 0) return;
+            setWorkspace((prev) => ({
+              projects: [...prev.projects, ...createdProjects],
+              activeProjectId: createdProjects[createdProjects.length - 1].id,
+            }));
+            setActiveStep(1);
+            setConfirmReset(false);
+          }}
+          onReplaceCurrentProject={(importedState) => {
+            setState(normalizeProjectState(importedState));
+            setActiveStep(1);
+            setConfirmReset(false);
+          }}
+        />
+      )}
 
       {/* Optional AI Document Import Modal */}
-      <AiDocumentImportModal
-        isOpen={isAiImportOpen}
-        onClose={() => setIsAiImportOpen(false)}
-        onApplyToCurrentProject={(importedState) => {
-          setState(normalizeProjectState(importedState));
-          setActiveStep(1);
-          setConfirmReset(false);
-        }}
-        onCreateNewProject={(importedState) => {
-          handleCreateProject(normalizeProjectState(importedState));
-        }}
-      />
+      {!isReadOnly && (
+        <AiDocumentImportModal
+          isOpen={isAiImportOpen}
+          onClose={() => setIsAiImportOpen(false)}
+          onApplyToCurrentProject={(importedState) => {
+            setState(normalizeProjectState(importedState));
+            setActiveStep(1);
+            setConfirmReset(false);
+          }}
+          onCreateNewProject={(importedState) => {
+            handleCreateProject(normalizeProjectState(importedState));
+          }}
+        />
+      )}
 
       {/* Interactive 5-Slide Pitch Presentation Overlay */}
       <PitchViewModal

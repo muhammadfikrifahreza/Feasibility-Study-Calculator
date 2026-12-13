@@ -134,7 +134,7 @@ export const SimpleMarkdown: React.FC<SimpleMarkdownProps> = ({ content }) => {
         i += 1;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc pl-4 space-y-1 text-[13px] sm:text-sm leading-relaxed">
+        <ul key={`ul-${i}`} className="list-disc pl-4 space-y-1 text-[13px] sm:text-sm leading-relaxed text-justify">
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
           ))}
@@ -151,7 +151,7 @@ export const SimpleMarkdown: React.FC<SimpleMarkdownProps> = ({ content }) => {
         i += 1;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal pl-4 space-y-1 text-[13px] sm:text-sm leading-relaxed">
+        <ol key={`ol-${i}`} className="list-decimal pl-4 space-y-1 text-[13px] sm:text-sm leading-relaxed text-justify">
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
           ))}
@@ -182,7 +182,7 @@ export const SimpleMarkdown: React.FC<SimpleMarkdownProps> = ({ content }) => {
 
     if (paraLines.length > 0) {
       blocks.push(
-        <p key={`p-${i}`} className="text-[13px] sm:text-sm leading-relaxed tabular-nums">
+        <p key={`p-${i}`} className="text-[13px] sm:text-sm leading-relaxed tabular-nums text-justify">
           {renderInline(paraLines.join(' '))}
         </p>,
       );

@@ -450,7 +450,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                     <p className="text-sm font-bold text-slate-900 dark:text-white">
                       Hasil Deteksi Siap Diterapkan
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <p className="text-[13px] sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                       {extraction.summary}
                     </p>
                   </div>
@@ -462,7 +462,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                       <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>Catatan & Asumsi Deteksi ({extraction.warnings.length})</span>
                     </div>
-                    <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-200">
+                    <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                       {extraction.warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
                       ))}

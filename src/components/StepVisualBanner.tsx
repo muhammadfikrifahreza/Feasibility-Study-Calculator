@@ -66,7 +66,7 @@ export const StepVisualBanner: React.FC<StepVisualBannerProps> = ({
           <h2 className="text-lg sm:text-[22px] leading-snug font-bold text-[#1C1C1E] dark:text-white mt-0.5">
             {title}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed text-justify">
             {description}
           </p>
         </div>

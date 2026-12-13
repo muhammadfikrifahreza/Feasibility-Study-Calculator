@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Manrope", "DM Sans", sans-serif;
-  --font-sans: "DM Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
@@ -44,7 +44,7 @@
 .font-kpi {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 .no-scrollbar {

@@ -24,6 +24,7 @@ interface ExportReportMenuProps {
   onDownloadCsv?: () => void;
   onPrint?: () => void;
   variant?: 'hero' | 'surface';
+  className?: string;
 }
 
 export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
@@ -36,6 +37,7 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
   onDownloadCsv,
   onPrint,
   variant = 'hero',
+  className = '',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -95,11 +97,11 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
 
   const triggerClass =
     variant === 'hero'
-      ? 'w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75'
-      : 'w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75';
+      ? 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75'
+      : 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75';
 
   return (
-    <div ref={containerRef} className="relative w-full sm:w-auto">
+    <div ref={containerRef} className={`relative w-full sm:w-auto ${className}`}>
       <button
         type="button"
         aria-haspopup="menu"

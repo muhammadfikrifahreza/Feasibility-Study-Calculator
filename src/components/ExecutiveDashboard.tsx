@@ -76,6 +76,7 @@ interface ExecutiveDashboardProps {
   onExplainSection?: (req: AiSectionExplainRequest) => void;
   onChangeDisplayCurrency?: (currency: CurrencyCode) => void;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
+  readOnly?: boolean;
 }
 
 type TrendChartMode = 'cashflow_curve' | 'income_vs_cost';
@@ -103,6 +104,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   onExplainSection,
   onChangeDisplayCurrency,
   onNotify,
+  readOnly = false,
 }) => {
   const [trendMode, setTrendMode] = useState<TrendChartMode>('cashflow_curve');
   const [driverTab, setDriverTab] = useState<DriverCategory>('revenue');
@@ -247,10 +249,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       {/* Band 1: Executive Verdict Hero Banner */}
       <section className="ios-surface relative z-30 transition-colors">
         <div
-          className={`relative rounded-[22px] px-5 py-5 sm:px-7 sm:py-6 text-white transition-all duration-500 ${
+          className={`relative rounded-[22px] px-5 py-5 sm:px-7 sm:py-6 text-white ring-1 ring-inset ring-white/15 transition-all duration-500 ${
             result.overallFeasible
-              ? 'bg-gradient-to-br from-[#0B7268] via-[#059669] to-[#0284C7]'
-              : 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#EA580C]'
+              ? 'bg-gradient-to-br from-[#0B7268] via-[#059669] to-[#0284C7] shadow-[0_12px_32px_rgba(5,150,105,0.18)] dark:shadow-[0_12px_32px_rgba(5,150,105,0.22)]'
+              : 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#EA580C] shadow-[0_12px_32px_rgba(225,29,72,0.18)] dark:shadow-[0_12px_32px_rgba(225,29,72,0.22)]'
           }`}
         >
           <div
@@ -262,7 +264,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           </div>
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="min-w-0 max-w-3xl space-y-1.5">
+            <div className="min-w-0 flex-1 max-w-2xl space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/90 font-medium">
                 <motion.span
                   key={result.overallFeasible ? 'feasible' : 'not-feasible'}
@@ -296,45 +298,23 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight text-white [text-wrap:balance] break-words">
+              <h1 className="text-[22px] sm:text-[28px] lg:text-[30px] leading-tight font-bold tracking-tight text-white [text-wrap:balance] break-words">
                 {state.general.projectName.trim() || 'Proyek Investasi Tanpa Nama'}
               </h1>
 
-              <AutoScrollText
-                as="p"
-                speedPxPerSec={42}
-                className="text-xs sm:text-sm text-white/90 leading-relaxed"
-              >
+              <p className="text-[13px] sm:text-sm text-white/90 leading-relaxed text-justify">
                 {result.conclusion}
-              </AutoScrollText>
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
-              {onChangeDisplayCurrency && (
-                <select
-                  aria-label="Mata uang ringkasan"
-                  value={displayCurrency}
-                  onChange={(e) => onChangeDisplayCurrency(e.target.value as CurrencyCode)}
-                  className="w-full sm:w-auto px-3 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white text-xs sm:text-sm font-bold border border-white/15 focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer"
-                >
-                  {SUPPORTED_CURRENCIES.map((code) => (
-                    <option
-                      key={code}
-                      value={code}
-                      className="text-[#1C1C1E] bg-white dark:bg-[#1C1C1E] dark:text-white"
-                    >
-                      {CURRENCY_META[code].shortLabel}
-                    </option>
-                  ))}
-                </select>
-              )}
+            <div className="grid grid-cols-2 sm:flex sm:flex-nowrap lg:grid lg:grid-cols-2 xl:flex xl:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
               {onOpenAiAdvisor && (
                 <button
                   type="button"
                   onClick={onOpenAiAdvisor}
-                  className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#0F172A] text-xs sm:text-sm font-semibold hover:bg-white/90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <MessageSquareText className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                  <MessageSquareText className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                   <span>Tanya AI</span>
                 </button>
               )}
@@ -342,7 +322,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPitchView}
-                  className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#1C1C1E]/80 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/85 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Presentation className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                   <span>Presentasi</span>
@@ -356,15 +336,22 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 onOpenVideoSummary={onOpenVideoSummary}
                 onOpenVisualAssets={() => onOpenVisualAssets?.('kpi_scorecard')}
                 variant="hero"
+                className={
+                  readOnly
+                    ? 'col-span-2 sm:col-span-1 lg:col-span-2 xl:col-span-1 lg:w-full xl:w-auto'
+                    : 'lg:w-full xl:w-auto'
+                }
               />
-              <button
-                type="button"
-                onClick={() => onNavigateStep(1)}
-                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Edit Input</span>
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateStep(1)}
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Edit Input</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -380,13 +367,13 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       </section>
 
       {/* Helpful Quick-Start Bar when project has no data yet */}
-      {result.totalRevenueNominal === 0 && result.totalInvestmentNominal === 0 && (
+      {!readOnly && result.totalRevenueNominal === 0 && result.totalInvestmentNominal === 0 && (
         <div className="ios-surface px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
           <div>
             <p className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
               Proyek masih kosong — mulai isi data dalam 4 langkah mudah
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed text-justify">
               Lengkapi Info Dasar, Pendapatan, Investasi, dan Biaya Operasional untuk melihat hasil kelayakan secara otomatis.
             </p>
           </div>
@@ -401,25 +388,52 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         </div>
       )}
 
-      {/* Band 2: 4 Separate Vivid KPI Cards */}
+      {/* Band 2: 4 Balanced Executive KPI Cards */}
       <section aria-label="Indikator Utama Kelayakan Investasi" className="space-y-2.5">
-        {onExplainSection && (
+        {(onExplainSection || onChangeDisplayCurrency) && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               4 Indikator Kelayakan Utama
             </span>
-            <ExplainSectionButton
-              label="Jelaskan 4 KPI"
-              title="Jelaskan arti angka NPV, IRR, Payback, dan PI proyek ini dengan AI"
-              testId="explain-exec-kpi"
-              onClick={() =>
-                onExplainSection(buildKpiOverviewExplainRequest(state, result))
-              }
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {onChangeDisplayCurrency && (
+                <label className="inline-flex items-center gap-1.5 rounded-[9px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-[#007AFF]/50">
+                  <span className="font-medium text-slate-500 dark:text-slate-400">
+                    Mata uang:
+                  </span>
+                  <select
+                    aria-label="Mata uang ringkasan"
+                    value={displayCurrency}
+                    onChange={(e) => onChangeDisplayCurrency(e.target.value as CurrencyCode)}
+                    className="bg-transparent font-semibold text-[#1C1C1E] dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    {SUPPORTED_CURRENCIES.map((code) => (
+                      <option
+                        key={code}
+                        value={code}
+                        className="text-[#1C1C1E] bg-white dark:bg-[#1C1C1E] dark:text-white"
+                      >
+                        {CURRENCY_META[code].shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {onExplainSection && (
+                <ExplainSectionButton
+                  label="Jelaskan 4 KPI"
+                  title="Jelaskan arti angka NPV, IRR, Payback, dan PI proyek ini dengan AI"
+                  testId="explain-exec-kpi"
+                  onClick={() =>
+                    onExplainSection(buildKpiOverviewExplainRequest(state, result))
+                  }
+                />
+              )}
+            </div>
           </div>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        {/* 1. NPV — Electric Blue */}
+        {/* 1. NPV — Calm Sky Blue */}
         <motion.div
           data-testid="exec-kpi-npv"
           role="button"
@@ -435,20 +449,26 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0066FF] via-[#2563EB] to-[#1D4ED8] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(37,99,235,0.28)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
+          className="group relative overflow-hidden rounded-[20px] border border-[#BFDBFE]/85 dark:border-[#38BDF8]/20 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#E6F0FF] dark:from-[#122033] dark:via-[#16253A] dark:to-[#101C2C] shadow-[0_2px_10px_rgba(37,99,235,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#60A5FA]/80 dark:hover:border-[#38BDF8]/40 hover:shadow-[0_10px_24px_rgba(37,99,235,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
-          <div
+          <span
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#3B82F6]/75 to-[#38BDF8]/75"
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <Wallet className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="w-7 h-7 rounded-[9px] bg-[#007AFF]/14 dark:bg-[#0A84FF]/22 text-[#0066CC] dark:text-[#64D2FF] flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Net Present Value</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap px-2 py-0.5 rounded-[8px] ${
+                result.isNpvFeasible
+                  ? 'bg-[#34C759]/14 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]'
+                  : 'bg-[#FF3B30]/14 text-[#C81E1E] dark:bg-[#FF453A]/20 dark:text-[#FF6961]'
+              }`}
+            >
               {result.isNpvFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -457,12 +477,19 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isNpvFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5 min-w-0">
-            <AutoScrollText as="p" className="text-lg sm:text-[22px] font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-3.5 min-w-0">
+            <AutoScrollText
+              as="p"
+              className={`text-xl sm:text-[25px] leading-tight font-extrabold font-kpi tabular-nums tracking-tight ${
+                result.npv >= 0
+                  ? 'text-[#0F172A] dark:text-white'
+                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+              }`}
+            >
               <AnimatedNumber value={result.npv} format={(v) => fmtMoney(v)} />
             </AutoScrollText>
             <div className="mt-1 flex items-center justify-between gap-2">
-              <AutoScrollText as="p" className="text-xs text-white/85 font-kpi tabular-nums min-w-0 flex-1">
+              <AutoScrollText as="p" className="text-xs text-slate-600 dark:text-slate-400 font-kpi tabular-nums min-w-0 flex-1">
                 PV Masuk{' '}
                 <AnimatedNumber
                   value={result.pvOperatingInflow}
@@ -470,14 +497,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 />
               </AutoScrollText>
               <ArrowUpRight
-                className="w-3.5 h-3.5 text-white/60 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
                 aria-hidden="true"
               />
             </div>
           </div>
         </motion.div>
 
-        {/* 2. IRR — Royal Purple */}
+        {/* 2. IRR — Calm Soft Lavender */}
         <motion.div
           data-testid="exec-kpi-irr"
           role="button"
@@ -493,20 +520,26 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.05, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#9333EA] via-[#7C3AED] to-[#6D28D9] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(124,58,237,0.28)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D5FF]"
+          className="group relative overflow-hidden rounded-[20px] border border-[#DDD6FE]/85 dark:border-[#A78BFA]/20 bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-[#EDE9FE] dark:from-[#1D1630] dark:via-[#221A37] dark:to-[#181326] shadow-[0_2px_10px_rgba(124,58,237,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#A78BFA]/80 dark:hover:border-[#A78BFA]/40 hover:shadow-[0_10px_24px_rgba(124,58,237,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
         >
-          <div
+          <span
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#8B5CF6]/75 to-[#A855F7]/75"
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="w-7 h-7 rounded-[9px] bg-[#7C3AED]/14 dark:bg-[#8B5CF6]/24 text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>IRR</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap px-2 py-0.5 rounded-[8px] ${
+                result.isIrrFeasible
+                  ? 'bg-[#34C759]/14 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]'
+                  : 'bg-[#FF3B30]/14 text-[#C81E1E] dark:bg-[#FF453A]/20 dark:text-[#FF6961]'
+              }`}
+            >
               {result.isIrrFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -515,12 +548,12 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isIrrFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5 min-w-0">
-            <p className="text-lg sm:text-[22px] font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-3.5 min-w-0">
+            <p className="text-xl sm:text-[25px] leading-tight font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white">
               <AnimatedNumber value={result.irr.value} format={(v) => formatPercent(v)} />
             </p>
             <div className="mt-1 flex items-center justify-between gap-2">
-              <AutoScrollText as="p" className="text-xs text-white/85 font-kpi tabular-nums min-w-0 flex-1">
+              <AutoScrollText as="p" className="text-xs text-slate-600 dark:text-slate-400 font-kpi tabular-nums min-w-0 flex-1">
                 {metrics.irrSpreadPct !== null ? (
                   <>
                     Spread{' '}
@@ -535,14 +568,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 )}
               </AutoScrollText>
               <ArrowUpRight
-                className="w-3.5 h-3.5 text-white/60 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#7C3AED] dark:group-hover:text-[#C4B5FD] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
                 aria-hidden="true"
               />
             </div>
           </div>
         </motion.div>
 
-        {/* 3. Payback Period — Vivid Amber Orange */}
+        {/* 3. Payback Period — Calm Warm Sand */}
         <motion.div
           data-testid="exec-kpi-payback"
           role="button"
@@ -558,20 +591,26 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.1, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#EA580C] via-[#D97706] to-[#B45309] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(217,119,6,0.28)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDE68A]"
+          className="group relative overflow-hidden rounded-[20px] border border-[#FDE68A]/90 dark:border-[#FBBF24]/20 bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF4] to-[#FEF3D1] dark:from-[#261D10] dark:via-[#2B2113] dark:to-[#21190F] shadow-[0_2px_10px_rgba(217,119,6,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#F59E0B]/70 dark:hover:border-[#FBBF24]/40 hover:shadow-[0_10px_24px_rgba(217,119,6,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
         >
-          <div
+          <span
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#F59E0B]/75 to-[#EA580C]/75"
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="w-7 h-7 rounded-[9px] bg-[#F59E0B]/16 dark:bg-[#F59E0B]/22 text-[#B45309] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Payback Period</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap px-2 py-0.5 rounded-[8px] ${
+                result.isPaybackFeasible
+                  ? 'bg-[#34C759]/14 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]'
+                  : 'bg-[#FF9500]/16 text-[#B45309] dark:bg-[#FF9F0A]/22 dark:text-[#FBBF24]'
+              }`}
+            >
               {result.isPaybackFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -580,14 +619,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isPaybackFeasible ? 'Layak' : 'Belum'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5 space-y-1.5 min-w-0">
-            <AutoScrollText as="p" className="text-lg sm:text-[22px] font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-3.5 space-y-1.5 min-w-0">
+            <AutoScrollText as="p" className="text-xl sm:text-[25px] leading-tight font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white">
               {result.simplePayback.formatted}
             </AutoScrollText>
             {metrics.paybackHorizonRatioPct !== null && (
-              <div className="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
                 <motion.div
-                  className="h-full rounded-full bg-white"
+                  className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C]"
                   initial={{ width: 0 }}
                   animate={{ width: `${metrics.paybackHorizonRatioPct}%` }}
                   transition={{ duration: 0.5, ease: SMOOTH_EASE }}
@@ -595,18 +634,18 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </div>
             )}
             <div className="flex items-center justify-between gap-2">
-              <AutoScrollText as="p" className="text-xs text-white/85 font-kpi tabular-nums min-w-0 flex-1">
+              <AutoScrollText as="p" className="text-xs text-slate-600 dark:text-slate-400 font-kpi tabular-nums min-w-0 flex-1">
                 Diskonto: {result.discountedPayback.formatted}
               </AutoScrollText>
               <ArrowUpRight
-                className="w-3.5 h-3.5 text-white/60 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#D97706] dark:group-hover:text-[#FBBF24] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
                 aria-hidden="true"
               />
             </div>
           </div>
         </motion.div>
 
-        {/* 4. Profitability Index — Vivid Emerald Green */}
+        {/* 4. Profitability Index — Calm Soft Mint */}
         <motion.div
           data-testid="exec-kpi-pi"
           role="button"
@@ -622,20 +661,26 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.15, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#059669] via-[#0D9488] to-[#047857] text-white p-4 sm:p-5 flex flex-col justify-between shadow-[0_8px_22px_rgba(5,150,105,0.28)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A7F3D0]"
+          className="group relative overflow-hidden rounded-[20px] border border-[#A7F3D0]/85 dark:border-[#34D399]/20 bg-gradient-to-br from-[#ECFDF5] via-[#F4FCF8] to-[#E0F7EC] dark:from-[#0F261F] dark:via-[#122C24] dark:to-[#0D1F1A] shadow-[0_2px_10px_rgba(5,150,105,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#34D399]/80 dark:hover:border-[#34D399]/40 hover:shadow-[0_10px_24px_rgba(5,150,105,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]"
         >
-          <div
+          <span
             aria-hidden="true"
-            className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12 pointer-events-none"
+            className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#10B981]/75 to-[#0D9488]/75"
           />
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/95">
-              <span className="w-7 h-7 rounded-[9px] bg-white/20 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-4 h-4 text-white" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="w-7 h-7 rounded-[9px] bg-[#10B981]/15 dark:bg-[#30D158]/22 text-[#047857] dark:text-[#30D158] flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4" aria-hidden="true" />
               </span>
               <span>Profitability Index</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-white whitespace-nowrap">
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap px-2 py-0.5 rounded-[8px] ${
+                result.isPiFeasible
+                  ? 'bg-[#34C759]/14 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]'
+                  : 'bg-[#FF3B30]/14 text-[#C81E1E] dark:bg-[#FF453A]/20 dark:text-[#FF6961]'
+              }`}
+            >
               {result.isPiFeasible ? (
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
@@ -644,12 +689,12 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <span>{result.isPiFeasible ? 'Layak' : 'Tidak'}</span>
             </span>
           </div>
-          <div className="relative z-10 mt-3.5 min-w-0">
-            <p className="text-lg sm:text-[22px] font-bold font-kpi tabular-nums tracking-tight text-white">
+          <div className="mt-3.5 min-w-0">
+            <p className="text-xl sm:text-[25px] leading-tight font-extrabold font-kpi tabular-nums tracking-tight text-[#0F172A] dark:text-white">
               <AnimatedNumber value={result.pi} format={(v) => formatIndex(v)} />
             </p>
             <div className="mt-1 flex items-center justify-between gap-2">
-              <AutoScrollText as="p" className="text-xs text-white/85 font-kpi tabular-nums min-w-0 flex-1">
+              <AutoScrollText as="p" className="text-xs text-slate-600 dark:text-slate-400 font-kpi tabular-nums min-w-0 flex-1">
                 {result.pi !== null ? (
                   <>
                     <AnimatedNumber value={result.pi} format={(v) => formatIndex(v)} /> per 1 unit modal
@@ -659,7 +704,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 )}
               </AutoScrollText>
               <ArrowUpRight
-                className="w-3.5 h-3.5 text-white/60 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#059669] dark:group-hover:text-[#30D158] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
                 aria-hidden="true"
               />
             </div>
@@ -730,6 +775,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </div>
               {onExplainSection && (
                 <ExplainSectionButton
+                  compact
                   title={
                     trendMode === 'cashflow_curve'
                       ? 'Jelaskan kurva pemulihan modal & arus kas ini dengan AI'
@@ -754,7 +800,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     )
                   }
                   title="Ekspor grafik ini ke PNG atau SVG"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>PNG/SVG</span>
@@ -906,7 +952,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 Ringkasan efisiensi, profitabilitas &amp; imbal hasil proyek
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {onExplainSection && (
                 <ExplainSectionButton
                   compact
@@ -930,14 +976,6 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   <span>PNG/SVG</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => onNavigateStep(5)}
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>Tabel Arus Kas</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
             </div>
           </div>
 
@@ -1080,6 +1118,20 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </div>
             </div>
           </div>
+
+          <div className="pt-3 mt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs sm:text-sm">
+            <span className="text-slate-500 dark:text-slate-400 font-kpi tabular-nums">
+              Horizon {state.general.duration} tahun operasi
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateStep(5, 'section-cashflow-table')}
+              className="inline-flex items-center gap-1 font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Tabel Arus Kas</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1174,7 +1226,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   type="button"
                   onClick={() => onOpenVisualAssets('driver_breakdown')}
                   title="Ekspor struktur penggerak ini ke PNG atau SVG"
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>PNG/SVG</span>
@@ -1196,14 +1248,16 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum ada komponen bernilai positif untuk kategori ini.
               </p>
-              <button
-                type="button"
-                onClick={() => onNavigateStep(activeDriverTargetStep)}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline cursor-pointer"
-              >
-                <span>Tambah Komponen</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateStep(activeDriverTargetStep)}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline cursor-pointer"
+                >
+                  <span>Tambah Komponen</span>
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-4">
@@ -1239,7 +1293,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-                  <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Total
                   </span>
                   <AutoScrollText
@@ -1302,14 +1356,16 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             <span className="text-slate-500 dark:text-slate-400">
               {activeDrivers.length} komponen tercatat
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigateStep(activeDriverTargetStep)}
-              className="inline-flex items-center gap-1 font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Kelola Data</span>
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => onNavigateStep(activeDriverTargetStep)}
+                className="inline-flex items-center gap-1 font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Kelola Data</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -1325,7 +1381,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   Perbandingan NPV &amp; IRR pada kondisi Pesimis, Moderat, dan Optimis
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {onExplainSection && (
                   <ExplainSectionButton
                     compact
@@ -1349,14 +1405,6 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     <span>PNG/SVG</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onNavigateStep(5)}
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>Simulasi ±30%</span>
-                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </button>
               </div>
             </div>
 
@@ -1412,7 +1460,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       </span>
                     </div>
 
-                    <span className="mt-2.5 block text-xs font-kpi tabular-nums text-slate-400 dark:text-slate-500">
+                    <span className="mt-2.5 block text-xs font-kpi tabular-nums text-slate-500 dark:text-slate-400">
                       Rev {config.revenueDeltaPct >= 0 ? `+${config.revenueDeltaPct}%` : `${config.revenueDeltaPct}%`} · Opex{' '}
                       {config.opexDeltaPct >= 0 ? `+${config.opexDeltaPct}%` : `${config.opexDeltaPct}%`}
                     </span>
@@ -1427,20 +1475,22 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               Risiko: {metrics.totalRisks} tercatat · {customChartsCount} grafik kustom
             </span>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={onOpenChartBuilder}
-                className="inline-flex items-center gap-1 font-semibold text-[#0F766E] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>Buat Grafik</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={onOpenChartBuilder}
+                  className="inline-flex items-center gap-1 font-semibold text-[#0F766E] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Buat Grafik</span>
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigateStep(5)}
                 className="inline-flex items-center gap-1 font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>Detail Lengkap</span>
+                <span>Simulasi ±30%</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>

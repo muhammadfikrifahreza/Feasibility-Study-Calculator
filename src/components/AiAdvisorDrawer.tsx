@@ -583,7 +583,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
               {showEmptyLanding ? (
                 <div className="space-y-4">
                   <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E]/70 px-4 py-3.5 border border-black/[0.05] dark:border-white/[0.08]">
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <p className="text-[13px] sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                       Tanyakan apa saja mengenai proyek{' '}
                       <span className="font-semibold text-[#1C1C1E] dark:text-white">
                         {projectName}
@@ -593,7 +593,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                       aktif.
                     </p>
                     {hasEmptyProjectData && (
-                      <p className="mt-2 text-xs text-[#B45309] dark:text-[#FBBF24] font-medium">
+                      <p className="mt-2 text-xs text-[#B45309] dark:text-[#FBBF24] font-medium leading-relaxed text-justify">
                         Catatan: Data pendapatan dan investasi proyek ini masih kosong (Rp 0). Anda
                         tetap bisa bertanya, atau isi data terlebih dahulu untuk analisis angka nyata.
                       </p>
@@ -612,7 +612,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                         <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Buat Narasi Ringkasan FS Detail</span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
                         Susun laporan naratif lengkap 7 bagian siap salin &amp; unduh PDF: profil proyek,
                         investasi, proyeksi pendapatan &amp; biaya, kelayakan NPV/IRR/Payback/PI,
                         rasio &amp; BEP, batas aman skenario, serta rekomendasi keputusan.

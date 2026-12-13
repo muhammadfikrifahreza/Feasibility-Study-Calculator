@@ -126,7 +126,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
         </div>
       </div>
 
-      <p className="leading-relaxed border border-slate-200 rounded p-2.5 bg-slate-50">
+      <p className="leading-relaxed border border-slate-200 rounded p-2.5 bg-slate-50 text-justify">
         {result.conclusion}
       </p>
 
@@ -191,7 +191,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
                 <td className="py-1 px-2 text-right tabular-nums font-semibold">
                   {formatPrintSwitchingVal(sw.key, sw.criteria.npv)}
                 </td>
-                <td className="py-1 px-2 text-slate-700">{sw.criteria.npv.interpretation}</td>
+                <td className="py-1 px-2 text-slate-700 text-justify">{sw.criteria.npv.interpretation}</td>
               </tr>
             ))}
           </tbody>
@@ -208,13 +208,13 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
             {notes.businessAssumptions.trim() && (
               <div>
                 <div className="font-semibold text-slate-700 mb-0.5">Asumsi Utama Bisnis:</div>
-                <p className="text-slate-700 leading-relaxed">{notes.businessAssumptions}</p>
+                <p className="text-slate-700 leading-relaxed text-justify">{notes.businessAssumptions}</p>
               </div>
             )}
             {notes.targetMarket.trim() && (
               <div>
                 <div className="font-semibold text-slate-700 mb-0.5">Target Pasar & Strategi:</div>
-                <p className="text-slate-700 leading-relaxed">{notes.targetMarket}</p>
+                <p className="text-slate-700 leading-relaxed text-justify">{notes.targetMarket}</p>
               </div>
             )}
           </div>
@@ -232,7 +232,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
                   <tr key={r.id}>
                     <td className="py-1 px-2">{r.risk || '—'}</td>
                     <td className="py-1 px-2 text-center font-semibold">{r.level}</td>
-                    <td className="py-1 px-2">{r.mitigation || '—'}</td>
+                    <td className="py-1 px-2 text-justify">{r.mitigation || '—'}</td>
                   </tr>
                 ))}
               </tbody>

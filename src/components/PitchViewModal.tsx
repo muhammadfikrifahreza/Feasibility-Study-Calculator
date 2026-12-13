@@ -406,7 +406,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                   Ringkasan Kesimpulan
                 </h3>
-                <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                   {result.conclusion}
                 </p>
               </div>
@@ -680,7 +680,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                     Asumsi Operasional Utama
                   </h3>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                     {state.notes?.businessAssumptions.trim() ||
                       'Belum ada catatan asumsi operasional yang ditambahkan.'}
                   </p>
@@ -689,7 +689,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                     Target Pasar & Strategi
                   </h3>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                     {state.notes?.targetMarket.trim() ||
                       'Belum ada catatan target pasar yang ditambahkan.'}
                   </p>
