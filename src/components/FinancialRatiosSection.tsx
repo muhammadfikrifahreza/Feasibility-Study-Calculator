@@ -422,7 +422,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       stroke="#34C759"
                       strokeWidth={2.5}
                       dot={{ r: 3.5 }}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -430,7 +430,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       stroke="#007AFF"
                       strokeWidth={2.5}
                       dot={{ r: 3.5 }}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -439,7 +439,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       strokeWidth={2}
                       strokeDasharray="5 3"
                       dot={{ r: 3 }}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                   </LineChart>
                 ) : (
@@ -483,19 +483,19 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                       dataKey="ROIC (%)"
                       fill="#7C3AED"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                     <Bar
                       dataKey="ROA (%)"
                       fill="#0EA5E9"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                     <Bar
                       dataKey="Return atas CapEx (%)"
                       fill="#10B981"
                       radius={[5, 5, 0, 0]}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                   </BarChart>
                 )}
@@ -571,7 +571,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
               </thead>
               <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
                 {/* EBITDA Margin */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       EBITDA Margin
@@ -608,7 +608,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* EBIT Margin */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       EBIT (Operating) Margin
@@ -645,7 +645,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* Net Profit Margin */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-semibold text-slate-900 dark:text-white border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Net Profit Margin
@@ -682,7 +682,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* Operating Cost Ratio (BOPO) */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Rasio Biaya Ops (BOPO)
@@ -718,7 +718,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* ROIC */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       ROIC (Return on Invested Capital)
@@ -757,7 +757,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* ROA */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       ROA (Return on Net Assets)
@@ -794,7 +794,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* Annual Return on Gross CapEx */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Return atas Investasi Awal
@@ -831,7 +831,7 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
                 </tr>
 
                 {/* Cash Conversion */}
-                <tr className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/45">
+                <tr className="ios-table-row">
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 sm:py-2.5 px-2.5 sm:px-3 font-medium text-slate-800 dark:text-slate-200 border-r border-black/[0.06] dark:border-white/[0.08]">
                     <div className="w-[110px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug break-words">
                       Rasio Konversi Kas (OCF/EBITDA)

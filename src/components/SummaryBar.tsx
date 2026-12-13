@@ -10,9 +10,10 @@ import {
   formatIndex,
   formatPercent,
 } from '../utils/formatters';
+import { AnimatePresence, motion } from 'motion/react';
 import { InfoTooltip } from './InfoTooltip';
 import { AutoScrollText } from './AutoScrollText';
-import { AnimatedNumber } from './MotionPrimitives';
+import { AnimatedNumber, SMOOTH_EASE } from './MotionPrimitives';
 
 interface SummaryBarProps {
   result: FeasibilityResult;
@@ -35,25 +36,32 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
   return (
     <section
       aria-label="Ringkasan Indikator Kelayakan Real-Time"
-      className="bg-white/92 dark:bg-[#1C1C1E]/92 backdrop-blur-2xl border-b border-black/[0.06] dark:border-white/[0.08] sticky top-0 z-30 print:hidden transition-colors"
+      className="ios-glass-bar border-b sticky top-0 z-30 print:hidden transition-colors"
     >
       <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2 flex items-center justify-between gap-x-3 sm:gap-x-5">
         {/* Left: Status & Active Project Context */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
-          <span
-            className={`inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 ${
-              result.overallFeasible
-                ? 'text-[#15803D] dark:text-[#30D158]'
-                : 'text-[#C81E1E] dark:text-[#FF6961]'
-            }`}
-          >
-            {result.overallFeasible ? (
-              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#34C759] dark:text-[#30D158] shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0" aria-hidden="true" />
-            )}
-            <span>{result.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK'}</span>
-          </span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={result.overallFeasible ? 'feasible' : 'not-feasible'}
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 ${
+                result.overallFeasible
+                  ? 'text-[#15803D] dark:text-[#30D158]'
+                  : 'text-[#C81E1E] dark:text-[#FF6961]'
+              }`}
+            >
+              {result.overallFeasible ? (
+                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#34C759] dark:text-[#30D158] shrink-0" aria-hidden="true" />
+              ) : (
+                <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0" aria-hidden="true" />
+              )}
+              <span>{result.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK'}</span>
+            </motion.span>
+          </AnimatePresence>
 
           <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
             ·

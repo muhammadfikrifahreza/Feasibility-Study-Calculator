@@ -502,10 +502,10 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.24, ease: SMOOTH_EASE }}
-            className="relative z-10 w-full sm:w-[490px] md:w-[540px] h-full bg-white dark:bg-[#1C1C1E] border-l border-black/[0.08] dark:border-white/[0.1] shadow-[-12px_0_40px_rgba(0,0,0,0.16)] flex flex-col"
+            className="relative z-10 w-full sm:w-[490px] md:w-[540px] h-full ios-glass-popover border-l border-white/75 dark:border-white/[0.14] border-y-0 border-r-0 flex flex-col"
           >
             {/* Header */}
-            <div className="px-4 sm:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-5 py-3.5 bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="w-8 h-8 rounded-[10px] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center shrink-0">
@@ -544,8 +544,8 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                       title="Lihat rekomendasi pertanyaan"
                       className={`inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-[11px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         showRecommendationsPanel
-                          ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF]'
-                          : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C]'
+                          ? 'bg-[#007AFF]/14 dark:bg-[#0A84FF]/24 text-[#007AFF] dark:text-[#64D2FF] border border-[#007AFF]/30'
+                          : 'ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14]'
                       }`}
                     >
                       <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -557,7 +557,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                       onClick={handleResetChat}
                       title="Mulai percakapan baru"
                       aria-label="Mulai percakapan baru"
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors shrink-0 cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -568,7 +568,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Tutup panel Tanya AI"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] ios-glass-control text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -582,7 +582,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
             >
               {showEmptyLanding ? (
                 <div className="space-y-4">
-                  <div className="rounded-[16px] bg-[#F5F5F7] dark:bg-[#2C2C2E]/70 px-4 py-3.5 border border-black/[0.05] dark:border-white/[0.08]">
+                  <div className="rounded-[16px] ios-glass-tile px-4 py-3.5">
                     <p className="text-[13px] sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify">
                       Tanyakan apa saja mengenai proyek{' '}
                       <span className="font-semibold text-[#1C1C1E] dark:text-white">
@@ -641,13 +641,17 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      {recommendedQuestions.map((rec) => (
-                        <button
+                      {recommendedQuestions.map((rec, idx) => (
+                        <motion.button
                           key={rec.id}
                           type="button"
                           disabled={isStreaming}
                           onClick={() => void sendQuestion(rec.question)}
-                          className="w-full text-left px-3.5 py-3 min-h-[44px] rounded-[14px] border border-black/[0.07] dark:border-white/[0.1] bg-white dark:bg-[#2C2C2E]/50 hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/60 hover:bg-[#007AFF]/[0.03] dark:hover:bg-[#0A84FF]/[0.08] active:scale-[0.99] transition-all flex items-center justify-between gap-3 group disabled:opacity-50 cursor-pointer"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2), ease: SMOOTH_EASE }}
+                          whileTap={{ scale: 0.985 }}
+                          className="w-full text-left px-3.5 py-3 min-h-[44px] rounded-[14px] ios-glass-tile hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/60 hover:bg-[#007AFF]/[0.05] dark:hover:bg-[#0A84FF]/[0.1] transition-colors flex items-center justify-between gap-3 group disabled:opacity-50 cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 space-y-0.5">
                             <span className="block text-[11px] font-semibold text-[#007AFF] dark:text-[#64D2FF]">
@@ -658,10 +662,10 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                             </span>
                           </div>
                           <ArrowUpRight
-                            className="w-4 h-4 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF] shrink-0 transition-colors"
+                            className="w-4 h-4 text-slate-400 group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                             aria-hidden="true"
                           />
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
@@ -674,8 +678,15 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
 
                     if (isUser) {
                       return (
-                        <div key={msg.id} className="flex justify-end">
-                          <div className="max-w-[86%] rounded-[18px] rounded-br-[6px] bg-[#007AFF] dark:bg-[#0A84FF] text-white px-4 py-2.5 text-[13px] sm:text-sm leading-relaxed shadow-[0_2px_8px_rgba(0,122,255,0.18)]">
+                        <motion.div
+                          key={msg.id}
+                          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                          style={{ transformOrigin: 'bottom right' }}
+                          className="flex justify-end"
+                        >
+                          <div className="max-w-[86%] rounded-[18px] rounded-br-[6px] bg-[#007AFF] dark:bg-[#0A84FF] text-white px-4 py-2.5 text-[13px] sm:text-sm leading-relaxed shadow-[0_2px_10px_rgba(0,122,255,0.22)]">
                             {msg.sectionTitle && (
                               <span className="block text-[11px] font-semibold text-white/80 mb-0.5">
                                 Fokus: {msg.sectionTitle}
@@ -683,30 +694,55 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                             )}
                             <span>{msg.text}</span>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     }
 
                     return (
-                      <div key={msg.id} className="flex flex-col items-start gap-1.5">
-                        <div className="w-full rounded-[18px] rounded-bl-[6px] bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.05] dark:border-white/[0.08] text-[#1C1C1E] dark:text-slate-100 px-4 py-3">
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.24, ease: SMOOTH_EASE }}
+                        style={{ transformOrigin: 'bottom left' }}
+                        className="flex flex-col items-start gap-1.5"
+                      >
+                        <div className="w-full rounded-[18px] rounded-bl-[6px] ios-glass-tile text-[#1C1C1E] dark:text-slate-100 px-4 py-3">
                           {msg.text ? (
                             <SimpleMarkdown content={msg.text} />
                           ) : (
-                            <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-300 py-0.5">
-                              <Loader2 className="w-4 h-4 animate-spin text-[#007AFF]" aria-hidden="true" />
+                            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-500 dark:text-slate-300 py-0.5">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-[#007AFF]/10 dark:bg-[#0A84FF]/20" aria-hidden="true">
+                                <span
+                                  className="ios-typing-dot w-1.5 h-1.5 rounded-full bg-[#007AFF] dark:bg-[#64D2FF]"
+                                  style={{ animationDelay: '0ms' }}
+                                />
+                                <span
+                                  className="ios-typing-dot w-1.5 h-1.5 rounded-full bg-[#007AFF] dark:bg-[#64D2FF]"
+                                  style={{ animationDelay: '160ms' }}
+                                />
+                                <span
+                                  className="ios-typing-dot w-1.5 h-1.5 rounded-full bg-[#007AFF] dark:bg-[#64D2FF]"
+                                  style={{ animationDelay: '320ms' }}
+                                />
+                              </span>
                               <span>Menelaah data proyek Anda...</span>
                             </div>
                           )}
                         </div>
 
                         {(!isStreaming || !isLastModel) && msg.text && (
-                          <div className="flex flex-wrap items-center gap-3 px-1">
+                          <motion.div
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                            className="flex flex-wrap items-center gap-3 px-1"
+                          >
                             <button
                               type="button"
                               disabled={exportingPdfId === msg.id}
                               onClick={() => void handleDownloadNarrativePdf(msg.id, msg.text, msg.mode)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[9px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-[11px] font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 transition-colors cursor-pointer disabled:opacity-60"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[9px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-[11px] font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 active:scale-[0.96] transition-all cursor-pointer disabled:opacity-60"
                             >
                               {exportingPdfId === msg.id ? (
                                 <>
@@ -714,10 +750,15 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                                   <span>Membuat PDF...</span>
                                 </>
                               ) : exportedPdfId === msg.id ? (
-                                <>
+                                <motion.span
+                                  key="pdf-done"
+                                  initial={{ scale: 0.9, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  className="inline-flex items-center gap-1"
+                                >
                                   <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#30D158]" aria-hidden="true" />
                                   <span className="text-[#15803D] dark:text-[#30D158]">PDF Diunduh</span>
-                                </>
+                                </motion.span>
                               ) : (
                                 <>
                                   <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -728,31 +769,47 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleCopyAnswer(msg.id, msg.text)}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white active:scale-[0.96] transition-all cursor-pointer"
                             >
-                              {copiedId === msg.id ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#30D158]" aria-hidden="true" />
-                                  <span className="text-[#15803D] dark:text-[#30D158]">Tersalin</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Salin jawaban</span>
-                                </>
-                              )}
+                              <AnimatePresence mode="wait" initial={false}>
+                                {copiedId === msg.id ? (
+                                  <motion.span
+                                    key="copied"
+                                    initial={{ opacity: 0, scale: 0.88 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.88 }}
+                                    transition={{ duration: 0.14, ease: SMOOTH_EASE }}
+                                    className="inline-flex items-center gap-1"
+                                  >
+                                    <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#30D158]" aria-hidden="true" />
+                                    <span className="text-[#15803D] dark:text-[#30D158]">Tersalin</span>
+                                  </motion.span>
+                                ) : (
+                                  <motion.span
+                                    key="copy"
+                                    initial={{ opacity: 0, scale: 0.92 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.92 }}
+                                    transition={{ duration: 0.14, ease: SMOOTH_EASE }}
+                                    className="inline-flex items-center gap-1"
+                                  >
+                                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Salin jawaban</span>
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadMarkdownText(msg.text)}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white active:scale-[0.96] transition-all cursor-pointer"
                             >
                               <Download className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Unduh .txt</span>
                             </button>
-                          </div>
+                          </motion.div>
                         )}
-                      </div>
+                      </motion.div>
                     );
                   })}
 
@@ -800,7 +857,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                             key={sug.id}
                             type="button"
                             onClick={() => void sendQuestion(sug.question)}
-                            className="w-full text-left px-3 py-2 min-h-[40px] rounded-[12px] border border-black/[0.07] dark:border-white/[0.1] bg-white dark:bg-[#2C2C2E]/40 hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/60 hover:bg-[#007AFF]/[0.03] dark:hover:bg-[#0A84FF]/[0.08] transition-all flex items-center justify-between gap-2.5 group cursor-pointer"
+                            className="w-full text-left px-3 py-2 min-h-[40px] rounded-[12px] ios-glass-tile hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/60 hover:bg-[#007AFF]/[0.05] dark:hover:bg-[#0A84FF]/[0.1] transition-all flex items-center justify-between gap-2.5 group cursor-pointer"
                           >
                             <span className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
                               {sug.question}
@@ -821,7 +878,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
             {/* Footer Composer */}
             <form
               onSubmit={handleSubmit}
-              className="px-4 sm:px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E] shrink-0 space-y-1.5"
+              className="px-4 sm:px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl shrink-0 space-y-1.5"
             >
               <div className="flex items-end gap-2">
                 <textarea
@@ -835,7 +892,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                   onKeyDown={handleKeyDown}
                   placeholder="Tanyakan apa saja tentang data FS proyek ini..."
                   aria-label="Pertanyaan mengenai studi kelayakan proyek"
-                  className="flex-1 resize-none rounded-[14px] border border-black/[0.09] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 min-h-[44px] max-h-[120px] text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                  className="flex-1 resize-none rounded-[14px] ios-glass-control px-3.5 py-2.5 min-h-[44px] max-h-[120px] text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                 />
                 {isStreaming ? (
                   <button

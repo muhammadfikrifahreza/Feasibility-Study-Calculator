@@ -192,7 +192,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
               innerRadius="50%"
               outerRadius="80%"
               paddingAngle={3}
-              isAnimationActive={false}
+              isAnimationActive animationDuration={520} animationEasing="ease-out"
             >
               {dataset.donutData.map((entry) => (
                 <Cell key={entry.name} fill={entry.color} stroke="none" />
@@ -257,7 +257,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
                 stroke={s.color}
                 strokeWidth={2.5}
                 dot={{ r: 3.5 }}
-                isAnimationActive={false}
+                isAnimationActive animationDuration={520} animationEasing="ease-out"
               />
             ))}
           </LineChart>
@@ -306,7 +306,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
                 fill={s.color}
                 fillOpacity={isDark ? 0.24 : 0.16}
                 strokeWidth={2.25}
-                isAnimationActive={false}
+                isAnimationActive animationDuration={520} animationEasing="ease-out"
               />
             ))}
           </AreaChart>
@@ -353,7 +353,7 @@ const ChartVisualRenderer: React.FC<ChartVisualRendererProps> = ({
               fill={s.color}
               stackId={isStacked ? 'stack' : undefined}
               radius={isStacked ? [2, 2, 0, 0] : [5, 5, 0, 0]}
-              isAnimationActive={false}
+              isAnimationActive animationDuration={520} animationEasing="ease-out"
             />
           ))}
         </BarChart>
@@ -413,7 +413,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
   return (
     <div
       data-testid={`saved-custom-chart-${chart.id}`}
-      className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F9F9FB] dark:bg-[#2C2C2E]/55 p-4 flex flex-col gap-3 transition-colors"
+      className="rounded-[18px] ios-glass-tile p-4 flex flex-col gap-3 transition-colors"
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="min-w-[200px] flex-1">
@@ -445,7 +445,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
             onClick={handleDownloadPng}
             title="Unduh gambar PNG"
             aria-label={`Unduh PNG ${chart.title}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] ios-glass-control text-xs font-medium text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {downloaded ? (
               <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
@@ -460,7 +460,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
             onClick={handleDownloadSvg}
             title="Unduh vektor SVG"
             aria-label={`Unduh SVG ${chart.title}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-[#7E22CE] dark:text-[#C084FC] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] ios-glass-control text-xs font-medium text-[#7E22CE] dark:text-[#C084FC] hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>SVG</span>
@@ -473,7 +473,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
                 onClick={() => onEdit(chart)}
                 title="Edit grafik"
                 aria-label={`Edit ${chart.title}`}
-                className="p-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#007AFF] dark:hover:text-[#64D2FF] transition-colors cursor-pointer"
+                className="p-1.5 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#007AFF] dark:hover:text-[#64D2FF] transition-colors cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -483,7 +483,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
                 onClick={() => onDuplicate(chart)}
                 title="Duplikat grafik"
                 aria-label={`Duplikat ${chart.title}`}
-                className="p-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#5856D6] dark:hover:text-[#A78BFA] transition-colors cursor-pointer"
+                className="p-1.5 rounded-[10px] ios-glass-control text-slate-600 dark:text-slate-300 hover:text-[#5856D6] dark:hover:text-[#A78BFA] transition-colors cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -493,7 +493,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
                 onClick={() => onDelete(chart.id)}
                 title="Hapus grafik"
                 aria-label={`Hapus ${chart.title}`}
-                className="p-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-slate-500 dark:text-slate-400 hover:text-[#FF3B30] dark:hover:text-[#FF453A] transition-colors cursor-pointer"
+                className="p-1.5 rounded-[10px] ios-glass-control text-slate-500 dark:text-slate-400 hover:text-[#FF3B30] dark:hover:text-[#FF453A] transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -671,7 +671,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
 
       {/* Live Chart Studio */}
       <CollapsibleContent isOpen={isEditorOpen}>
-        <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] bg-[#F5F5F7]/75 dark:bg-[#2C2C2E]/45 p-4 sm:p-5 space-y-5">
+        <div className="rounded-[20px] ios-glass-tile p-4 sm:p-5 space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Controls */}
             <div className="lg:col-span-5 space-y-4">
@@ -725,7 +725,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                 <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                   Jenis Grafik
                 </span>
-                <div className="grid grid-cols-5 gap-1 bg-white dark:bg-[#1C1C1E] p-1 rounded-[12px] border border-black/[0.06] dark:border-white/[0.08]">
+                <div className="grid grid-cols-5 gap-1 ios-glass-nav p-1 rounded-[12px]">
                   {CHART_TYPE_OPTIONS.map((opt) => {
                     const Icon = opt.icon;
                     const active = draft.chartType === opt.type;
@@ -882,7 +882,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
 
             {/* Right Live Preview */}
             <div className="lg:col-span-7 space-y-3">
-              <div className="rounded-[18px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
+              <div className="rounded-[18px] ios-glass-tile p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#007AFF] dark:text-[#64D2FF] block">
@@ -956,13 +956,13 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
       {/* Saved Charts Gallery or Quick Preset Starter */}
       {charts.length === 0 && !isEditorOpen ? (
         readOnly ? (
-          <div className="rounded-[18px] border border-dashed border-black/10 dark:border-white/15 bg-[#F9F9FB] dark:bg-[#2C2C2E]/35 p-5">
+          <div className="rounded-[18px] border border-dashed border-black/15 dark:border-white/20 bg-white/40 dark:bg-white/[0.03] backdrop-blur-md p-5">
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               Belum ada grafik kustom yang dibuat pada proyek ini.
             </p>
           </div>
         ) : (
-        <div className="rounded-[18px] border border-dashed border-black/10 dark:border-white/15 bg-[#F9F9FB] dark:bg-[#2C2C2E]/35 p-5 space-y-4">
+        <div className="rounded-[18px] border border-dashed border-black/15 dark:border-white/20 bg-white/40 dark:bg-white/[0.03] backdrop-blur-md p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h4 className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
@@ -982,7 +982,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                   key={presetKey}
                   type="button"
                   onClick={() => handleOpenNew(presetKey)}
-                  className="text-left rounded-[14px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-3.5 hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 transition-all group cursor-pointer"
+                  className="text-left rounded-[14px] ios-glass-tile p-3.5 hover:border-[#007AFF]/45 dark:hover:border-[#0A84FF]/55 transition-all group cursor-pointer"
                 >
                   <span className="block text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF]">
                     {meta.label}

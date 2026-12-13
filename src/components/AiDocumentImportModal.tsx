@@ -181,10 +181,10 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="w-full max-w-4xl max-h-[90vh] bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-[26px] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden"
+            className="w-full max-w-4xl max-h-[90vh] ios-glass-popover rounded-[26px] flex flex-col overflow-hidden"
           >
         {/* Modal Header */}
-        <div className="bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#5856D6] to-[#007AFF] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Sparkles className="w-5 h-5" aria-hidden="true" />
@@ -208,7 +208,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
             onClick={onClose}
             disabled={isLoading}
             aria-label="Tutup dialog impor dokumen"
-            className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#3A3A3C] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#48484A] flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full ios-glass-control text-slate-600 dark:text-slate-300 hover:bg-white/85 dark:hover:bg-white/[0.14] flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -227,7 +227,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
               className="space-y-4"
             >
               {/* Source mode segmented control */}
-              <div className="inline-flex rounded-xl bg-[#E5E5EA] dark:bg-[#2C2C2E] p-1">
+              <div className="inline-flex rounded-xl ios-glass-nav p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -245,7 +245,7 @@ export const AiDocumentImportModal: React.FC<AiDocumentImportModalProps> = ({
                       layoutId="ai-import-tab"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#3A3A3C] shadow-sm"
+                      className="absolute inset-0 rounded-[9px] bg-white/95 dark:bg-white/[0.16] shadow-sm"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">

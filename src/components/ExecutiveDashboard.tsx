@@ -249,18 +249,19 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       {/* Band 1: Executive Verdict Hero Banner */}
       <section className="ios-surface relative z-30 transition-colors">
         <div
-          className={`relative rounded-[22px] px-5 py-5 sm:px-7 sm:py-6 text-white ring-1 ring-inset ring-white/15 transition-all duration-500 ${
+          className={`group relative rounded-[22px] px-5 py-5 sm:px-7 sm:py-6 text-white backdrop-blur-2xl ring-1 ring-inset ring-white/25 transition-all duration-500 ${
             result.overallFeasible
-              ? 'bg-gradient-to-br from-[#0B7268] via-[#059669] to-[#0284C7] shadow-[0_12px_32px_rgba(5,150,105,0.18)] dark:shadow-[0_12px_32px_rgba(5,150,105,0.22)]'
-              : 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#EA580C] shadow-[0_12px_32px_rgba(225,29,72,0.18)] dark:shadow-[0_12px_32px_rgba(225,29,72,0.22)]'
+              ? 'bg-gradient-to-br from-[#0B7268]/92 via-[#059669]/88 to-[#0284C7]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_36px_rgba(5,150,105,0.22)]'
+              : 'bg-gradient-to-br from-[#BE123C]/92 via-[#E11D48]/88 to-[#EA580C]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_36px_rgba(225,29,72,0.22)]'
           }`}
         >
           <div
             aria-hidden="true"
             className="absolute inset-0 overflow-hidden rounded-[22px] pointer-events-none"
           >
-            <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/10" />
-            <div className="absolute right-36 -bottom-16 w-36 h-36 rounded-full bg-white/10" />
+            <div className="ios-hero-orb-a absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/14 blur-xl" />
+            <div className="ios-hero-orb-b absolute right-36 -bottom-16 w-36 h-36 rounded-full bg-white/12 blur-lg" />
+            <div className="ios-hero-sheen print:hidden" />
           </div>
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -312,7 +313,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAiAdvisor}
-                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/16 backdrop-blur-md text-white border border-white/25 text-xs sm:text-sm font-semibold hover:bg-white/25 active:scale-[0.965] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <MessageSquareText className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                   <span>Tanya AI</span>
@@ -322,7 +323,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPitchView}
-                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/16 backdrop-blur-md text-white border border-white/25 text-xs sm:text-sm font-semibold hover:bg-white/25 active:scale-[0.965] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Presentation className="w-4 h-4 text-[#64D2FF]" aria-hidden="true" />
                   <span>Presentasi</span>
@@ -346,7 +347,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateStep(1)}
-                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-black/25 backdrop-blur-md text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-black/35 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="w-full sm:w-auto lg:w-full xl:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white/16 backdrop-blur-md text-white border border-white/25 text-xs sm:text-sm font-semibold hover:bg-white/25 active:scale-[0.965] transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Edit Input</span>
@@ -397,7 +398,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {onChangeDisplayCurrency && (
-                <label className="inline-flex items-center gap-1.5 rounded-[9px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] px-2.5 py-1.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:ring-2 focus-within:ring-[#007AFF]/50">
+                <label className="inline-flex items-center gap-1.5 rounded-[10px] ios-glass-control px-2.5 py-1.5 text-xs focus-within:ring-2 focus-within:ring-[#007AFF]/50">
                   <span className="font-medium text-slate-500 dark:text-slate-400">
                     Mata uang:
                   </span>
@@ -448,8 +449,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           }}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
           transition={{ duration: 0.28, delay: 0, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] border border-[#BFDBFE]/85 dark:border-[#38BDF8]/20 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#E6F0FF] dark:from-[#122033] dark:via-[#16253A] dark:to-[#101C2C] shadow-[0_2px_10px_rgba(37,99,235,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#60A5FA]/80 dark:hover:border-[#38BDF8]/40 hover:shadow-[0_10px_24px_rgba(37,99,235,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+          className="group relative overflow-hidden rounded-[20px] border border-white/80 dark:border-[#38BDF8]/25 bg-gradient-to-br from-[#EFF6FF]/78 via-white/62 to-[#DBEAFE]/72 dark:from-[#162742]/74 dark:via-[#142035]/62 dark:to-[#0E192B]/74 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-4px_rgba(37,99,235,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-6px_rgba(0,0,0,0.45)] p-4 sm:p-5 flex flex-col justify-between transition-colors duration-200 hover:border-[#60A5FA]/80 dark:hover:border-[#38BDF8]/45 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_28px_rgba(37,99,235,0.14)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
           <span
             aria-hidden="true"
@@ -519,8 +522,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           }}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
           transition={{ duration: 0.28, delay: 0.05, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] border border-[#DDD6FE]/85 dark:border-[#A78BFA]/20 bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-[#EDE9FE] dark:from-[#1D1630] dark:via-[#221A37] dark:to-[#181326] shadow-[0_2px_10px_rgba(124,58,237,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#A78BFA]/80 dark:hover:border-[#A78BFA]/40 hover:shadow-[0_10px_24px_rgba(124,58,237,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
+          className="group relative overflow-hidden rounded-[20px] border border-white/80 dark:border-[#A78BFA]/25 bg-gradient-to-br from-[#F5F3FF]/78 via-white/62 to-[#EDE9FE]/72 dark:from-[#211839]/74 dark:via-[#1E1731]/62 dark:to-[#161124]/74 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-4px_rgba(124,58,237,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-6px_rgba(0,0,0,0.45)] p-4 sm:p-5 flex flex-col justify-between transition-colors duration-200 hover:border-[#A78BFA]/80 dark:hover:border-[#A78BFA]/45 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_28px_rgba(124,58,237,0.14)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
         >
           <span
             aria-hidden="true"
@@ -590,8 +595,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           }}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
           transition={{ duration: 0.28, delay: 0.1, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] border border-[#FDE68A]/90 dark:border-[#FBBF24]/20 bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF4] to-[#FEF3D1] dark:from-[#261D10] dark:via-[#2B2113] dark:to-[#21190F] shadow-[0_2px_10px_rgba(217,119,6,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#F59E0B]/70 dark:hover:border-[#FBBF24]/40 hover:shadow-[0_10px_24px_rgba(217,119,6,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+          className="group relative overflow-hidden rounded-[20px] border border-white/80 dark:border-[#FBBF24]/25 bg-gradient-to-br from-[#FFFBEB]/78 via-white/62 to-[#FEF3C7]/72 dark:from-[#2B2111]/74 dark:via-[#261D11]/62 dark:to-[#1D160D]/74 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-4px_rgba(217,119,6,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-6px_rgba(0,0,0,0.45)] p-4 sm:p-5 flex flex-col justify-between transition-colors duration-200 hover:border-[#F59E0B]/70 dark:hover:border-[#FBBF24]/45 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_28px_rgba(217,119,6,0.14)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
         >
           <span
             aria-hidden="true"
@@ -660,8 +667,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           }}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
           transition={{ duration: 0.28, delay: 0.15, ease: SMOOTH_EASE }}
-          className="group relative overflow-hidden rounded-[20px] border border-[#A7F3D0]/85 dark:border-[#34D399]/20 bg-gradient-to-br from-[#ECFDF5] via-[#F4FCF8] to-[#E0F7EC] dark:from-[#0F261F] dark:via-[#122C24] dark:to-[#0D1F1A] shadow-[0_2px_10px_rgba(5,150,105,0.06)] dark:shadow-none p-4 sm:p-5 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 hover:border-[#34D399]/80 dark:hover:border-[#34D399]/40 hover:shadow-[0_10px_24px_rgba(5,150,105,0.10)] active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]"
+          className="group relative overflow-hidden rounded-[20px] border border-white/80 dark:border-[#34D399]/25 bg-gradient-to-br from-[#ECFDF5]/78 via-white/62 to-[#D1FAE5]/72 dark:from-[#102B23]/74 dark:via-[#112620]/62 dark:to-[#0C1C17]/74 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-4px_rgba(5,150,105,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-6px_rgba(0,0,0,0.45)] p-4 sm:p-5 flex flex-col justify-between transition-colors duration-200 hover:border-[#34D399]/80 dark:hover:border-[#34D399]/45 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_28px_rgba(5,150,105,0.14)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]"
         >
           <span
             aria-hidden="true"
@@ -733,7 +742,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+              <div className="flex items-center gap-1 p-1 rounded-[11px] ios-glass-nav shrink-0">
                 <button
                   type="button"
                   onClick={() => setTrendMode('cashflow_curve')}
@@ -748,7 +757,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       layoutId="exec-trend-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/95 dark:bg-white/[0.16] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Arus Kas</span>
@@ -767,7 +776,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       layoutId="exec-trend-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/95 dark:bg-white/[0.16] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Laba Rugi</span>
@@ -800,7 +809,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     )
                   }
                   title="Ekspor grafik ini ke PNG atau SVG"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>PNG/SVG</span>
@@ -871,7 +880,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     fill="#007AFF"
                     fillOpacity={0.78}
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Area
                     type="monotone"
@@ -879,7 +888,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     stroke="#34C759"
                     strokeWidth={2.5}
                     fill="url(#execCumulativeFill)"
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Line
                     type="monotone"
@@ -888,7 +897,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     strokeWidth={2}
                     strokeDasharray="5 3"
                     dot={{ r: 3 }}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -919,19 +928,19 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     dataKey="Pendapatan"
                     fill="#34C759"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="Biaya Operasional"
                     fill="#FF9500"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="Laba Bersih"
                     fill="#007AFF"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -970,7 +979,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   type="button"
                   onClick={() => onOpenVisualAssets('financial_ratios')}
                   title="Ekspor kartu rasio ini ke PNG atau SVG"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>PNG/SVG</span>
@@ -981,7 +990,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
 
           <div className="grid grid-cols-2 gap-3 pt-4 flex-1">
             {/* 1. EBITDA Margin */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Margin EBITDA
               </span>
@@ -1006,7 +1015,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 2. Net Profit Margin */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Margin Laba Bersih
               </span>
@@ -1031,7 +1040,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 3. Total ROI */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 ROI Kumulatif
               </span>
@@ -1056,7 +1065,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 4. Opex Ratio */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Opex Ratio
               </span>
@@ -1081,7 +1090,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 5. CAGR Pendapatan */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 CAGR Pendapatan
               </span>
@@ -1101,7 +1110,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             {/* 6. Sisa Masa Produktif */}
-            <div className="rounded-[16px] bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65 p-3.5 flex flex-col justify-between">
+            <div className="rounded-[16px] ios-glass-tile p-3.5 flex flex-col justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Masa Produktif
               </span>
@@ -1150,7 +1159,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+              <div className="flex items-center gap-1 p-1 rounded-[12px] ios-glass-nav shrink-0">
                 <button
                   type="button"
                   onClick={() => setDriverTab('revenue')}
@@ -1165,7 +1174,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       layoutId="exec-driver-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/95 dark:bg-white/[0.16] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Pendapatan</span>
@@ -1184,7 +1193,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       layoutId="exec-driver-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/95 dark:bg-white/[0.16] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Biaya Ops</span>
@@ -1203,7 +1212,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       layoutId="exec-driver-pill"
                       transition={IOS_SPRING}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-white/95 dark:bg-white/[0.16] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">Modal</span>
@@ -1226,7 +1235,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   type="button"
                   onClick={() => onOpenVisualAssets('driver_breakdown')}
                   title="Ekspor struktur penggerak ini ke PNG atau SVG"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>PNG/SVG</span>
@@ -1273,7 +1282,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       innerRadius="58%"
                       outerRadius="88%"
                       paddingAngle={3}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     >
                       {activeDrivers.map((entry, idx) => (
                         <Cell
@@ -1312,7 +1321,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 {activeDrivers.slice(0, 4).map((item, idx) => {
                   const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
                   return (
-                    <div key={item.id} className="py-2 first:pt-0 last:pb-0">
+                    <div
+                      key={item.id}
+                      className="py-2 first:pt-1.5 last:pb-1.5 px-2 -mx-2 rounded-[12px] hover:bg-[#007AFF]/[0.04] dark:hover:bg-white/[0.045] transition-colors"
+                    >
                       <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span
@@ -1399,7 +1411,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                     type="button"
                     onClick={() => onOpenVisualAssets('scenario_comparison')}
                     title="Ekspor kartu perbandingan skenario ini ke PNG atau SVG"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                     <span>PNG/SVG</span>
@@ -1409,15 +1421,20 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
-              {metrics.scenarios.map(({ config, result: sRes }) => {
+              {metrics.scenarios.map(({ config, result: sRes }, idx) => {
                 const isModerate = config.key === 'moderate';
                 return (
-                  <div
+                  <motion.div
                     key={config.key}
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.24, delay: idx * 0.045, ease: SMOOTH_EASE }}
                     className={`rounded-[16px] p-3.5 flex flex-col justify-between transition-colors ${
                       isModerate
-                        ? 'bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16]'
-                        : 'bg-[#F5F5F7]/85 dark:bg-[#2C2C2E]/65'
+                        ? 'bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.20] backdrop-blur-md border border-[#007AFF]/25 dark:border-[#0A84FF]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                        : 'ios-glass-tile'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -1464,7 +1481,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                       Rev {config.revenueDeltaPct >= 0 ? `+${config.revenueDeltaPct}%` : `${config.revenueDeltaPct}%`} · Opex{' '}
                       {config.opexDeltaPct >= 0 ? `+${config.opexDeltaPct}%` : `${config.opexDeltaPct}%`}
                     </span>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

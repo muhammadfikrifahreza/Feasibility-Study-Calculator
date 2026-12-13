@@ -97,8 +97,8 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
 
   const triggerClass =
     variant === 'hero'
-      ? 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75'
-      : 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75';
+      ? 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-white text-[#1C1C1E] text-xs sm:text-sm font-semibold hover:bg-white/95 shadow-sm active:scale-[0.965] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75'
+      : 'w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs sm:text-sm font-semibold hover:bg-[#0062CC] shadow-sm active:scale-[0.965] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75';
 
   return (
     <div ref={containerRef} className={`relative w-full sm:w-auto ${className}`}>
@@ -111,17 +111,38 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
         data-testid="export-report-menu-trigger"
         className={triggerClass}
       >
-        {busyAction ? (
-          <Loader2 className="w-4 h-4 animate-spin text-[#007AFF]" aria-hidden="true" />
-        ) : (
-          <Download
-            className={`w-4 h-4 ${variant === 'hero' ? 'text-[#007AFF]' : 'text-white'}`}
-            aria-hidden="true"
-          />
-        )}
-        <span>{busyAction ? `Membuat ${busyAction}...` : 'Ekspor Laporan'}</span>
+        <AnimatePresence mode="wait" initial={false}>
+          {busyAction ? (
+            <motion.span
+              key="busy-state"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={{ duration: 0.14, ease: SMOOTH_EASE }}
+              className="inline-flex items-center gap-1.5"
+            >
+              <Loader2 className="w-4 h-4 animate-spin text-[#007AFF]" aria-hidden="true" />
+              <span>Membuat {busyAction}...</span>
+            </motion.span>
+          ) : (
+            <motion.span
+              key="idle-state"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.14, ease: SMOOTH_EASE }}
+              className="inline-flex items-center gap-1.5"
+            >
+              <Download
+                className={`w-4 h-4 ${variant === 'hero' ? 'text-[#007AFF]' : 'text-white'}`}
+                aria-hidden="true"
+              />
+              <span>Ekspor Laporan</span>
+            </motion.span>
+          )}
+        </AnimatePresence>
         <ChevronDown
-          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-150 ${
+          className={`w-3.5 h-3.5 opacity-70 ios-chevron-spring ${
             isOpen ? 'rotate-180' : ''
           }`}
           aria-hidden="true"
@@ -142,15 +163,18 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
               width: `${menuStyle.width}px`,
               transformOrigin: 'top right',
             }}
-            className="absolute mt-2 rounded-[16px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-[#F5F5F7] shadow-[0_14px_34px_rgba(0,0,0,0.22)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.6)] p-1.5 z-50"
+            className="absolute mt-2 rounded-[18px] ios-glass-popover text-[#1C1C1E] dark:text-[#F5F5F7] p-1.5 z-50"
           >
-          <button
+          <motion.button
             type="button"
             role="menuitem"
+            initial={{ opacity: 0, x: -4 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.16, delay: 0.02, ease: SMOOTH_EASE }}
             onClick={() => void runAction('Excel', onDownloadExcel)}
-            className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+            className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-[10px] bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#15803D] dark:text-[#30D158] flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[#34C759]/15 dark:bg-[#30D158]/20 text-[#15803D] dark:text-[#30D158] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
               <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -161,15 +185,18 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                 7 sheet lengkap + rumus &amp; rasio tahunan
               </span>
             </span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             role="menuitem"
+            initial={{ opacity: 0, x: -4 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.16, delay: 0.04, ease: SMOOTH_EASE }}
             onClick={() => void runAction('Infografis', onDownloadInfographicPdf)}
-            className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+            className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-[10px] bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#D97706] dark:text-[#FBBF24] flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#D97706] dark:text-[#FBBF24] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
               <Sparkles className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -180,15 +207,18 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                 2 halaman ringkasan visual eksekutif
               </span>
             </span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             role="menuitem"
+            initial={{ opacity: 0, x: -4 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.16, delay: 0.06, ease: SMOOTH_EASE }}
             onClick={() => void runAction('PDF', onDownloadPdf)}
-            className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+            className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-[10px] bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#C81E1E] dark:text-[#FF6961] flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-[10px] bg-[#FF3B30]/15 dark:bg-[#FF453A]/20 text-[#C81E1E] dark:text-[#FF6961] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
               <FileText className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -199,16 +229,19 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                 Grafik, rincian, rasio &amp; tabel arus kas
               </span>
             </span>
-          </button>
+          </motion.button>
 
           {onDownloadNarrativePdf && (
-            <button
+            <motion.button
               type="button"
               role="menuitem"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, delay: 0.08, ease: SMOOTH_EASE }}
               onClick={() => void runAction('Narasi PDF', onDownloadNarrativePdf)}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+              className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-[10px] bg-[#5856D6]/15 dark:bg-[#5E5CE6]/25 text-[#4338CA] dark:text-[#A5B4FC] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-8 h-8 rounded-[10px] bg-[#5856D6]/15 dark:bg-[#5E5CE6]/25 text-[#4338CA] dark:text-[#A5B4FC] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
                 <BookOpen className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -219,20 +252,23 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                   Ringkasan naratif 7 bagian siap cetak
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
 
           {onOpenVideoSummary && (
-            <button
+            <motion.button
               type="button"
               role="menuitem"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, delay: 0.1, ease: SMOOTH_EASE }}
               onClick={() => {
                 setIsOpen(false);
                 onOpenVideoSummary();
               }}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+              className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-[10px] bg-[#00C7BE]/15 dark:bg-[#64D2FF]/20 text-[#0F766E] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-8 h-8 rounded-[10px] bg-[#00C7BE]/15 dark:bg-[#64D2FF]/20 text-[#0F766E] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
                 <Film className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -243,20 +279,23 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                   10–15 detik · 4 babak eksekutif
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
 
           {onOpenVisualAssets && (
-            <button
+            <motion.button
               type="button"
               role="menuitem"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, delay: 0.12, ease: SMOOTH_EASE }}
               onClick={() => {
                 setIsOpen(false);
                 onOpenVisualAssets();
               }}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+              className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-[10px] bg-[#007AFF]/15 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-8 h-8 rounded-[10px] bg-[#007AFF]/15 dark:bg-[#0A84FF]/22 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
                 <ImageIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -267,7 +306,7 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                   Unduh satuan siap tempel slide &amp; Canva
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
 
           {(onDownloadCsv || onPrint) && (
@@ -275,13 +314,16 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
           )}
 
           {onDownloadCsv && (
-            <button
+            <motion.button
               type="button"
               role="menuitem"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, delay: 0.14, ease: SMOOTH_EASE }}
               onClick={() => void runAction('CSV', onDownloadCsv)}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+              className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-[10px] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-8 h-8 rounded-[10px] bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64D2FF] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
                 <Download className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -292,20 +334,23 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                   Data proyeksi arus kas siap olah
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
 
           {onPrint && (
-            <button
+            <motion.button
               type="button"
               role="menuitem"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, delay: 0.16, ease: SMOOTH_EASE }}
               onClick={() => {
                 setIsOpen(false);
                 onPrint();
               }}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] transition-colors cursor-pointer"
+              className="group w-full flex items-start gap-2.5 px-3 py-2.5 rounded-[12px] text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.985] transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-[10px] bg-slate-500/12 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-8 h-8 rounded-[10px] bg-slate-500/12 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-150 group-hover:scale-105">
                 <Printer className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -316,7 +361,7 @@ export const ExportReportMenu: React.FC<ExportReportMenuProps> = ({
                   Buka dialog cetak ringkas browser
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
           </motion.div>
         )}

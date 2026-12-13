@@ -163,10 +163,10 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-[26px] shadow-[0_24px_60px_rgba(0,0,0,0.28)] w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden"
+            className="ios-glass-popover rounded-[26px] w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden"
           >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-white/50 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2
               id="project-manager-title"
@@ -182,7 +182,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup pengelola proyek"
-            className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full ios-glass-control text-slate-600 dark:text-slate-300 hover:bg-white/85 dark:hover:bg-white/[0.14] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -190,7 +190,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
 
         {/* Segmented Control Tabs */}
         <div className="px-5 pt-3 pb-2">
-          <div className="bg-[#E5E5EA]/90 dark:bg-[#2C2C2E] rounded-[13px] p-1 grid grid-cols-2 gap-1 max-w-md">
+          <div className="ios-glass-nav rounded-[13px] p-1 grid grid-cols-2 gap-1 max-w-md">
             <button
               type="button"
               onClick={() => setTab('list')}
@@ -205,7 +205,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                   layoutId="project-mgr-tab"
                   transition={IOS_SPRING}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#1C1C1E] shadow-sm"
+                  className="absolute inset-0 rounded-[9px] bg-white/95 dark:bg-white/[0.16] shadow-sm"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -227,7 +227,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                   layoutId="project-mgr-tab"
                   transition={IOS_SPRING}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[9px] bg-white dark:bg-[#1C1C1E] shadow-sm"
+                  className="absolute inset-0 rounded-[9px] bg-white/95 dark:bg-white/[0.16] shadow-sm"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -274,7 +274,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                     onClose();
                     onOpenExportImport();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileJson className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                   <span>Ekspor / Impor File (.json)</span>
@@ -284,21 +284,22 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
               {/* Project List */}
               <div className="space-y-3">
                 <AnimatePresence initial={false}>
-                  {evaluatedProjects.map(({ project, result }) => {
+                  {evaluatedProjects.map(({ project, result }, idx) => {
                     const isActive = project.id === activeProjectId;
                     return (
                       <motion.div
                         key={project.id}
                         layout="position"
-                        initial={{ opacity: 0, y: 8 }}
+                        initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                        transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                        whileHover={{ y: -2 }}
+                        transition={{ duration: 0.22, delay: Math.min(idx * 0.04, 0.16), ease: SMOOTH_EASE }}
                         data-testid={`saved-project-card-${project.id}`}
-                        className={`rounded-2xl border p-4 transition-colors ${
+                        className={`rounded-2xl border p-4 transition-all backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_10px_24px_-6px_rgba(15,23,42,0.12)] dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-6px_rgba(0,0,0,0.45)] ${
                           isActive
-                            ? 'border-[#007AFF] bg-[#EFF6FF] dark:border-[#0A84FF] dark:bg-[#112036]'
-                            : 'border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/60'
+                            ? 'border-[#007AFF] bg-[#EFF6FF]/80 dark:border-[#0A84FF] dark:bg-[#112036]/75'
+                            : 'ios-glass-tile'
                         }`}
                       >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -356,7 +357,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                                 onSelectProject(project.id);
                                 onClose();
                               }}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] active:scale-[0.96] transition-all cursor-pointer"
                             >
                               <span>Buka Proyek</span>
                             </button>
@@ -364,7 +365,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                           <button
                             type="button"
                             onClick={() => downloadProjectFile(project.state)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.96] transition-all cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Ekspor (.json)</span>
@@ -372,7 +373,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                           <button
                             type="button"
                             onClick={() => onDuplicateProject(project.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl ios-glass-control text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.96] transition-all cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Duplikat</span>
@@ -382,7 +383,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             disabled={projects.length <= 1}
                             onClick={() => onDeleteProject(project.id)}
                             aria-label={`Hapus proyek ${project.state.general.projectName}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-[#FF3B30]/25 bg-[#FF3B30]/[0.08] text-[#C81E1E] dark:text-[#FF6961] text-xs font-medium hover:bg-[#FF3B30]/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-[#FF3B30]/25 bg-[#FF3B30]/[0.08] text-[#C81E1E] dark:text-[#FF6961] text-xs font-medium hover:bg-[#FF3B30]/15 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Hapus</span>
@@ -494,7 +495,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Periode & WACC
                           </td>
@@ -508,7 +509,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Total Investasi Nominal
                           </td>
@@ -521,7 +522,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Total Pendapatan Nominal
                           </td>
@@ -551,7 +552,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Internal Rate of Return (IRR)
                           </td>
@@ -566,7 +567,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Payback (Sederhana)
                           </td>
@@ -579,7 +580,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Payback (Terdiskonto)
                           </td>
@@ -592,7 +593,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             </td>
                           ))}
                         </tr>
-                        <tr>
+                        <tr className="ios-table-row">
                           <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-slate-100 dark:border-white/[0.08]">
                             Profitability Index (PI)
                           </td>
@@ -628,7 +629,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                   </div>
 
                   {/* Bar Chart comparing NPV & Total Investment */}
-                  <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] p-4 bg-[#F9F9FB] dark:bg-[#2C2C2E]/40">
+                  <div className="rounded-2xl ios-glass-tile p-4">
                     <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
                       Perbandingan NPV vs Total Investasi Antar Proyek
                     </p>
@@ -661,13 +662,13 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             dataKey="NPV"
                             fill="#34C759"
                             radius={[5, 5, 0, 0]}
-                            isAnimationActive={false}
+                            isAnimationActive animationDuration={520} animationEasing="ease-out"
                           />
                           <Bar
                             dataKey="Total Investasi"
                             fill="#FF9500"
                             radius={[5, 5, 0, 0]}
-                            isAnimationActive={false}
+                            isAnimationActive animationDuration={520} animationEasing="ease-out"
                           />
                         </BarChart>
                       </ResponsiveContainer>

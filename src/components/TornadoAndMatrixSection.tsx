@@ -127,7 +127,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                 type="button"
                 onClick={() => onOpenVisualAssets('tornado_sensitivity')}
                 title="Ekspor Diagram Tornado ke PNG atau SVG"
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                 <span>PNG/SVG</span>
@@ -166,7 +166,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                 return (
                   <div
                     key={driver.id}
-                    className="py-2.5 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center"
+                    className="py-2.5 px-2 -mx-2 rounded-[12px] hover:bg-[#007AFF]/[0.04] dark:hover:bg-white/[0.045] transition-colors grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center group"
                   >
                     <div className="md:col-span-4 min-w-0">
                       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -302,7 +302,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                 type="button"
                 onClick={() => onOpenVisualAssets('sensitivity_matrix')}
                 title="Ekspor Matriks Sensitivitas 2D ke PNG atau SVG"
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
                 <span>PNG/SVG</span>
@@ -366,7 +366,7 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
                       return (
                         <td
                           key={cIdx}
-                          className={`py-2.5 px-2.5 text-center border-l border-black/[0.04] dark:border-white/[0.06] ${bgClass}`}
+                          className={`relative py-2.5 px-2.5 text-center border-l border-black/[0.04] dark:border-white/[0.06] transition-all duration-150 hover:scale-[1.03] hover:z-10 hover:shadow-[0_6px_16px_rgba(15,23,42,0.10)] dark:hover:shadow-[0_6px_16px_rgba(0,0,0,0.45)] hover:ring-2 hover:ring-inset hover:ring-[#007AFF]/50 dark:hover:ring-[#64D2FF]/50 ${bgClass}`}
                         >
                           <div className={`tabular-nums font-bold ${textClass}`}>
                             {cell.overallFeasible ? '✓ ' : '× '}

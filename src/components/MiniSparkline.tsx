@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface MiniSparklineProps {
   values: number[];
@@ -21,6 +22,8 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
   ariaLabel,
   className = '',
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+
   const geometry = useMemo(() => {
     const clean = values.map((v) => (Number.isFinite(v) ? v : 0));
     if (clean.length === 0) return null;
@@ -120,15 +123,17 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
       )}
 
       {geometry.areaPath && !geometry.allZero && (
-        <path
+        <motion.path
           d={geometry.areaPath}
           fill={geometry.resolvedColor}
-          fillOpacity={0.14}
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 0.14 }}
+          transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
         />
       )}
 
       {geometry.points.length >= 2 && (
-        <path
+        <motion.path
           d={geometry.linePath}
           fill="none"
           stroke={geometry.resolvedColor}
@@ -136,15 +141,42 @@ export const MiniSparkline: React.FC<MiniSparklineProps> = ({
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeOpacity={geometry.allZero ? 0.4 : 1}
+          initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.4 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         />
       )}
 
-      <circle
+      {!prefersReducedMotion && !geometry.allZero && (
+        <motion.circle
+          cx={geometry.lastPoint.x}
+          cy={geometry.lastPoint.y}
+          r={3.8}
+          fill={geometry.resolvedColor}
+          className="print:hidden"
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{
+            scale: [0.85, 1.45, 0.85],
+            opacity: [0.35, 0, 0.35],
+          }}
+          transition={{
+            duration: 2.6,
+            repeat: Infinity,
+            ease: 'easeInOut',
+            delay: 0.5,
+          }}
+        />
+      )}
+
+      <motion.circle
         cx={geometry.lastPoint.x}
         cy={geometry.lastPoint.y}
         r={geometry.allZero ? 1.8 : 2.3}
         fill={geometry.resolvedColor}
         fillOpacity={geometry.allZero ? 0.5 : 1}
+        initial={prefersReducedMotion ? false : { scale: 0.5, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.28, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
       />
     </svg>
   );

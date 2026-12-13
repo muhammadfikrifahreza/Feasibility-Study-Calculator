@@ -292,7 +292,10 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 value={general.duration}
                 onChange={(e) => onDurationChange(Number(e.target.value))}
                 aria-label="Slider lama proyek"
-                className="flex-1 ios-slider accent-[#007AFF]"
+                style={{
+                  background: `linear-gradient(to right, #007AFF 0%, #007AFF ${Math.max(0, Math.min(100, ((general.duration - 1) / 29) * 100))}%, rgba(120, 120, 128, 0.24) ${Math.max(0, Math.min(100, ((general.duration - 1) / 29) * 100))}%, rgba(120, 120, 128, 0.24) 100%)`,
+                }}
+                className="flex-1 ios-slider accent-[#007AFF] cursor-pointer"
               />
               <div className="w-24">
                 <CurrencyInput
@@ -410,7 +413,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
               </span>
             </span>
             <ChevronDown
-              className={`w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0 ${
+              className={`w-4 h-4 text-slate-400 ios-chevron-spring shrink-0 ${
                 showAdvancedTax ? 'rotate-180' : ''
               }`}
               aria-hidden="true"

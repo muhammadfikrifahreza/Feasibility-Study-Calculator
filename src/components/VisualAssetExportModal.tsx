@@ -282,7 +282,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
     : {};
 
   const actionButtonsBar = (
-    <div className="px-4 sm:px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+    <div className="px-4 sm:px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/55 dark:bg-white/[0.04] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
       <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 tabular-nums">
         Output PNG:{' '}
         <strong className="text-[#1C1C1E] dark:text-white">
@@ -296,7 +296,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
           type="button"
           onClick={handleCopyPng}
           disabled={isCopying || batchProgress !== null}
-          className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-[12px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           {isCopying ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -312,7 +312,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
           type="button"
           onClick={handleDownloadSvg}
           disabled={batchProgress !== null}
-          className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-[12px] border border-black/[0.1] dark:border-white/[0.14] bg-white dark:bg-[#1C1C1E] hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-[12px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           <FileCode2 className="w-4 h-4 text-[#AF52DE] dark:text-[#BF5AF2]" aria-hidden="true" />
           <span>SVG</span>
@@ -360,10 +360,10 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-            className="w-full max-w-6xl max-h-[94dvh] sm:max-h-[92dvh] rounded-[22px] sm:rounded-[24px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-[#F5F5F7] shadow-[0_24px_64px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden"
+            className="w-full max-w-6xl max-h-[94dvh] sm:max-h-[92dvh] rounded-[22px] sm:rounded-[26px] ios-glass-popover text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-hidden"
           >
             {/* Modal Header */}
-            <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+            <div className="px-4 py-3 sm:px-5 sm:py-4 bg-white/50 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] bg-[#007AFF] dark:bg-[#0A84FF] text-white flex items-center justify-center shrink-0">
                   <ImageIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5" aria-hidden="true" />
@@ -386,7 +386,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                 onClick={onClose}
                 disabled={batchProgress !== null}
                 aria-label="Tutup studio ekspor visual"
-                className="w-9 h-9 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                className="w-9 h-9 rounded-[11px] ios-glass-control hover:bg-white/85 dark:hover:bg-white/[0.14] flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -395,10 +395,10 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
             {/* Body Split: scrollable vertically on mobile, 2-col locked height on desktop */}
             <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden overscroll-contain">
               {/* Left Rail: Asset Catalog */}
-              <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col shrink-0 lg:min-h-0 lg:overflow-hidden bg-[#F9F9FB] dark:bg-[#161618]">
+              <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col shrink-0 lg:min-h-0 lg:overflow-hidden bg-white/35 dark:bg-white/[0.02]">
                 {/* Category Filter Tabs + Mobile Batch Action */}
                 <div className="p-2.5 sm:p-3 border-b border-black/[0.05] dark:border-white/[0.07] shrink-0 flex flex-col gap-2">
-                  <div className="grid grid-cols-4 gap-1 p-1 rounded-[11px] bg-[#E5E5EA]/70 dark:bg-[#2C2C2E]">
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-[11px] ios-glass-nav">
                     {CATEGORY_TABS.map((tab) => {
                       const active = category === tab.id;
                       return (
@@ -408,7 +408,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                           onClick={() => setCategory(tab.id)}
                           className={`px-2 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             active
-                              ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-xs'
+                              ? 'bg-white/95 dark:bg-white/[0.16] text-[#1C1C1E] dark:text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
                           }`}
                         >
@@ -564,10 +564,10 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                       aria-label="Mata uang ekspor visual"
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                      className="px-2.5 py-1.5 min-h-[34px] rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-bold text-[#1C1C1E] dark:text-white border border-black/[0.06] dark:border-white/[0.08] cursor-pointer"
+                      className="px-2.5 py-1.5 min-h-[34px] rounded-[10px] ios-glass-control text-xs font-bold text-[#1C1C1E] dark:text-white cursor-pointer"
                     >
                       {SUPPORTED_CURRENCIES.map((code) => (
-                        <option key={code} value={code}>
+                        <option key={code} value={code} className="bg-white dark:bg-[#1C1C1E]">
                           {CURRENCY_META[code].shortLabel}
                         </option>
                       ))}
@@ -575,7 +575,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
 
                     {/* PNG Scale */}
                     <div
-                      className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E]"
+                      className="inline-flex items-center gap-1 p-1 rounded-[10px] ios-glass-nav"
                       role="group"
                       aria-label="Resolusi PNG"
                     >
@@ -587,7 +587,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                           onClick={() => setPngScale(item.scale)}
                           className={`px-2.5 py-1 rounded-[7px] text-xs font-bold tabular-nums transition-colors whitespace-nowrap cursor-pointer ${
                             pngScale === item.scale
-                              ? 'bg-white dark:bg-[#1C1C1E] text-[#007AFF] dark:text-[#64D2FF] shadow-xs'
+                              ? 'bg-white/95 dark:bg-white/[0.16] text-[#007AFF] dark:text-[#64D2FF] shadow-xs'
                               : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -602,7 +602,7 @@ export const VisualAssetExportModal: React.FC<VisualAssetExportModalProps> = ({
                 {(resolvedAssetId === 'driver_breakdown' ||
                   resolvedAssetId === 'sensitivity_matrix' ||
                   resolvedAssetId === 'tornado_sensitivity') && (
-                  <div className="px-3.5 sm:px-5 py-2 border-b border-black/[0.05] dark:border-white/[0.07] bg-[#F9F9FB] dark:bg-[#161618] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="px-3.5 sm:px-5 py-2 border-b border-black/[0.05] dark:border-white/[0.07] bg-white/35 dark:bg-white/[0.03] flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Opsi Tampilan Grafik:
                     </span>

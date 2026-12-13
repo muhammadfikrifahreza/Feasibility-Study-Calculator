@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SMOOTH_EASE } from './MotionPrimitives';
 
 interface InfoTooltipProps {
   term: string;
@@ -40,15 +42,22 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ term, description }) =
       >
         <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
-      {open && (
-        <span
-          role="tooltip"
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[14px] bg-[#1C1C1E]/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl text-slate-100 border border-white/12 text-xs leading-relaxed shadow-[0_8px_24px_rgba(0,0,0,0.28)] z-50 pointer-events-none text-left font-normal normal-case"
-        >
-          <span className="block font-semibold text-white mb-1">{term}</span>
-          <span>{description}</span>
-        </span>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.span
+            role="tooltip"
+            initial={{ opacity: 0, y: 4, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 3, scale: 0.95 }}
+            transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+            style={{ transformOrigin: 'bottom center' }}
+            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-[14px] bg-[#1C1C1E]/95 dark:bg-[#2C2C2E]/95 backdrop-blur-xl text-slate-100 border border-white/12 text-xs leading-relaxed shadow-[0_8px_24px_rgba(0,0,0,0.28)] z-50 pointer-events-none text-left font-normal normal-case"
+          >
+            <span className="block font-semibold text-white mb-1">{term}</span>
+            <span>{description}</span>
+          </motion.span>
+        )}
+      </AnimatePresence>
     </span>
   );
 };

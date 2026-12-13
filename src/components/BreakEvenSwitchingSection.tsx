@@ -359,19 +359,19 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
                     dataKey="Pendapatan Rencana"
                     fill="#34C759"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="BEP Kas (EBITDA = 0)"
                     fill="#007AFF"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="BEP Akuntansi (EBIT = 0)"
                     fill="#AF52DE"
                     radius={[5, 5, 0, 0]}
-                    isAnimationActive={false}
+                    isAnimationActive animationDuration={520} animationEasing="ease-out"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -553,7 +553,7 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
               {report.yearlyRows.map((row) => (
                 <tr
                   key={row.yearIndex}
-                  className="hover:bg-[#F9F9FB] dark:hover:bg-[#2C2C2E]/50"
+                  className="ios-table-row"
                 >
                   <td className="sticky left-0 z-10 bg-white dark:bg-[#1C1C1E] py-2 px-2.5 sm:px-3 font-medium text-[#1C1C1E] dark:text-white border-r border-slate-100 dark:border-white/[0.08]">
                     <div className="w-[74px] sm:w-auto whitespace-normal sm:whitespace-nowrap leading-snug">

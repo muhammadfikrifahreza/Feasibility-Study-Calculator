@@ -212,10 +212,16 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
           aria-modal="true"
           aria-label="Mode Presentasi Investor"
           data-testid="pitch-view-modal"
-          className="fixed inset-0 z-50 bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col print:hidden"
+          className="fixed inset-0 z-50 isolate bg-[#E9F0FA] dark:bg-[#070B14] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col transition-colors duration-300 print:hidden"
         >
+          {/* Ambient luminous gradient backdrop for Keynote glass refraction */}
+          <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+            <div className="ios-orb-a absolute -top-36 -left-24 w-[34rem] h-[34rem] rounded-full bg-[#38BDF8]/24 dark:bg-[#0A84FF]/22 blur-[110px]" />
+            <div className="ios-orb-b absolute top-[22%] right-[-8rem] w-[32rem] h-[32rem] rounded-full bg-[#818CF8]/22 dark:bg-[#5E5CE6]/20 blur-[115px]" />
+            <div className="ios-orb-c absolute bottom-[-8rem] left-[28%] w-[36rem] h-[30rem] rounded-full bg-[#2DD4BF]/18 dark:bg-[#30D158]/12 blur-[120px]" />
+          </div>
       {/* Top Presentation Header */}
-      <header className="bg-white/90 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="ios-glass-bar border-b px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <span className="w-9 h-9 rounded-[11px] bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shrink-0">
             <Presentation className="w-4.5 h-4.5" aria-hidden="true" />
@@ -245,10 +251,10 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
               aria-label="Mata uang tampilan presentasi"
               value={viewCurrency}
               onChange={(e) => setViewCurrency(e.target.value as CurrencyCode)}
-              className="rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 py-1.5 min-h-[38px] text-xs font-bold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
+              className="rounded-[11px] ios-glass-control px-3 py-1.5 min-h-[38px] text-xs font-bold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] cursor-pointer"
             >
               {SUPPORTED_CURRENCIES.map((code) => (
-                <option key={code} value={code}>
+                <option key={code} value={code} className="bg-white dark:bg-[#1C1C1E]">
                   {CURRENCY_META[code].shortLabel}
                 </option>
               ))}
@@ -277,7 +283,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
             onClick={() => {
               void exportToPdf(state, result);
             }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold text-[#1C1C1E] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] ios-glass-control text-xs font-semibold text-[#1C1C1E] dark:text-white hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 text-[#C81E1E]" aria-hidden="true" />
             <span>Laporan PDF</span>
@@ -316,10 +322,10 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
             <motion.div
               key={slideIdx}
               custom={slideDirection}
-              initial={{ opacity: 0, x: slideDirection * 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: slideDirection * -20 }}
-              transition={{ duration: 0.2, ease: SMOOTH_EASE }}
+              initial={{ opacity: 0, x: slideDirection * 32, scale: 0.985 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: slideDirection * -26, scale: 0.985 }}
+              transition={{ duration: 0.26, ease: SMOOTH_EASE }}
             >
           {/* SLIDE 1: Verdict & Core KPIs */}
           {slideIdx === 0 && (
@@ -561,9 +567,9 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       contentStyle={tooltipStyle}
                     />
                     <Legend wrapperStyle={{ fontSize: '13px' }} />
-                    <Bar dataKey="Pendapatan" fill="#34C759" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="Biaya" fill="#FF9500" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="Laba Bersih" fill="#007AFF" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Pendapatan" fill="#34C759" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
+                    <Bar dataKey="Biaya" fill="#FF9500" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
+                    <Bar dataKey="Laba Bersih" fill="#007AFF" radius={[5, 5, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -606,7 +612,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       stroke="#34C759"
                       strokeWidth={2.5}
                       fill="url(#pitchCumFill)"
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                     <Line
                       type="monotone"
@@ -615,7 +621,7 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
                       strokeWidth={2}
                       strokeDasharray="5 3"
                       dot={{ r: 3 }}
-                      isAnimationActive={false}
+                      isAnimationActive animationDuration={520} animationEasing="ease-out"
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -745,13 +751,13 @@ export const PitchViewModal: React.FC<PitchViewModalProps> = ({
       </main>
 
       {/* Bottom Slide Navigation Bar */}
-      <footer className="bg-white/90 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border-t border-black/[0.06] dark:border-white/[0.08] px-3 sm:px-6 py-3">
+      <footer className="ios-glass-bar border-t px-3 sm:px-6 py-3">
         <div className="w-full flex items-center justify-between gap-3">
           <button
             type="button"
             disabled={slideIdx === 0}
             onClick={() => setSlideIdx((prev) => Math.max(0, prev - 1))}
-            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] rounded-[12px] ios-glass-control text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Slide Sebelumnya</span>

@@ -184,10 +184,10 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-[26px] shadow-[0_24px_60px_rgba(0,0,0,0.28)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            className="ios-glass-popover rounded-[26px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
           >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-white/50 dark:bg-white/[0.04] backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-[11px] bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Share2 className="w-4 h-4" aria-hidden="true" />
@@ -210,7 +210,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela simpan dan bagikan"
-            className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-full ios-glass-control text-slate-600 dark:text-slate-300 hover:bg-white/85 dark:hover:bg-white/[0.14] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -238,7 +238,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
           )}
 
           {/* Section 1: Bagikan via Link Instan */}
-          <section className="rounded-2xl border border-[#007AFF]/20 bg-[#EFF6FF]/60 dark:border-[#0A84FF]/25 dark:bg-[#112036]/50 p-4 space-y-3">
+          <section className="rounded-2xl border border-[#007AFF]/25 bg-[#EFF6FF]/65 dark:border-[#0A84FF]/30 dark:bg-[#112036]/55 backdrop-blur-md p-4 space-y-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-start gap-2.5">
               <Link2 className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">
@@ -331,29 +331,45 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
                 type="button"
                 disabled={!shareUrl || isGeneratingUrl}
                 onClick={handleCopyLink}
-                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
                   copied
                     ? 'bg-[#34C759] text-white'
                     : 'bg-[#007AFF] text-white hover:bg-[#0062CC]'
                 }`}
               >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4" aria-hidden="true" />
-                    <span>Link Tersalin!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" aria-hidden="true" />
-                    <span>Salin Link</span>
-                  </>
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {copied ? (
+                    <motion.span
+                      key="copied-state"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                      <span>Link Tersalin!</span>
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="copy-state"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Copy className="w-4 h-4" aria-hidden="true" />
+                      <span>Salin Link</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             </div>
           </section>
 
           {/* Section 2: Ekspor ke File (.json) */}
-          <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/50 p-4 space-y-3">
+          <section className="rounded-2xl ios-glass-tile p-4 space-y-3">
             <div className="flex items-start gap-2.5">
               <Download className="w-4 h-4 text-[#34C759] dark:text-[#30D158] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">
@@ -404,7 +420,7 @@ export const ShareSaveModal: React.FC<ShareSaveModalProps> = ({
           </section>
 
           {/* Section 3: Impor Data dari File (.json) */}
-          <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.1] bg-[#F9F9FB] dark:bg-[#2C2C2E]/50 p-4 space-y-3">
+          <section className="rounded-2xl ios-glass-tile p-4 space-y-3">
             <div className="flex items-start gap-2.5">
               <Upload className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] mt-0.5 shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">

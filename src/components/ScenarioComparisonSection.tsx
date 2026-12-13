@@ -453,7 +453,7 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
                   formatter={(value) => fmtMoney(Number(value ?? 0))}
                   contentStyle={tooltipStyle}
                 />
-                <Bar dataKey="NPV" radius={[6, 6, 0, 0]} isAnimationActive={false}>
+                <Bar dataKey="NPV" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={520} animationEasing="ease-out">
                   {chartData.map((entry) => (
                     <Cell
                       key={entry.key}
