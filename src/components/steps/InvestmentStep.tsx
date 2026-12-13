@@ -351,6 +351,14 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                       <AutoScrollText as="p" className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                         {getInvestmentSummaryText(item)}
                       </AutoScrollText>
+                      {item.assumptionNote?.trim() && (
+                        <AutoScrollText
+                          as="p"
+                          className="text-[11px] sm:text-xs text-[#007AFF] dark:text-[#64D2FF] mt-0.5 font-medium"
+                        >
+                          Sumber: {item.assumptionNote.trim()}
+                        </AutoScrollText>
+                      )}
                     </div>
                   </button>
 
@@ -558,6 +566,30 @@ export const InvestmentStep: React.FC<InvestmentStepProps> = ({
                           })}
                         </div>
                       </div>
+                    </div>
+
+                    {/* Assumption Source Note */}
+                    <div>
+                      <label
+                        htmlFor={`inv-assumption-${item.id}`}
+                        className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                      >
+                        Catatan Sumber Asumsi (Opsional)
+                      </label>
+                      <input
+                        id={`inv-assumption-${item.id}`}
+                        type="text"
+                        maxLength={240}
+                        value={item.assumptionNote ?? ''}
+                        onChange={(e) =>
+                          updateItem(item.id, (prev) => ({
+                            ...prev,
+                            assumptionNote: e.target.value,
+                          }))
+                        }
+                        placeholder="Misal: Penawaran resmi vendor, RAB kontraktor, atau tarif resmi perizinan"
+                        className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all"
+                      />
                     </div>
 
                     <CollapsibleContent isOpen={item.inputMode === 'unit_price'}>

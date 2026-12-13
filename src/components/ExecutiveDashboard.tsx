@@ -22,6 +22,7 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
+  Image as ImageIcon,
   MessageSquareText,
   Pencil,
   Presentation,
@@ -29,6 +30,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { CurrencyCode, FeasibilityResult, ProjectState } from '../types/feasibility';
+import type { VisualAssetId } from '../utils/visualAssetSvgBuilder';
 import { computeExecutiveMetrics } from '../utils/executiveMetrics';
 import {
   CURRENCY_META,
@@ -50,6 +52,16 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatedNumber, IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildCashflowCurveExplainRequest,
+  buildDriverBreakdownExplainRequest,
+  buildFinancialRatiosExplainRequest,
+  buildKpiOverviewExplainRequest,
+  buildRevenueOpexProfitExplainRequest,
+  buildScenarioComparisonExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface ExecutiveDashboardProps {
   state: ProjectState;
@@ -59,7 +71,9 @@ interface ExecutiveDashboardProps {
   onOpenChartBuilder: () => void;
   onOpenPitchView?: () => void;
   onOpenVideoSummary?: () => void;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
   onOpenAiAdvisor?: () => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
   onChangeDisplayCurrency?: (currency: CurrencyCode) => void;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
 }
@@ -84,7 +98,9 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   onOpenChartBuilder,
   onOpenPitchView,
   onOpenVideoSummary,
+  onOpenVisualAssets,
   onOpenAiAdvisor,
+  onExplainSection,
   onChangeDisplayCurrency,
   onNotify,
 }) => {
@@ -338,6 +354,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                 onDownloadPdf={handleDownloadPdf}
                 onDownloadNarrativePdf={handleDownloadNarrativePdf}
                 onOpenVideoSummary={onOpenVideoSummary}
+                onOpenVisualAssets={() => onOpenVisualAssets?.('kpi_scorecard')}
                 variant="hero"
               />
               <button
@@ -385,10 +402,23 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       )}
 
       {/* Band 2: 4 Separate Vivid KPI Cards */}
-      <section
-        aria-label="Indikator Utama Kelayakan Investasi"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
-      >
+      <section aria-label="Indikator Utama Kelayakan Investasi" className="space-y-2.5">
+        {onExplainSection && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              4 Indikator Kelayakan Utama
+            </span>
+            <ExplainSectionButton
+              label="Jelaskan 4 KPI"
+              title="Jelaskan arti angka NPV, IRR, Payback, dan PI proyek ini dengan AI"
+              testId="explain-exec-kpi"
+              onClick={() =>
+                onExplainSection(buildKpiOverviewExplainRequest(state, result))
+              }
+            />
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {/* 1. NPV — Electric Blue */}
         <motion.div
           data-testid="exec-kpi-npv"
@@ -635,6 +665,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
             </div>
           </div>
         </motion.div>
+        </div>
       </section>
 
 
@@ -642,8 +673,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: Trajectory Visual */}
         <div className="lg:col-span-7 ios-surface p-5 flex flex-col justify-between transition-colors">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div className="min-w-[200px] flex-1">
               <h2 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
                 {trendMode === 'cashflow_curve'
                   ? 'Kurva Pemulihan Modal & Arus Kas'
@@ -656,45 +687,79 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
-              <button
-                type="button"
-                onClick={() => setTrendMode('cashflow_curve')}
-                className={`relative px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  trendMode === 'cashflow_curve'
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-              >
-                {trendMode === 'cashflow_curve' && (
-                  <motion.span
-                    layoutId="exec-trend-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">Arus Kas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTrendMode('income_vs_cost')}
-                className={`relative px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  trendMode === 'income_vs_cost'
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-              >
-                {trendMode === 'income_vs_cost' && (
-                  <motion.span
-                    layoutId="exec-trend-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">Laba Rugi</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('cashflow_curve')}
+                  className={`relative px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    trendMode === 'cashflow_curve'
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {trendMode === 'cashflow_curve' && (
+                    <motion.span
+                      layoutId="exec-trend-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">Arus Kas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('income_vs_cost')}
+                  className={`relative px-3 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    trendMode === 'income_vs_cost'
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {trendMode === 'income_vs_cost' && (
+                    <motion.span
+                      layoutId="exec-trend-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">Laba Rugi</span>
+                </button>
+              </div>
+              {onExplainSection && (
+                <ExplainSectionButton
+                  title={
+                    trendMode === 'cashflow_curve'
+                      ? 'Jelaskan kurva pemulihan modal & arus kas ini dengan AI'
+                      : 'Jelaskan tren pendapatan, biaya, dan laba bersih ini dengan AI'
+                  }
+                  testId="explain-exec-trajectory"
+                  onClick={() =>
+                    onExplainSection(
+                      trendMode === 'cashflow_curve'
+                        ? buildCashflowCurveExplainRequest(state, result)
+                        : buildRevenueOpexProfitExplainRequest(state, result),
+                    )
+                  }
+                />
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenVisualAssets(
+                      trendMode === 'cashflow_curve' ? 'cashflow_curve' : 'revenue_opex_profit',
+                    )
+                  }
+                  title="Ekspor grafik ini ke PNG atau SVG"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -832,23 +897,48 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
 
         {/* Right: 2x3 Visual Financial Ratios Bento */}
         <div className="lg:col-span-5 ios-surface p-5 flex flex-col justify-between transition-colors">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
                 Rasio Keuangan Utama
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Ringkasan efisiensi, profitabilitas & imbal hasil proyek
+                Ringkasan efisiensi, profitabilitas &amp; imbal hasil proyek
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateStep(5)}
-              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Tabel Arus Kas</span>
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  compact
+                  title="Jelaskan rasio keuangan utama proyek ini dengan AI"
+                  testId="explain-exec-ratios"
+                  onClick={() =>
+                    onExplainSection(
+                      buildFinancialRatiosExplainRequest(state, result, 'margins'),
+                    )
+                  }
+                />
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('financial_ratios')}
+                  title="Ekspor kartu rasio ini ke PNG atau SVG"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigateStep(5)}
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Tabel Arus Kas</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-4 flex-1">
@@ -997,8 +1087,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: Driver Ring Donut + Top Contributors */}
         <div className="lg:col-span-6 ios-surface p-5 flex flex-col justify-between transition-colors">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <div className="min-w-[190px] flex-1">
               <h2 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
                 Struktur Penggerak Utama
               </h2>
@@ -1007,64 +1097,89 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
-              <button
-                type="button"
-                onClick={() => setDriverTab('revenue')}
-                className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  driverTab === 'revenue'
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-              >
-                {driverTab === 'revenue' && (
-                  <motion.span
-                    layoutId="exec-driver-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">Pendapatan</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDriverTab('opex')}
-                className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  driverTab === 'opex'
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-              >
-                {driverTab === 'opex' && (
-                  <motion.span
-                    layoutId="exec-driver-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">Biaya Ops</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDriverTab('investment')}
-                className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  driverTab === 'investment'
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
-              >
-                {driverTab === 'investment' && (
-                  <motion.span
-                    layoutId="exec-driver-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">Modal</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDriverTab('revenue')}
+                  className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    driverTab === 'revenue'
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {driverTab === 'revenue' && (
+                    <motion.span
+                      layoutId="exec-driver-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">Pendapatan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDriverTab('opex')}
+                  className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    driverTab === 'opex'
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {driverTab === 'opex' && (
+                    <motion.span
+                      layoutId="exec-driver-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">Biaya Ops</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDriverTab('investment')}
+                  className={`relative px-2.5 py-1.5 rounded-[8px] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    driverTab === 'investment'
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {driverTab === 'investment' && (
+                    <motion.span
+                      layoutId="exec-driver-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">Modal</span>
+                </button>
+              </div>
+              {onExplainSection && activeDrivers.length > 0 && (
+                <ExplainSectionButton
+                  compact
+                  title="Jelaskan struktur penggerak utama ini dengan AI"
+                  testId="explain-exec-drivers"
+                  onClick={() =>
+                    onExplainSection(
+                      buildDriverBreakdownExplainRequest(state, result, driverTab),
+                    )
+                  }
+                />
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('driver_breakdown')}
+                  title="Ekspor struktur penggerak ini ke PNG atau SVG"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -1201,23 +1316,48 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         {/* Right: 3-Card Scenario Stress Snapshot + Quick Links */}
         <div className="lg:col-span-6 ios-surface p-5 flex flex-col justify-between transition-colors">
           <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
                   Uji Ketahanan Skenario
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  Perbandingan NPV & IRR pada kondisi Pesimis, Moderat, dan Optimis
+                  Perbandingan NPV &amp; IRR pada kondisi Pesimis, Moderat, dan Optimis
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigateStep(5)}
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>Simulasi ±30%</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                {onExplainSection && (
+                  <ExplainSectionButton
+                    compact
+                    title="Jelaskan perbandingan 3 skenario ini dengan AI"
+                    testId="explain-exec-scenarios"
+                    onClick={() =>
+                      onExplainSection(
+                        buildScenarioComparisonExplainRequest(state, metrics.scenarios),
+                      )
+                    }
+                  />
+                )}
+                {onOpenVisualAssets && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenVisualAssets('scenario_comparison')}
+                    title="Ekspor kartu perbandingan skenario ini ke PNG atau SVG"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                    <span>PNG/SVG</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigateStep(5)}
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Simulasi ±30%</span>
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">

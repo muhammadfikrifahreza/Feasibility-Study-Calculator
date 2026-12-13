@@ -31,9 +31,16 @@ export function normalizeProjectNotes(notes?: Partial<ProjectNotes>): ProjectNot
   };
 }
 
+function normalizeAssumptionNote(note?: string): string | undefined {
+  if (typeof note !== 'string') return undefined;
+  const trimmed = note.trim().slice(0, 280);
+  return trimmed || undefined;
+}
+
 function normalizeOperatingItem(item: OperatingLineItem, duration: number): OperatingLineItem {
   const currency = normalizeCurrencyCode(item.currency);
-  if (item.inputMode !== 'unit_price') return { ...item, currency };
+  const assumptionNote = normalizeAssumptionNote(item.assumptionNote);
+  if (item.inputMode !== 'unit_price') return { ...item, currency, assumptionNote };
   const unitPrice = Number.isFinite(item.unitPrice) ? Math.max(0, item.unitPrice ?? 0) : 0;
   const volumes = ensureMinArrayLength(
     item.yearlyVolumes ?? [],
@@ -49,6 +56,7 @@ function normalizeOperatingItem(item: OperatingLineItem, duration: number): Oper
     return {
       ...item,
       currency,
+      assumptionNote,
       inputMode: 'direct',
     };
   }
@@ -56,6 +64,7 @@ function normalizeOperatingItem(item: OperatingLineItem, duration: number): Oper
   return {
     ...item,
     currency,
+    assumptionNote,
     unitPrice,
     yearlyVolumes: volumes,
     yearlyValues: computeOperatingValuesFromUnits(
@@ -69,7 +78,8 @@ function normalizeOperatingItem(item: OperatingLineItem, duration: number): Oper
 
 function normalizeInvestmentItem(item: InvestmentItem, duration: number): InvestmentItem {
   const currency = normalizeCurrencyCode(item.currency);
-  if (item.inputMode !== 'unit_price') return { ...item, currency };
+  const assumptionNote = normalizeAssumptionNote(item.assumptionNote);
+  if (item.inputMode !== 'unit_price') return { ...item, currency, assumptionNote };
   const unitPrice = Number.isFinite(item.unitPrice) ? Math.max(0, item.unitPrice ?? 0) : 0;
   const upfrontQty = Number.isFinite(item.upfrontQuantity)
     ? Math.max(0, item.upfrontQuantity ?? 0)
@@ -88,6 +98,7 @@ function normalizeInvestmentItem(item: InvestmentItem, duration: number): Invest
     return {
       ...item,
       currency,
+      assumptionNote,
       inputMode: 'direct',
     };
   }
@@ -95,6 +106,7 @@ function normalizeInvestmentItem(item: InvestmentItem, duration: number): Invest
   return {
     ...item,
     currency,
+    assumptionNote,
     unitPrice,
     upfrontQuantity: upfrontQty,
     stagedQuantities: stagedQtys,

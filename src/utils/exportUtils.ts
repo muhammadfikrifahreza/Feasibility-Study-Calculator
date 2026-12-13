@@ -843,15 +843,29 @@ function drawTornadoChart(
       doc.line(x + 4, rowY - 0.5, x + w - 4, rowY - 0.5);
     }
 
-    // Driver label
+    // Driver label: shrink slightly if needed or wrap across lines so full driver name is preserved
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.2);
     doc.setTextColor(15, 23, 42);
-    let nameText = sanitizePdfAscii(`${idx + 1}. ${driver.label}`);
-    while (nameText.length > 5 && doc.getTextWidth(nameText) > labelW - 3) {
-      nameText = `${nameText.slice(0, -4)}...`;
+    const rawDriverName = sanitizePdfAscii(`${idx + 1}. ${driver.label}`);
+    const maxLabelW = labelW - 3;
+    let labelFontSize = 7.2;
+    doc.setFontSize(labelFontSize);
+    while (labelFontSize > 5.8 && doc.getTextWidth(rawDriverName) > maxLabelW) {
+      labelFontSize = Number((labelFontSize - 0.3).toFixed(2));
+      doc.setFontSize(labelFontSize);
     }
-    doc.text(nameText, x + 4.5, midY + 1);
+    if (doc.getTextWidth(rawDriverName) <= maxLabelW) {
+      doc.text(rawDriverName, x + 4.5, midY + 1);
+    } else {
+      const wrapFontSize = Math.max(5.2, Math.min(6.2, rowStep * 0.62));
+      doc.setFontSize(wrapFontSize);
+      const wrappedLines = doc.splitTextToSize(rawDriverName, maxLabelW) as string[];
+      const lineStep = Math.min(2.6, (rowStep - 1.2) / Math.max(1, wrappedLines.length));
+      const blockTopY = midY - ((wrappedLines.length - 1) * lineStep) / 2 + 0.8;
+      wrappedLines.forEach((line, lIdx) => {
+        doc.text(line, x + 4.5, blockTopY + lIdx * lineStep);
+      });
+    }
 
     // Low NPV label
     doc.setFont('helvetica', 'normal');
@@ -1034,8 +1048,35 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     rightBadgeFill: headerRgb,
   });
 
+  const g = state.general;
+  const displayCurrency = normalizeCurrencyCode(g.displayCurrency);
+  const rateToIdr = resolveCurrencyRateToIdr(displayCurrency, g);
+  const zeroPdfMoney = formatPdfMoney(0, g);
+  const fmtMoney = (amt: number, options?: { compact?: boolean }) => formatPdfMoney(amt, g, options);
+
+  const rawTitle = sanitizePdfAscii(state.general.projectName.trim() || 'Proyek Tanpa Nama');
+  const currencyMeta =
+    displayCurrency === 'IDR'
+      ? `Mata Uang: ${CURRENCY_META.IDR.code}`
+      : `Mata Uang: ${CURRENCY_META[displayCurrency].code} (1 ${displayCurrency} = Rp ${rateToIdr.toLocaleString('id-ID')})`;
+  const metaLine = sanitizePdfAscii(
+    `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} tahun) | WACC ${formatPercent(g.discountRate, 1)} | Pajak ${formatPercent(g.taxRate, 1)} | ${currencyMeta}`,
+  );
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  const titleLines = doc.splitTextToSize(rawTitle, contentWidth - 72) as string[];
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  const metaLines = doc.splitTextToSize(metaLine, contentWidth - 10) as string[];
+
+  const titleLineH = 5.2;
+  const metaLineH = 3.5;
+  const metaTopOffset = 7.4 + titleLines.length * titleLineH + 1.2;
+  const heroBannerH = Math.max(19, metaTopOffset + metaLines.length * metaLineH + 1.4);
+
   doc.setFillColor(...headerRgb);
-  doc.roundedRect(marginX, 20.5, contentWidth, 19, 3, 3, 'F');
+  doc.roundedRect(marginX, 20.5, contentWidth, heroBannerH, 3, 3, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'normal');
@@ -1044,23 +1085,15 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  const title = state.general.projectName.trim() || 'Proyek Tanpa Nama';
-  doc.text(title, marginX + 5, 31.2);
-
-  const g = state.general;
-  const displayCurrency = normalizeCurrencyCode(g.displayCurrency);
-  const rateToIdr = resolveCurrencyRateToIdr(displayCurrency, g);
-  const zeroPdfMoney = formatPdfMoney(0, g);
-  const fmtMoney = (amt: number, options?: { compact?: boolean }) => formatPdfMoney(amt, g, options);
+  titleLines.forEach((line, idx) => {
+    doc.text(line, marginX + 5, 31.2 + idx * titleLineH);
+  });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
-  const currencyMeta =
-    displayCurrency === 'IDR'
-      ? `Mata Uang: ${CURRENCY_META.IDR.code}`
-      : `Mata Uang: ${CURRENCY_META[displayCurrency].code} (1 ${displayCurrency} = Rp ${rateToIdr.toLocaleString('id-ID')})`;
-  const metaLine = `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} tahun) | WACC ${formatPercent(g.discountRate, 1)} | Pajak ${formatPercent(g.taxRate, 1)} | ${currencyMeta}`;
-  doc.text(metaLine, marginX + 5, 36.4);
+  metaLines.forEach((line, idx) => {
+    doc.text(line, marginX + 5, 20.5 + metaTopOffset + idx * metaLineH);
+  });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
@@ -1074,7 +1107,7 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   // KPI Summary Table (4 equal wide columns -> 68.25mm each, zero wrap)
   const kpiColW = contentWidth / 4;
   autoTable(doc, {
-    startY: 42,
+    startY: 20.5 + heroBannerH + 2.5,
     margin: { left: marginX, right: marginX },
     head: [['Net Present Value (NPV)', 'Internal Rate of Return (IRR)', 'Payback Period', 'Profitability Index (PI)']],
     body: [
@@ -1289,8 +1322,12 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       0,
     );
     const sharePct = revTotalNominal > 0 ? (itemTotal / revTotalNominal) * 100 : 0;
+    const revName = item.name.trim() || `Sumber Pendapatan #${idx + 1}`;
+    const revNote = item.assumptionNote?.trim()
+      ? `\nSumber: ${sanitizePdfAscii(item.assumptionNote.trim())}`
+      : '';
     return [
-      item.name.trim() || `Sumber Pendapatan #${idx + 1}`,
+      `${revName}${revNote}`,
       formatEscalationSummary(item),
       fmtMoney(y1),
       fmtMoney(yN),
@@ -1383,8 +1420,12 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
     }
     const sharePct = invTotalWithWc > 0 ? (totalItemOutflow / invTotalWithWc) * 100 : 0;
 
+    const invName = item.name.trim() || `Item Investasi #${idx + 1}`;
+    const invNote = item.assumptionNote?.trim()
+      ? `\nSumber: ${sanitizePdfAscii(item.assumptionNote.trim())}`
+      : '';
     return [
-      item.name.trim() || `Item Investasi #${idx + 1}`,
+      `${invName}${invNote}`,
       schemeDesc,
       fmtMoney(totalItemOutflow),
       item.isDepreciable ? fmtMoney(annualDep) : zeroPdfMoney,
@@ -1471,8 +1512,12 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
       0,
     );
     const sharePct = opexTotalNominal > 0 ? (itemTotal / opexTotalNominal) * 100 : 0;
+    const opexName = item.name.trim() || `Biaya Operasional #${idx + 1}`;
+    const opexNote = item.assumptionNote?.trim()
+      ? `\nSumber: ${sanitizePdfAscii(item.assumptionNote.trim())}`
+      : '';
     return [
-      item.name.trim() || `Biaya Operasional #${idx + 1}`,
+      `${opexName}${opexNote}`,
       formatEscalationSummary(item),
       fmtMoney(y1),
       fmtMoney(yN),
@@ -1733,15 +1778,17 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
           : '-'
       }`,
     );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    const unitBannerLines = doc.splitTextToSize(unitBannerText, contentWidth - 7) as string[];
+    const unitBannerH = Math.max(8, unitBannerLines.length * 3.8 + 3.4);
     doc.setFillColor(239, 246, 255);
     doc.setDrawColor(147, 197, 253);
     doc.setLineWidth(0.3);
-    doc.roundedRect(marginX, bepY, contentWidth, 8, 1.5, 1.5, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.roundedRect(marginX, bepY, contentWidth, unitBannerH, 1.5, 1.5, 'FD');
     doc.setTextColor(30, 64, 175);
-    doc.text(unitBannerText, marginX + 3.5, bepY + 5.1);
-    bepY += 11.5;
+    doc.text(unitBannerLines, marginX + 3.5, bepY + 4.8);
+    bepY += unitBannerH + 3.5;
   } else {
     bepY += 2;
   }
@@ -2169,6 +2216,10 @@ export function buildPdfDocument(state: ProjectState, result: FeasibilityResult)
   });
 
   methY = getLastAutoTableFinalY(doc, methY + 60) + 8;
+  if (methY > pageHeight - 16) {
+    doc.addPage();
+    methY = 16;
+  }
 
   const reportDateStr = new Date().toLocaleDateString('id-ID', {
     day: '2-digit',

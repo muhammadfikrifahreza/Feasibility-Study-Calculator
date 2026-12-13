@@ -9,8 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { RotateCcw, Scale, ShieldCheck, SlidersHorizontal, Table as TableIcon } from 'lucide-react';
+import { Image as ImageIcon, RotateCcw, Scale, ShieldCheck, SlidersHorizontal, Table as TableIcon } from 'lucide-react';
 import type { CurrencyCode, FeasibilityResult, ProjectState } from '../types/feasibility';
+import type { VisualAssetId } from '../utils/visualAssetSvgBuilder';
 import { normalizeCurrencyCode } from '../utils/currencies';
 import {
   computeBreakEvenAndSwitching,
@@ -22,11 +23,18 @@ import { InfoTooltip } from './InfoTooltip';
 import { MiniSparkline } from './MiniSparkline';
 import { AnimatePresence, motion } from 'motion/react';
 import { AnimatedNumber, CollapsibleContent, IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildBepExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface BreakEvenSwitchingSectionProps {
   state: ProjectState;
   result: FeasibilityResult;
   isDark: boolean;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 type BepViewMode = 'overview' | 'table';
@@ -56,6 +64,8 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
   state,
   result,
   isDark,
+  onOpenVisualAssets,
+  onExplainSection,
 }) => {
   const [viewMode, setViewMode] = useState<BepViewMode>('overview');
   const [showCustomTargets, setShowCustomTargets] = useState<boolean>(false);
@@ -124,48 +134,70 @@ export const BreakEvenSwitchingSection: React.FC<BreakEvenSwitchingSectionProps>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode('overview')}
-            className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              viewMode === 'overview'
-                ? 'text-[#1C1C1E] dark:text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-            }`}
-          >
-            {viewMode === 'overview' && (
-              <motion.span
-                layoutId="bep-view-mode-pill"
-                transition={IOS_SPRING}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-              />
-            )}
-            <span className="relative z-10">Grafik &amp; Batas Aman</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('table')}
-            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              viewMode === 'table'
-                ? 'text-[#1C1C1E] dark:text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-            }`}
-          >
-            {viewMode === 'table' && (
-              <motion.span
-                layoutId="bep-view-mode-pill"
-                transition={IOS_SPRING}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-              />
-            )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
-              <TableIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Tabel Tahunan</span>
-            </span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+          <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('overview')}
+              className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'overview'
+                  ? 'text-[#1C1C1E] dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+              }`}
+            >
+              {viewMode === 'overview' && (
+                <motion.span
+                  layoutId="bep-view-mode-pill"
+                  transition={IOS_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                />
+              )}
+              <span className="relative z-10">Grafik &amp; Batas Aman</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'table'
+                  ? 'text-[#1C1C1E] dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+              }`}
+            >
+              {viewMode === 'table' && (
+                <motion.span
+                  layoutId="bep-view-mode-pill"
+                  transition={IOS_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                <TableIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tabel Tahunan</span>
+              </span>
+            </button>
+          </div>
+          {onExplainSection && (
+            <ExplainSectionButton
+              title="Jelaskan Analisa BEP & Switching Value ini dengan AI"
+              testId="explain-bep-switching"
+              onClick={() =>
+                onExplainSection(buildBepExplainRequest(state, report, effectiveTargetNpv))
+              }
+            />
+          )}
+          {onOpenVisualAssets && (
+            <button
+              type="button"
+              onClick={() => onOpenVisualAssets('bep_analysis')}
+              title="Ekspor Analisa BEP & Switching Value ke PNG atau SVG"
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+              <span>PNG/SVG</span>
+            </button>
+          )}
         </div>
       </div>
 

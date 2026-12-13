@@ -25,6 +25,7 @@ import {
   getFollowUpSuggestions,
   getRecommendedFsQuestions,
 } from '../utils/aiProjectContext';
+import type { AiSectionExplainRequest } from '../utils/aiSectionExplain';
 import { exportNarrativeTextToPdf } from '../utils/exportUtils';
 import { setCachedDetailedNarrative } from '../utils/narrativePdfBuilder';
 import { SimpleMarkdown } from './SimpleMarkdown';
@@ -35,6 +36,8 @@ interface ChatMessage {
   role: 'user' | 'model';
   text: string;
   mode?: 'chat' | 'detailed_narrative';
+  sectionTitle?: string;
+  sectionSnapshot?: string;
 }
 
 interface AiAdvisorDrawerProps {
@@ -42,6 +45,7 @@ interface AiAdvisorDrawerProps {
   onClose: () => void;
   state: ProjectState;
   result: FeasibilityResult;
+  explainRequest?: AiSectionExplainRequest | null;
 }
 
 export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
@@ -49,6 +53,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
   onClose,
   state,
   result,
+  explainRequest = null,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -62,6 +67,8 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastHandledExplainIdRef = useRef<string | null>(null);
+  const activeSectionFocusRef = useRef<{ title: string; snapshot: string } | null>(null);
 
   const displayCurrency: CurrencyCode = normalizeCurrencyCode(
     state.general.displayCurrency,
@@ -133,6 +140,7 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
 
   const handleResetChat = () => {
     handleStopStreaming();
+    activeSectionFocusRef.current = null;
     setMessages([]);
     setErrorMsg(null);
     setShowRecommendationsPanel(false);
@@ -189,13 +197,35 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
 
   const sendQuestion = async (
     rawQuestion: string,
-    options?: { retryExistingHistory?: boolean; mode?: 'chat' | 'detailed_narrative' },
+    options?: {
+      retryExistingHistory?: boolean;
+      mode?: 'chat' | 'detailed_narrative';
+      sectionTitle?: string;
+      sectionSnapshot?: string;
+      overrideStream?: boolean;
+    },
   ) => {
     const trimmed = rawQuestion.trim();
-    if (!trimmed || isStreaming) return;
+    if (!trimmed) return;
+    if (isStreaming) {
+      if (options?.overrideStream && abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+        setIsStreaming(false);
+      } else {
+        return;
+      }
+    }
 
     const retryExistingHistory = Boolean(options?.retryExistingHistory);
     const requestMode = options?.mode ?? 'chat';
+
+    if (options?.sectionSnapshot) {
+      activeSectionFocusRef.current = {
+        title: options.sectionTitle ?? '',
+        snapshot: options.sectionSnapshot,
+      };
+    }
 
     setErrorMsg(null);
     setShowRecommendationsPanel(false);
@@ -220,9 +250,14 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
         role: 'user',
         text: trimmed,
         mode: requestMode,
+        sectionTitle: options?.sectionTitle,
+        sectionSnapshot: options?.sectionSnapshot,
       };
       assistantMessageId = `ai-${Date.now() + 1}`;
-      conversationForRequest = [...messages, userMsg];
+      conversationForRequest = [
+        ...messages.filter((m) => !(m.role === 'model' && m.text.trim() === '')),
+        userMsg,
+      ];
       setMessages([
         ...conversationForRequest,
         { id: assistantMessageId, role: 'model', text: '', mode: requestMode },
@@ -235,13 +270,23 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
 
     const effectiveMode =
       conversationForRequest[conversationForRequest.length - 1]?.mode ?? requestMode;
+    const effectiveSnapshot =
+      options?.sectionSnapshot ??
+      [...conversationForRequest]
+        .reverse()
+        .find((m) => m.role === 'user' && m.sectionSnapshot)?.sectionSnapshot ??
+      activeSectionFocusRef.current?.snapshot;
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setIsStreaming(true);
 
     try {
-      const projectContext = buildFsAiContext(state, result);
+      const baseContext = buildFsAiContext(state, result);
+      const sectionFocusBlock = effectiveSnapshot
+        ? `\n\n=== FOKUS BAGIAN YANG SEDANG DILIHAT PENGGUNA ===\n${effectiveSnapshot}`
+        : '';
+      const projectContext = `${baseContext}${sectionFocusBlock}`.slice(0, 48_000);
       const response = await fetch('/api/fs-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -348,10 +393,24 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
         );
       }
     } finally {
-      abortControllerRef.current = null;
-      setIsStreaming(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsStreaming(false);
+      }
     }
   };
+
+  useEffect(() => {
+    if (!isOpen || !explainRequest) return;
+    if (lastHandledExplainIdRef.current === explainRequest.id) return;
+    lastHandledExplainIdRef.current = explainRequest.id;
+    void sendQuestion(explainRequest.question, {
+      mode: 'chat',
+      sectionTitle: explainRequest.title,
+      sectionSnapshot: explainRequest.snapshot,
+      overrideStream: true,
+    });
+  }, [isOpen, explainRequest]);
 
   const handleGenerateDetailedNarrative = () => {
     const prompt = buildDetailedNarrativePrompt(state, result);
@@ -578,7 +637,12 @@ export const AiAdvisorDrawer: React.FC<AiAdvisorDrawerProps> = ({
                       return (
                         <div key={msg.id} className="flex justify-end">
                           <div className="max-w-[86%] rounded-[18px] rounded-br-[6px] bg-[#007AFF] dark:bg-[#0A84FF] text-white px-4 py-2.5 text-[13px] sm:text-sm leading-relaxed shadow-[0_2px_8px_rgba(0,122,255,0.18)]">
-                            {msg.text}
+                            {msg.sectionTitle && (
+                              <span className="block text-[11px] font-semibold text-white/80 mb-0.5">
+                                Fokus: {msg.sectionTitle}
+                              </span>
+                            )}
+                            <span>{msg.text}</span>
                           </div>
                         </div>
                       );

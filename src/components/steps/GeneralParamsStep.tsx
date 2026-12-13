@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
+  CheckSquare,
   ChevronDown,
+  Loader2,
   Plus,
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -24,6 +27,7 @@ import { StepVisualBanner } from '../StepVisualBanner';
 import { AutoScrollText } from '../AutoScrollText';
 import { AnimatePresence, motion } from 'motion/react';
 import { CollapsibleContent, IOS_SPRING, SMOOTH_EASE } from '../MotionPrimitives';
+import { ExplainSectionButton } from '../ExplainSectionButton';
 import {
   CURRENCY_META,
   FOREIGN_CURRENCIES,
@@ -43,6 +47,8 @@ interface GeneralParamsStepProps {
   onRefreshExchangeRates?: () => Promise<void>;
   isRefreshingRates?: boolean;
   rateRefreshError?: string | null;
+  onGenerateAiRisks?: (focusHint?: string) => Promise<{ summary?: string; risks: RiskNote[] }>;
+  onExplainSection?: () => void;
 }
 
 const RISK_LEVEL_BADGE: Record<RiskLevel, string> = {
@@ -77,9 +83,17 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
   onRefreshExchangeRates,
   isRefreshingRates = false,
   rateRefreshError = null,
+  onGenerateAiRisks,
+  onExplainSection,
 }) => {
   const [showAdvancedTax, setShowAdvancedTax] = useState<boolean>(false);
   const [showNotesSection, setShowNotesSection] = useState<boolean>(false);
+  const [showAiRiskPanel, setShowAiRiskPanel] = useState<boolean>(false);
+  const [aiRiskFocusHint, setAiRiskFocusHint] = useState<string>('');
+  const [isGeneratingAiRisks, setIsGeneratingAiRisks] = useState<boolean>(false);
+  const [aiRiskError, setAiRiskError] = useState<string | null>(null);
+  const [aiRiskSummary, setAiRiskSummary] = useState<string | null>(null);
+  const [generatedRisks, setGeneratedRisks] = useState<Array<RiskNote & { selected: boolean }>>([]);
 
   const exchangeRates = resolveExchangeRates(general);
   const rateMode = general.exchangeRateMode ?? 'auto';
@@ -132,6 +146,51 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
     });
   };
 
+  const handleRunAiRiskGenerator = async () => {
+    if (!onGenerateAiRisks || isGeneratingAiRisks) return;
+    setIsGeneratingAiRisks(true);
+    setAiRiskError(null);
+    try {
+      const response = await onGenerateAiRisks(aiRiskFocusHint);
+      setAiRiskSummary(response.summary ?? null);
+      setGeneratedRisks(response.risks.map((r) => ({ ...r, selected: true })));
+    } catch (err) {
+      setAiRiskError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membuat daftar risiko dengan AI. Silakan coba kembali.',
+      );
+    } finally {
+      setIsGeneratingAiRisks(false);
+    }
+  };
+
+  const handleToggleGeneratedRisk = (id: string) => {
+    setGeneratedRisks((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, selected: !item.selected } : item)),
+    );
+  };
+
+  const handleApplyGeneratedRisks = (mode: 'append' | 'replace') => {
+    const selected = generatedRisks
+      .filter((r) => r.selected)
+      .map(({ selected: _sel, ...risk }, idx) => ({
+        ...risk,
+        id: `risk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      }));
+    if (selected.length === 0) return;
+    onNotesChange({
+      ...notes,
+      risks: mode === 'replace' ? selected : [...notes.risks, ...selected],
+    });
+    setGeneratedRisks([]);
+    setAiRiskSummary(null);
+    setAiRiskError(null);
+    setShowAiRiskPanel(false);
+  };
+
+  const selectedGeneratedCount = generatedRisks.filter((r) => r.selected).length;
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <StepVisualBanner
@@ -142,15 +201,27 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
         metricLabel="Periode Analisis"
         metricValue={`${general.baseYear}–${general.baseYear + general.duration} (${general.duration} Thn)`}
         action={
-          onOpenAiImport ? (
-            <button
-              type="button"
-              onClick={onOpenAiImport}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Isi Otomatis dari Dokumen (AI)</span>
-            </button>
+          onOpenAiImport || onExplainSection ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  label="Jelaskan Pengaturan"
+                  title="Jelaskan arti dan dampak pengaturan asumsi dasar proyek ini dengan AI"
+                  testId="explain-general-params"
+                  onClick={onExplainSection}
+                />
+              )}
+              {onOpenAiImport && (
+                <button
+                  type="button"
+                  onClick={onOpenAiImport}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Isi Otomatis dari Dokumen (AI)</span>
+                </button>
+              )}
+            </div>
           ) : undefined
         }
       />
@@ -557,7 +628,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {hasAnyNotes
                     ? `· ${notes.risks.length} risiko tercatat`
-                    : '· Untuk kelengkapan laporan PDF & Excel'}
+                    : '· Isi manual atau buat otomatis dengan AI'}
                 </span>
               </div>
               <AutoScrollText as="p" className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -627,15 +698,176 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     Catat potensi kendala beserta langkah pengendaliannya.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddRisk}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Tambah Risiko</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onGenerateAiRisks && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAiRiskPanel((prev) => !prev);
+                        setAiRiskError(null);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        showAiRiskPanel
+                          ? 'bg-[#5856D6] text-white'
+                          : 'bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Buat Risiko dengan AI</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddRisk}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Tambah Risiko</span>
+                  </button>
+                </div>
               </div>
+
+              {onGenerateAiRisks && (
+                <CollapsibleContent isOpen={showAiRiskPanel}>
+                  <div className="rounded-[14px] border border-[#5856D6]/25 dark:border-[#5E5CE6]/35 bg-[#5856D6]/[0.04] dark:bg-[#5E5CE6]/[0.1] p-4 space-y-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                      <div className="flex-1">
+                        <label
+                          htmlFor="ai-risk-focus"
+                          className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                        >
+                          Fokus Risiko (Opsional)
+                        </label>
+                        <input
+                          id="ai-risk-focus"
+                          type="text"
+                          maxLength={300}
+                          value={aiRiskFocusHint}
+                          onChange={(e) => setAiRiskFocusHint(e.target.value)}
+                          placeholder="Misal: Fokus pada pasokan bahan baku, fluktuasi kurs, atau kompetisi pasar"
+                          className="w-full rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#2C2C2E] px-3 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5856D6]"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void handleRunAiRiskGenerator()}
+                          disabled={isGeneratingAiRisks}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-[11px] bg-[#5856D6] hover:bg-[#4644B8] disabled:opacity-60 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          {isGeneratingAiRisks ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                              <span>Menyusun Risiko...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {generatedRisks.length > 0
+                                  ? 'Buat Ulang'
+                                  : 'Buat 5 Risiko dengan AI'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowAiRiskPanel(false)}
+                          className="px-3 py-2 min-h-[40px] rounded-[11px] bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-black/[0.1] dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
+
+                    {aiRiskError && (
+                      <div className="rounded-[11px] border border-[#FF3B30]/30 bg-[#FF3B30]/[0.08] px-3 py-2 text-xs text-[#C81E1E] dark:text-[#FF6961]">
+                        {aiRiskError}
+                      </div>
+                    )}
+
+                    {generatedRisks.length > 0 && (
+                      <div className="space-y-3 pt-1">
+                        {aiRiskSummary && (
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            {aiRiskSummary}
+                          </p>
+                        )}
+
+                        <div className="space-y-2">
+                          {generatedRisks.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleToggleGeneratedRisk(item.id)}
+                              className={`w-full text-left rounded-[12px] border px-3.5 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer ${
+                                item.selected
+                                  ? 'border-[#5856D6]/40 bg-white dark:bg-[#1C1C1E]'
+                                  : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-[#1C1C1E]/50 opacity-65'
+                              }`}
+                            >
+                              {item.selected ? (
+                                <CheckSquare
+                                  className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] mt-0.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Square
+                                  className="w-4 h-4 text-slate-400 mt-0.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${RISK_LEVEL_BADGE[item.level]}`}
+                                  >
+                                    {item.level}
+                                  </span>
+                                  <span className="text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                                    {item.risk}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                                  <span className="font-semibold">Mitigasi:</span> {item.mitigation}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {selectedGeneratedCount} dari {generatedRisks.length} risiko dipilih
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {notes.risks.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={selectedGeneratedCount === 0}
+                                onClick={() => handleApplyGeneratedRisks('replace')}
+                                className="px-3 py-2 min-h-[38px] rounded-[11px] border border-[#5856D6]/35 text-xs font-semibold text-[#5856D6] dark:text-[#A78BFA] hover:bg-[#5856D6]/10 disabled:opacity-50 transition-colors cursor-pointer"
+                              >
+                                Ganti Daftar Saat Ini
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={selectedGeneratedCount === 0}
+                              onClick={() => handleApplyGeneratedRisks('append')}
+                              className="px-3.5 py-2 min-h-[38px] rounded-[11px] bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              Tambahkan Terpilih ({selectedGeneratedCount})
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CollapsibleContent>
+              )}
 
               {notes.risks.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 py-2">

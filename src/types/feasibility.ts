@@ -23,6 +23,8 @@ export type ExchangeRateMode = 'auto' | 'manual';
 export interface OperatingLineItem {
   id: string;
   name: string;
+  /** Optional note explaining the source/basis of this line item's assumption */
+  assumptionNote?: string;
   /** Optional item currency ('IDR' default or major foreign currency) */
   currency?: CurrencyCode;
   /** Optional input mode: direct nominal or Volume × Harga Satuan */
@@ -51,6 +53,8 @@ export interface OperatingLineItem {
 export interface InvestmentItem {
   id: string;
   name: string;
+  /** Optional note explaining the source/basis of this asset's assumption */
+  assumptionNote?: string;
   /** Optional item currency ('IDR' default or major foreign currency) */
   currency?: CurrencyCode;
   /** Optional input mode: direct nominal or Jumlah Unit × Harga Satuan */

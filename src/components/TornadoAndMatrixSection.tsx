@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart2, Grid3X3 } from 'lucide-react';
+import { BarChart2, Grid3X3, Image as ImageIcon } from 'lucide-react';
 import type { CurrencyCode, FeasibilityResult, ProjectState } from '../types/feasibility';
+import type { VisualAssetId } from '../utils/visualAssetSvgBuilder';
 import { normalizeCurrencyCode } from '../utils/currencies';
 import {
   computeSensitivityMatrix2D,
@@ -12,10 +13,18 @@ import { InfoTooltip } from './InfoTooltip';
 import { AutoScrollText } from './AutoScrollText';
 import { motion } from 'motion/react';
 import { IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildMatrixExplainRequest,
+  buildTornadoExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface TornadoAndMatrixSectionProps {
   state: ProjectState;
   result: FeasibilityResult;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 const DELTA_PRESETS = [10, 20, 30] as const;
@@ -23,6 +32,8 @@ const DELTA_PRESETS = [10, 20, 30] as const;
 export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = ({
   state,
   result,
+  onOpenVisualAssets,
+  onExplainSection,
 }) => {
   const [tornadoDeltaPct, setTornadoDeltaPct] = useState<number>(20);
   const [matrixMode, setMatrixMode] = useState<MatrixMode>('revenue_vs_opex');
@@ -75,29 +86,53 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] self-start sm:self-auto shrink-0">
-            {DELTA_PRESETS.map((pct) => (
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+              {DELTA_PRESETS.map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => setTornadoDeltaPct(pct)}
+                  className={`relative px-3 py-1.5 rounded-[8px] text-xs tabular-nums font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    tornadoDeltaPct === pct
+                      ? 'text-[#1C1C1E] dark:text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                  }`}
+                >
+                  {tornadoDeltaPct === pct && (
+                    <motion.span
+                      layoutId="tornado-delta-pill"
+                      transition={IOS_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">±{pct}%</span>
+                </button>
+              ))}
+            </div>
+            {onExplainSection && (
+              <ExplainSectionButton
+                title="Jelaskan Diagram Tornado ini dengan AI"
+                testId="explain-tornado"
+                onClick={() =>
+                  onExplainSection(
+                    buildTornadoExplainRequest(state, result, tornadoDeltaPct, tornadoDrivers),
+                  )
+                }
+              />
+            )}
+            {onOpenVisualAssets && (
               <button
-                key={pct}
                 type="button"
-                onClick={() => setTornadoDeltaPct(pct)}
-                className={`relative px-3 py-1.5 rounded-[8px] text-xs tabular-nums font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  tornadoDeltaPct === pct
-                    ? 'text-[#1C1C1E] dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-                }`}
+                onClick={() => onOpenVisualAssets('tornado_sensitivity')}
+                title="Ekspor Diagram Tornado ke PNG atau SVG"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {tornadoDeltaPct === pct && (
-                  <motion.span
-                    layoutId="tornado-delta-pill"
-                    transition={IOS_SPRING}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10">±{pct}%</span>
+                <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                <span>PNG/SVG</span>
               </button>
-            ))}
+            )}
           </div>
         </div>
 
@@ -212,45 +247,67 @@ export const TornadoAndMatrixSection: React.FC<TornadoAndMatrixSectionProps> = (
             </div>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] self-start sm:self-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setMatrixMode('revenue_vs_opex')}
-              className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                matrixMode === 'revenue_vs_opex'
-                  ? 'text-[#1C1C1E] dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-              }`}
-            >
-              {matrixMode === 'revenue_vs_opex' && (
-                <motion.span
-                  layoutId="matrix-mode-pill"
-                  transition={IOS_SPRING}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                />
-              )}
-              <span className="relative z-10">Pendapatan × Biaya Ops</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMatrixMode('revenue_vs_wacc')}
-              className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                matrixMode === 'revenue_vs_wacc'
-                  ? 'text-[#1C1C1E] dark:text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
-              }`}
-            >
-              {matrixMode === 'revenue_vs_wacc' && (
-                <motion.span
-                  layoutId="matrix-mode-pill"
-                  transition={IOS_SPRING}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
-                />
-              )}
-              <span className="relative z-10">Pendapatan × WACC</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+              <button
+                type="button"
+                onClick={() => setMatrixMode('revenue_vs_opex')}
+                className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  matrixMode === 'revenue_vs_opex'
+                    ? 'text-[#1C1C1E] dark:text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                }`}
+              >
+                {matrixMode === 'revenue_vs_opex' && (
+                  <motion.span
+                    layoutId="matrix-mode-pill"
+                    transition={IOS_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">Pendapatan × Biaya Ops</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMatrixMode('revenue_vs_wacc')}
+                className={`relative px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  matrixMode === 'revenue_vs_wacc'
+                    ? 'text-[#1C1C1E] dark:text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white'
+                }`}
+              >
+                {matrixMode === 'revenue_vs_wacc' && (
+                  <motion.span
+                    layoutId="matrix-mode-pill"
+                    transition={IOS_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[8px] bg-white dark:bg-[#1C1C1E] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">Pendapatan × WACC</span>
+              </button>
+            </div>
+            {onExplainSection && (
+              <ExplainSectionButton
+                title="Jelaskan Matriks Sensitivitas 2D ini dengan AI"
+                testId="explain-matrix"
+                onClick={() =>
+                  onExplainSection(buildMatrixExplainRequest(state, matrixMode, matrix))
+                }
+              />
+            )}
+            {onOpenVisualAssets && (
+              <button
+                type="button"
+                onClick={() => onOpenVisualAssets('sensitivity_matrix')}
+                title="Ekspor Matriks Sensitivitas 2D ke PNG atau SVG"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                <span>PNG/SVG</span>
+              </button>
+            )}
           </div>
         </div>
 

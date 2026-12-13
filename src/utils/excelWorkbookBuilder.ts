@@ -862,12 +862,12 @@ function buildOperatingScheduleSheet(params: {
   const sb = new StyledSheetBuilder(wb, sheetName, theme);
   const yearStartCol = 2; // C = Thn 1
   const totalCol = yearStartCol + duration;
-  const secACols = 9; // A..I
+  const secACols = 10; // A..J
   const maxCols = Math.max(secACols, totalCol + 1);
 
   sb.addBanner(bannerTitle, bannerSubtitle, maxCols);
 
-  // Section A: Parameter & Asumsi per Item (9 cols A..I — No. merged into Item Name so Col A matches Section B)
+  // Section A: Parameter & Asumsi per Item (10 cols A..J — No. merged into Item Name so Col A matches Section B)
   sb.addSectionTitle(sectionATitle, secACols);
   const secAHeaderRow = sb.addRow(
     [
@@ -880,12 +880,16 @@ function buildOperatingScheduleSheet(params: {
       'Mode Eskalasi',
       'Eskalasi Tetap (%)',
       `Akumulasi ${duration} Thn (Rp)`,
+      'Sumber / Catatan Asumsi',
     ],
     { rowRole: 'tableHeader', defaultAlignFromCol: 3 },
   );
   // Center Satuan & Faktor Periode header
   sb.setCell(secAHeaderRow, 2, styledStr('Satuan', { align: 'center' }), { rowRole: 'tableHeader' });
   sb.setCell(secAHeaderRow, 5, styledStr('Faktor Periode', { align: 'center' }), { rowRole: 'tableHeader' });
+  sb.setCell(secAHeaderRow, 9, styledStr('Sumber / Catatan Asumsi', { align: 'left' }), {
+    rowRole: 'tableHeader',
+  });
 
   const paramRowIndices: number[] = [];
   const UNIT_PRICE_COL = 3; // D
@@ -895,7 +899,7 @@ function buildOperatingScheduleSheet(params: {
 
   if (items.length === 0) {
     sb.addRow(
-      [`Belum ada item ${itemNoun.toLowerCase()}`, '-', '-', 0, '-', 1, '-', 0, 0],
+      [`Belum ada item ${itemNoun.toLowerCase()}`, '-', '-', 0, '-', 1, '-', 0, 0, '-'],
       { rowRole: 'data', zebraIndex: 0 },
     );
   } else {
@@ -919,6 +923,10 @@ function buildOperatingScheduleSheet(params: {
             ? pctCell(item.fixedEscalationRate, { role: 'input' })
             : pctCell(0, { role: 'muted' }),
           numCell(0, FMT_IDR, { bold: true }),
+          styledStr(item.assumptionNote?.trim() || '-', {
+            align: 'left',
+            role: item.assumptionNote?.trim() ? 'data' : 'muted',
+          }),
         ],
         { rowRole: 'data', zebraIndex: idx },
       );
@@ -942,6 +950,7 @@ function buildOperatingScheduleSheet(params: {
         'Otomatis dari Omzet',
         pctCell(clampedRsRatePct, { role: 'input' }),
         numCell(0, FMT_IDR, { bold: true }),
+        styledStr('Persentase otomatis dari total pendapatan kotor', { role: 'muted' }),
       ],
       { rowRole: 'data', zebraIndex: items.length },
     );
@@ -965,6 +974,7 @@ function buildOperatingScheduleSheet(params: {
       '',
       '',
       fmlCell(secAFml, 0, FMT_IDR),
+      '',
     ],
     { rowRole: 'total', heightPt: 23 },
   );
@@ -1278,7 +1288,7 @@ function buildInvestmentSheet(
   const sb = new StyledSheetBuilder(wb, SHEET_INVESTMENT, theme);
   const yearStartCol = 2; // C = Thn 0
   const totalCol = yearStartCol + duration + 1;
-  const secACols = 10; // A..J
+  const secACols = 11; // A..K
   const maxCols = Math.max(secACols, totalCol + 1);
 
   sb.addBanner(
@@ -1287,7 +1297,7 @@ function buildInvestmentSheet(
     maxCols,
   );
 
-  // Bagian A: Daftar Aset & Kebijakan Penyusutan (10 cols A..J)
+  // Bagian A: Daftar Aset & Kebijakan Penyusutan (11 cols A..K)
   sb.addSectionTitle('A. Daftar Item Investasi & Kebijakan Penyusutan Garis Lurus', secACols);
   const secAHeaderRow = sb.addRow(
     [
@@ -1301,11 +1311,15 @@ function buildInvestmentSheet(
       'Nilai Sisa (Rp)',
       'Total Investasi (Rp)',
       'Penyusutan Thn 1 (Rp)',
+      'Sumber / Catatan Asumsi',
     ],
     { rowRole: 'tableHeader', defaultAlignFromCol: 3 },
   );
   sb.setCell(secAHeaderRow, 2, styledStr('Satuan', { align: 'center' }), { rowRole: 'tableHeader' });
   sb.setCell(secAHeaderRow, 5, styledStr('Disusutkan?', { align: 'center' }), { rowRole: 'tableHeader' });
+  sb.setCell(secAHeaderRow, 10, styledStr('Sumber / Catatan Asumsi', { align: 'left' }), {
+    rowRole: 'tableHeader',
+  });
 
   const UNIT_PRICE_COL = 3; // D
   const DEP_FLAG_COL = 5; // F
@@ -1318,7 +1332,7 @@ function buildInvestmentSheet(
   const schedules = investments.map((item) => computeItemDepreciation(item, duration));
 
   if (investments.length === 0) {
-    sb.addRow(['Belum ada item investasi', '-', '-', 0, '-', '-', 0, 0, 0, 0], {
+    sb.addRow(['Belum ada item investasi', '-', '-', 0, '-', '-', 0, 0, 0, 0, '-'], {
       rowRole: 'data',
       zebraIndex: 0,
     });
@@ -1344,6 +1358,10 @@ function buildInvestmentSheet(
           numCell(item.salvageValue, FMT_IDR, { role: 'input' }),
           numCell(0, FMT_IDR, { bold: true }),
           numCell(0, FMT_IDR),
+          styledStr(item.assumptionNote?.trim() || '-', {
+            align: 'left',
+            role: item.assumptionNote?.trim() ? 'data' : 'muted',
+          }),
         ],
         { rowRole: 'data', zebraIndex: idx },
       );
@@ -1376,6 +1394,7 @@ function buildInvestmentSheet(
       fmlCell(hasAssets ? sumRangeFormula(rStart, SALVAGE_COL, rEnd, SALVAGE_COL) : '0', secASalvSum, FMT_IDR),
       fmlCell(hasAssets ? sumRangeFormula(rStart, TOTAL_COST_COL, rEnd, TOTAL_COST_COL) : '0', secACostSum, FMT_IDR),
       fmlCell(hasAssets ? sumRangeFormula(rStart, DEP_Y1_COL, rEnd, DEP_Y1_COL) : '0', secADepY1Sum, FMT_IDR),
+      '',
     ],
     { rowRole: 'total', heightPt: 23 },
   );

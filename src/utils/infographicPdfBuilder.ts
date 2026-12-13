@@ -149,30 +149,34 @@ function formatPdfIndex(val: number | null, decimals = 2): string {
   return sanitizePdfText(formatIndex(val, decimals));
 }
 
-function truncateTextToWidth(doc: jsPDF, text: string, maxWidth: number): string {
+function wrapFullLines(doc: jsPDF, text: string, maxWidth: number): string[] {
   const clean = sanitizePdfText(text);
-  if (!clean) return '-';
-  if (doc.getTextWidth(clean) <= maxWidth) return clean;
-  let trimmed = clean;
-  while (trimmed.length > 3 && doc.getTextWidth(`${trimmed}...`) > maxWidth) {
-    trimmed = trimmed.slice(0, -1);
-  }
-  return `${trimmed.trimEnd()}...`;
+  if (!clean) return ['-'];
+  const lines = doc.splitTextToSize(clean, Math.max(8, maxWidth)) as string[];
+  return lines.length > 0 ? lines : ['-'];
 }
 
-function wrapClampedLines(
+function fitOrWrapText(
   doc: jsPDF,
   text: string,
   maxWidth: number,
-  maxLines: number,
-): string[] {
-  const clean = sanitizePdfText(text);
-  if (!clean) return ['-'];
-  const lines = doc.splitTextToSize(clean, maxWidth) as string[];
-  if (lines.length <= maxLines) return lines;
-  const clamped = lines.slice(0, maxLines);
-  clamped[maxLines - 1] = truncateTextToWidth(doc, clamped[maxLines - 1], maxWidth);
-  return clamped;
+  baseFontSize: number,
+  minFontSize = baseFontSize,
+): { lines: string[]; fontSize: number } {
+  const clean = sanitizePdfText(text) || '-';
+  let fontSize = baseFontSize;
+  doc.setFontSize(fontSize);
+  while (fontSize > minFontSize && doc.getTextWidth(clean) > maxWidth) {
+    fontSize = Number(Math.max(minFontSize, fontSize - 0.25).toFixed(2));
+    doc.setFontSize(fontSize);
+  }
+  if (doc.getTextWidth(clean) <= maxWidth) {
+    return { lines: [clean], fontSize };
+  }
+  return {
+    lines: wrapFullLines(doc, clean, maxWidth),
+    fontSize,
+  };
 }
 
 interface AxisScale {
@@ -647,6 +651,53 @@ function drawPaybackTimelineCard(
   );
 }
 
+function prepareOperationalBepLayout(
+  doc: jsPDF,
+  state: ProjectState,
+  bepReport: BreakEvenAndSwitchingReport,
+  w: number,
+) {
+  const g = state.general;
+  const bepKasStr =
+    bepReport.avgBepEbitdaRevenue !== null
+      ? `${formatPdfMoney(bepReport.avgBepEbitdaRevenue, g, { compact: true })}/thn`
+      : '-';
+  const bepEbitStr =
+    bepReport.avgBepEbitRevenue !== null
+      ? `${formatPdfMoney(bepReport.avgBepEbitRevenue, g, { compact: true })}/thn`
+      : '-';
+
+  const valMaxW = Math.max(30, w - 34);
+  doc.setFont('helvetica', 'bold');
+  const kasFitted = fitOrWrapText(doc, bepKasStr, valMaxW, 7, 5.2);
+  const ebitFitted = fitOrWrapText(doc, bepEbitStr, valMaxW, 7, 5.2);
+
+  const us = bepReport.unitSummary;
+  const bottomStripText =
+    us && us.bepEbitdaVolume !== null
+      ? `Target Unit: ${Math.ceil(us.bepEbitdaVolume).toLocaleString('id-ID')} ${us.unitLabel}/${us.frequencyLabel} (Rencana ${Math.round(us.plannedYear1Volume).toLocaleString('id-ID')})`
+      : `Rencana Omzet: ${formatPdfMoney(bepReport.avgProjectedRevenue, g, { compact: true })}/thn`;
+
+  doc.setFont('helvetica', 'bold');
+  const stripFitted = fitOrWrapText(doc, bottomStripText, w - 10.5, 5.6, 5.0);
+  const stripLineH = 2.4;
+  const stripH = Math.max(5.1, stripFitted.lines.length * stripLineH + 2.3);
+  const kasExtraH = Math.max(0, (kasFitted.lines.length - 1) * 2.6);
+  const ebitExtraH = Math.max(0, (ebitFitted.lines.length - 1) * 2.6);
+  const minHeight = Math.max(25.5, 18.4 + kasExtraH + ebitExtraH + stripH + 2.0);
+
+  return {
+    kasFitted,
+    ebitFitted,
+    stripFitted,
+    stripLineH,
+    stripH,
+    kasExtraH,
+    ebitExtraH,
+    minHeight,
+  };
+}
+
 function drawOperationalBepCard(
   doc: jsPDF,
   state: ProjectState,
@@ -656,7 +707,7 @@ function drawOperationalBepCard(
   w: number,
   h: number,
 ): void {
-  const g = state.general;
+  const layout = prepareOperationalBepLayout(doc, state, bepReport, w);
   drawCard(doc, x, y, w, h, { radius: 3, topAccent: COLORS.cyan });
 
   doc.setFont('helvetica', 'bold');
@@ -685,50 +736,44 @@ function drawOperationalBepCard(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.1);
   doc.setTextColor(...COLORS.inkSub);
-  doc.text('BEP Kas (EBITDA=0)', x + 3.5, y + 11.4);
+  doc.text('BEP Kas (EBITDA=0)', x + 3.5, y + 11.2);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(layout.kasFitted.fontSize);
   doc.setTextColor(...COLORS.emeraldDark);
-  const bepKasStr =
-    bepReport.avgBepEbitdaRevenue !== null
-      ? `${formatPdfMoney(bepReport.avgBepEbitdaRevenue, g, { compact: true })}/thn`
-      : '-';
-  doc.text(truncateTextToWidth(doc, bepKasStr, 30), x + w - 3.5, y + 11.4, { align: 'right' });
+  layout.kasFitted.lines.forEach((line, idx) => {
+    doc.text(line, x + w - 3.5, y + 11.2 + idx * 2.6, { align: 'right' });
+  });
 
+  const dividerY = y + 12.8 + layout.kasExtraH;
   doc.setDrawColor(...COLORS.borderSoft);
   doc.setLineWidth(0.2);
-  doc.line(x + 3.5, y + 12.8, x + w - 3.5, y + 12.8);
+  doc.line(x + 3.5, dividerY, x + w - 3.5, dividerY);
 
   // Row 2: BEP Laba Usaha (EBIT = 0)
+  const row2Y = y + 16.0 + layout.kasExtraH;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.1);
   doc.setTextColor(...COLORS.inkSub);
-  doc.text('BEP Laba (EBIT=0)', x + 3.5, y + 16.2);
+  doc.text('BEP Laba (EBIT=0)', x + 3.5, row2Y);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(layout.ebitFitted.fontSize);
   doc.setTextColor(...COLORS.ink);
-  const bepEbitStr =
-    bepReport.avgBepEbitRevenue !== null
-      ? `${formatPdfMoney(bepReport.avgBepEbitRevenue, g, { compact: true })}/thn`
-      : '-';
-  doc.text(truncateTextToWidth(doc, bepEbitStr, 30), x + w - 3.5, y + 16.2, { align: 'right' });
+  layout.ebitFitted.lines.forEach((line, idx) => {
+    doc.text(line, x + w - 3.5, row2Y + idx * 2.6, { align: 'right' });
+  });
 
   // Bottom highlight strip (Unit BEP if unit_price mode, else Average Planned Revenue)
+  const stripY = y + h - layout.stripH - 2.0;
   doc.setFillColor(...COLORS.blueLight);
-  doc.roundedRect(x + 3.5, y + 18.4, w - 7, 5.1, 1.2, 1.2, 'F');
+  doc.roundedRect(x + 3.5, stripY, w - 7, layout.stripH, 1.2, 1.2, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.6);
+  doc.setFontSize(layout.stripFitted.fontSize);
   doc.setTextColor(...COLORS.blue);
-
-  const us = bepReport.unitSummary;
-  const bottomStripText =
-    us && us.bepEbitdaVolume !== null
-      ? `Target Unit: ${Math.ceil(us.bepEbitdaVolume).toLocaleString('id-ID')} ${us.unitLabel}/${us.frequencyLabel} (Rencana ${Math.round(us.plannedYear1Volume).toLocaleString('id-ID')})`
-      : `Rencana Omzet: ${formatPdfMoney(bepReport.avgProjectedRevenue, g, { compact: true })}/thn`;
-
-  doc.text(truncateTextToWidth(doc, bottomStripText, w - 11), x + 5.2, y + 21.8);
+  layout.stripFitted.lines.forEach((line, idx) => {
+    doc.text(line, x + 5.2, stripY + 3.2 + idx * layout.stripLineH);
+  });
 }
 
 function drawDonutChartVector(
@@ -807,6 +852,51 @@ function drawDonutChartVector(
   doc.text(sanitizePdfText(centerBottom), cx, cy + 3.2, { align: 'center' });
 }
 
+function prepareDriverDonutCardLayout(
+  doc: jsPDF,
+  drivers: DriverShareItem[],
+  w: number,
+  compact = false,
+) {
+  const top = drivers.slice(0, 3);
+  const rest = drivers.slice(3);
+  const grouped: Array<{ name: string; amount: number; sharePct: number; color: Rgb; nameLines: string[] }> = top.map(
+    (d, i) => ({
+      name: d.name,
+      amount: d.amount,
+      sharePct: d.sharePct,
+      color: SLICE_PALETTE[i % SLICE_PALETTE.length],
+      nameLines: [],
+    }),
+  );
+  if (rest.length > 0) {
+    grouped.push({
+      name: `Lainnya (${rest.length})`,
+      amount: rest.reduce((s, r) => s + r.amount, 0),
+      sharePct: rest.reduce((s, r) => s + r.sharePct, 0),
+      color: SLICE_PALETTE[5],
+      nameLines: [],
+    });
+  }
+
+  doc.setFont('helvetica', 'normal');
+  const fontSize = compact ? 5.3 : 5.7;
+  const lineH = compact ? 2.1 : 2.35;
+  const itemExtra = compact ? 2.8 : 3.2;
+  doc.setFontSize(fontSize);
+  const labelMaxW = Math.max(20, w - 17);
+  let totalLegendH = 0;
+  grouped.forEach((item) => {
+    item.nameLines = wrapFullLines(doc, item.name, labelMaxW);
+    totalLegendH += item.nameLines.length * lineH + itemExtra;
+  });
+
+  const legendStartOffset = compact ? 28.2 : 33.0;
+  const baseMinH = compact ? 50 : 57;
+  const minHeight = grouped.length === 0 ? baseMinH : Math.max(baseMinH, legendStartOffset + totalLegendH + 1.2);
+  return { grouped, minHeight, fontSize, lineH, itemExtra, legendStartOffset };
+}
+
 function drawDriverDonutCard(
   doc: jsPDF,
   title: string,
@@ -818,84 +908,73 @@ function drawDriverDonutCard(
   y: number,
   w: number,
   h: number,
+  compact = false,
 ): void {
+  const { grouped, fontSize, lineH, itemExtra, legendStartOffset } = prepareDriverDonutCardLayout(
+    doc,
+    drivers,
+    w,
+    compact,
+  );
   drawCard(doc, x, y, w, h, { radius: 3, topAccent: accentColor });
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
+  doc.setFontSize(compact ? 7.9 : 8.2);
   doc.setTextColor(...COLORS.ink);
-  doc.text(title, x + 4, y + 6.5);
+  doc.text(title, x + 4, y + (compact ? 5.8 : 6.3));
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.2);
+  doc.setFontSize(compact ? 5.8 : 6.1);
   doc.setTextColor(...COLORS.inkMuted);
-  doc.text(subtitle, x + 4, y + 10.2);
-
-  // Group top 3 + Lainnya
-  const top = drivers.slice(0, 3);
-  const rest = drivers.slice(3);
-  const grouped: Array<{ name: string; amount: number; sharePct: number; color: Rgb }> = top.map(
-    (d, i) => ({
-      name: d.name,
-      amount: d.amount,
-      sharePct: d.sharePct,
-      color: SLICE_PALETTE[i % SLICE_PALETTE.length],
-    }),
-  );
-  if (rest.length > 0) {
-    grouped.push({
-      name: `Lainnya (${rest.length})`,
-      amount: rest.reduce((s, r) => s + r.amount, 0),
-      sharePct: rest.reduce((s, r) => s + r.sharePct, 0),
-      color: SLICE_PALETTE[5],
-    });
-  }
+  doc.text(subtitle, x + 4, y + (compact ? 9.1 : 9.9));
 
   const totalAmount = drivers.reduce((s, d) => s + d.amount, 0);
   const cx = x + w / 2;
-  const cy = y + 20.5;
+  const cy = y + (compact ? 17.5 : 19.8);
   drawDonutChartVector(
     doc,
     cx,
     cy,
-    9.8,
-    5.5,
+    compact ? 7.6 : 9.2,
+    compact ? 4.3 : 5.2,
     grouped.map((g) => ({ sharePct: g.sharePct, color: g.color })),
     drivers.length > 0 ? `${drivers.length} Item` : '0',
     drivers.length > 0 ? formatPdfMoney(totalAmount, general, { compact: true }) : 'Kosong',
   );
 
   // Legend rows at bottom half
-  let rowY = y + 33.8;
+  let rowY = y + legendStartOffset - 0.4;
   if (grouped.length === 0) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.8);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text('Belum ada komponen tercatat.', x + w / 2, y + 44, { align: 'center' });
+    doc.text('Belum ada komponen tercatat.', x + w / 2, y + (compact ? 38 : 43), { align: 'center' });
     return;
   }
 
   grouped.forEach((item) => {
     doc.setFillColor(...item.color);
-    doc.roundedRect(x + 4, rowY - 2.1, 2.2, 2.2, 0.5, 0.5, 'F');
+    doc.roundedRect(x + 4, rowY - 2.0, 2.1, 2.1, 0.5, 0.5, 'F');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6);
+    doc.setFontSize(compact ? 5.5 : 5.9);
     doc.setTextColor(...COLORS.ink);
     const pctText = `${item.sharePct.toFixed(0)}%`;
     doc.text(pctText, x + w - 4, rowY, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.9);
+    doc.setFontSize(fontSize);
     doc.setTextColor(...COLORS.inkSub);
-    const label = truncateTextToWidth(doc, item.name, w - 18);
-    doc.text(label, x + 7.4, rowY);
+    item.nameLines.forEach((line, lIdx) => {
+      doc.text(line, x + 7.2, rowY + lIdx * lineH);
+    });
 
-    doc.setFontSize(5.4);
+    const amountY = rowY + (item.nameLines.length - 1) * lineH + (compact ? 2.1 : 2.4);
+    doc.setFontSize(compact ? 5.0 : 5.3);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(formatPdfMoney(item.amount, general, { compact: true }), x + 7.4, rowY + 2.6);
+    doc.text(formatPdfMoney(item.amount, general, { compact: true }), x + 7.2, amountY);
 
-    rowY += 5.9;
+    rowY += item.nameLines.length * lineH + itemExtra;
   });
 }
 
@@ -1049,34 +1128,14 @@ function isSwitchingSafe(sw: SwitchingValueItem | undefined): boolean {
   return npvCrit.isSafeBuffer;
 }
 
-function drawSafetyThresholdCard(
+function prepareSafetyThresholdLayout(
   doc: jsPDF,
   state: ProjectState,
   result: FeasibilityResult,
   bepReport: BreakEvenAndSwitchingReport,
-  x: number,
-  y: number,
   w: number,
-  h: number,
-): void {
+) {
   const g = state.general;
-  drawCard(doc, x, y, w, h, {
-    radius: 2.8,
-    topAccent: result.overallFeasible ? COLORS.emeraldBright : COLORS.amberBright,
-  });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Batas Aman Proyek (Switching Value NPV & MoS)', x + 4.5, y + 5.3);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(5.5);
-  doc.setTextColor(...COLORS.inkMuted);
-  doc.text('Toleransi deviasi hingga ambang batas NPV = 0', x + w - 4.5, y + 5.3, {
-    align: 'right',
-  });
-
   const swRev = bepReport.switchingValues.find((s) => s.key === 'revenue');
   const swWacc = bepReport.switchingValues.find((s) => s.key === 'wacc');
   const swOpex = bepReport.switchingValues.find((s) => s.key === 'opex');
@@ -1110,7 +1169,7 @@ function drawSafetyThresholdCard(
       ? `Batas CapEx: ${formatSwitchingHeadline(npvCapex)}`
       : 'Ambang batas NPV = 0';
 
-  const boxes = [
+  const rawBoxes = [
     {
       label: 'Toleransi Pendapatan',
       val: formatSwitchingHeadline(npvRev),
@@ -1152,41 +1211,102 @@ function drawSafetyThresholdCard(
 
   const gap = 2.4;
   const boxW = (w - 9 - gap * 3) / 4;
-  const boxY = y + 7.6;
-  const boxH = h - 9.5;
 
-  boxes.forEach((b, idx) => {
-    const bx = x + 4.5 + idx * (boxW + gap);
-    drawCard(doc, bx, boxY, boxW, boxH, { radius: 2, border: COLORS.borderSoft });
+  const boxes = rawBoxes.map((b) => {
+    doc.setFont('helvetica', 'bold');
+    const labelFitted = fitOrWrapText(doc, b.label, boxW - 5, 5.1, 4.4);
+    const valFitted = fitOrWrapText(doc, b.val, boxW - 4, 8.6, 6.4);
+    const midFitted = fitOrWrapText(doc, b.mid, boxW - 3.5, 4.5, 4.2);
+    doc.setFont('helvetica', 'normal');
+    const subFitted = fitOrWrapText(doc, b.sub, boxW - 4, 4.7, 4.3);
+
+    const pillH = Math.max(3.4, labelFitted.lines.length * 2.1 + 1.3);
+    const neededBoxH =
+      1.5 +
+      pillH +
+      1.6 +
+      valFitted.lines.length * 3.1 +
+      0.8 +
+      midFitted.lines.length * 2.1 +
+      0.6 +
+      subFitted.lines.length * 2.1 +
+      1.2;
+
+    return { ...b, labelFitted, valFitted, midFitted, subFitted, pillH, neededBoxH };
+  });
+
+  const boxH = Math.max(17, ...boxes.map((b) => b.neededBoxH));
+  const minHeight = Math.max(26.5, boxH + 9.4);
+
+  return { boxes, boxW, boxH, gap, minHeight };
+}
+
+function drawSafetyThresholdCard(
+  doc: jsPDF,
+  state: ProjectState,
+  result: FeasibilityResult,
+  bepReport: BreakEvenAndSwitchingReport,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  const layout = prepareSafetyThresholdLayout(doc, state, result, bepReport, w);
+  drawCard(doc, x, y, w, h, {
+    radius: 2.8,
+    topAccent: result.overallFeasible ? COLORS.emeraldBright : COLORS.amberBright,
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Batas Aman Proyek (Switching Value NPV & MoS)', x + 4.5, y + 5.2);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(5.5);
+  doc.setTextColor(...COLORS.inkMuted);
+  doc.text('Toleransi deviasi hingga ambang batas NPV = 0', x + w - 4.5, y + 5.2, {
+    align: 'right',
+  });
+
+  const boxY = y + 7.4;
+  const boxH = h - 9.2;
+
+  layout.boxes.forEach((b, idx) => {
+    const bx = x + 4.5 + idx * (layout.boxW + layout.gap);
+    drawCard(doc, bx, boxY, layout.boxW, boxH, { radius: 2, border: COLORS.borderSoft });
 
     doc.setFillColor(...b.bg);
-    doc.roundedRect(bx + 2, boxY + 1.5, boxW - 4, 3.4, 0.8, 0.8, 'F');
+    doc.roundedRect(bx + 2, boxY + 1.5, layout.boxW - 4, b.pillH, 0.8, 0.8, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.2);
+    doc.setFontSize(b.labelFitted.fontSize);
     doc.setTextColor(...b.accent);
-    doc.text(truncateTextToWidth(doc, b.label, boxW - 5), bx + boxW / 2, boxY + 3.9, {
-      align: 'center',
+    b.labelFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, bx + layout.boxW / 2, boxY + 3.8 + lIdx * 2.1, { align: 'center' });
     });
 
+    const valY = boxY + 1.5 + b.pillH + 3.4;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.8);
+    doc.setFontSize(b.valFitted.fontSize);
     doc.setTextColor(...COLORS.ink);
-    doc.text(truncateTextToWidth(doc, b.val, boxW - 4), bx + boxW / 2, boxY + 8.7, {
-      align: 'center',
+    b.valFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, bx + layout.boxW / 2, valY + lIdx * 3.1, { align: 'center' });
     });
 
+    const midY = valY + (b.valFitted.lines.length - 1) * 3.1 + 3.3;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4.45);
+    doc.setFontSize(b.midFitted.fontSize);
     doc.setTextColor(...COLORS.inkSub);
-    doc.text(truncateTextToWidth(doc, b.mid, boxW - 3), bx + boxW / 2, boxY + 12.1, {
-      align: 'center',
+    b.midFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, bx + layout.boxW / 2, midY + lIdx * 2.1, { align: 'center' });
     });
 
+    const subY = midY + (b.midFitted.lines.length - 1) * 2.1 + 2.8;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(4.8);
+    doc.setFontSize(b.subFitted.fontSize);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(truncateTextToWidth(doc, b.sub, boxW - 4), bx + boxW / 2, boxY + 15.1, {
-      align: 'center',
+    b.subFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, bx + layout.boxW / 2, subY + lIdx * 2.1, { align: 'center' });
     });
   });
 }
@@ -1222,11 +1342,42 @@ export function buildInfographicPdfDocument(
     rightBadgeFill: heroBg,
   });
 
-  // 1. HERO BANNER (y = 20.5..57.5, h = 37mm)
+  // 1. HERO BANNER (dynamic height based on wrapped title/period)
   const heroX = MARGIN_X;
   const heroY = 20.5;
   const heroW = CONTENT_W;
-  const heroH = 37;
+  const verdictBoxW = 54;
+  const verdictBoxH = 20;
+  const verdictBoxX = heroX + heroW - verdictBoxW - 5;
+  const heroLeftMaxW = verdictBoxX - heroX - 9;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.2);
+  const heroPillLabel = 'INFOGRAFIS STUDI KELAYAKAN';
+  const heroPillWEst = doc.getTextWidth(heroPillLabel) + 5;
+  const periodStr = sanitizePdfText(
+    `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} Thn) | Mata Uang: ${CURRENCY_META[displayCurrency].code}`,
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.8);
+  const besidePillMaxW = heroLeftMaxW - heroPillWEst - 4;
+  const periodFitsBeside = doc.getTextWidth(periodStr) <= besidePillMaxW;
+  const periodLines = periodFitsBeside ? [periodStr] : wrapFullLines(doc, periodStr, heroLeftMaxW);
+
+  doc.setFont('helvetica', 'bold');
+  let titleFontSize = 14.5;
+  doc.setFontSize(titleFontSize);
+  let titleLines = wrapFullLines(doc, projectTitle, heroLeftMaxW);
+  if (titleLines.length > 2) {
+    titleFontSize = 12.2;
+    doc.setFontSize(titleFontSize);
+    titleLines = wrapFullLines(doc, projectTitle, heroLeftMaxW);
+  }
+  const titleLineH = titleFontSize >= 14 ? 5.6 : 4.8;
+  const titleStartOffset = periodFitsBeside ? 14.2 : 11.2 + periodLines.length * 3.0 + 1.8;
+  const heroTopH = Math.max(23.6, titleStartOffset + titleLines.length * titleLineH + 1.2);
+  const heroH = heroTopH + 13.0;
+
   doc.setFillColor(...heroBg);
   doc.roundedRect(heroX, heroY, heroW, heroH, 3.8, 3.8, 'F');
 
@@ -1241,35 +1392,32 @@ export function buildInfographicPdfDocument(
     doc,
     heroX + 5,
     heroY + 3.8,
-    'INFOGRAFIS STUDI KELAYAKAN',
+    heroPillLabel,
     heroAccent,
     COLORS.white,
     { fontSize: 6.2, padX: 2.5, h: 4.3 },
   );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
+  doc.setFontSize(6.8);
   doc.setTextColor(226, 232, 240);
-  doc.text(
-    truncateTextToWidth(
-      doc,
-      `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} Thn) | Mata Uang: ${CURRENCY_META[displayCurrency].code}`,
-      118 - heroPillW,
-    ),
-    heroX + 5 + heroPillW + 3,
-    heroY + 6.9,
-  );
+  if (periodFitsBeside) {
+    doc.text(periodStr, heroX + 5 + heroPillW + 3, heroY + 6.9);
+  } else {
+    periodLines.forEach((line, idx) => {
+      doc.text(line, heroX + 5, heroY + 11.0 + idx * 3.0);
+    });
+  }
 
   // Project Title
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14.8);
+  doc.setFontSize(titleFontSize);
   doc.setTextColor(...COLORS.white);
-  doc.text(truncateTextToWidth(doc, projectTitle, 118), heroX + 5, heroY + 15);
+  titleLines.forEach((line, idx) => {
+    doc.text(line, heroX + 5, heroY + titleStartOffset + idx * titleLineH);
+  });
 
   // Verdict Pill Box on Right Side of Hero
-  const verdictBoxW = 54;
-  const verdictBoxH = 20;
-  const verdictBoxX = heroX + heroW - verdictBoxW - 5;
   const verdictBoxY = heroY + 3.8;
   doc.setFillColor(...COLORS.white);
   doc.roundedRect(verdictBoxX, verdictBoxY, verdictBoxW, verdictBoxH, 2.8, 2.8, 'F');
@@ -1326,7 +1474,7 @@ export function buildInfographicPdfDocument(
   const chipW = (heroW - 10 - 9) / 4;
   heroChips.forEach((chip, idx) => {
     const cx = heroX + 5 + idx * (chipW + 3);
-    const cy = heroY + 25.6;
+    const cy = heroY + heroTopH + 2.0;
     doc.setFillColor(255, 255, 255);
     doc.roundedRect(cx, cy, chipW, 8.9, 1.8, 1.8, 'F');
     doc.setFont('helvetica', 'normal');
@@ -1334,14 +1482,14 @@ export function buildInfographicPdfDocument(
     doc.setTextColor(...COLORS.inkMuted);
     doc.text(chip.label, cx + 2.8, cy + 3.4);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.6);
+    const chipValFitted = fitOrWrapText(doc, chip.val, chipW - 5.2, 7.6, 5.4);
+    doc.setFontSize(chipValFitted.fontSize);
     doc.setTextColor(...COLORS.ink);
-    doc.text(chip.val, cx + 2.8, cy + 7.2);
+    doc.text(chipValFitted.lines[0], cx + 2.8, cy + 7.2);
   });
 
-  // 2. FOUR KPI SPOTLIGHT CARDS (y = 60..91.5, h = 31.5mm)
-  const kpiY = 60;
-  const kpiH = 31.5;
+  // 2. FOUR KPI SPOTLIGHT CARDS
+  let page1CursorY = heroY + heroH + 2.4;
   const kpiGap = 3;
   const kpiW = (CONTENT_W - kpiGap * 3) / 4;
 
@@ -1398,7 +1546,26 @@ export function buildInfographicPdfDocument(
     },
   ];
 
-  kpiCards.forEach((card, idx) => {
+  const kpiInnerW = kpiW - 6.8;
+  const preparedKpis = kpiCards.map((card) => {
+    doc.setFont('helvetica', 'bold');
+    const valFitted = fitOrWrapText(doc, card.value, kpiInnerW, 13.0, 8.2);
+    const fullFitted = fitOrWrapText(doc, card.fullVal, kpiInnerW, 6.0, 5.1);
+    doc.setFont('helvetica', 'normal');
+    const subFitted = fitOrWrapText(doc, card.sub, kpiInnerW, 5.5, 4.9);
+
+    const valH = valFitted.lines.length * 4.7;
+    const fullH = fullFitted.lines.length * 2.6;
+    const subH = subFitted.lines.length * 2.4;
+    const neededH = 9.0 + valH + 1.2 + fullH + 0.8 + subH + 7.2;
+
+    return { card, valFitted, fullFitted, subFitted, neededH };
+  });
+
+  const kpiH = Math.max(31.0, ...preparedKpis.map((k) => k.neededH));
+  const kpiY = page1CursorY;
+
+  preparedKpis.forEach(({ card, valFitted, fullFitted, subFitted }, idx) => {
     const cx = MARGIN_X + idx * (kpiW + kpiGap);
     drawCard(doc, cx, kpiY, kpiW, kpiH, { radius: 2.8, topAccent: card.accent });
 
@@ -1408,62 +1575,90 @@ export function buildInfographicPdfDocument(
     doc.text(card.title, cx + 3.5, kpiY + 6.2);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13.2);
+    doc.setFontSize(valFitted.fontSize);
     doc.setTextColor(...COLORS.ink);
-    doc.text(truncateTextToWidth(doc, card.value, kpiW - 7), cx + 3.5, kpiY + 13.8);
+    valFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, cx + 3.5, kpiY + 13.4 + lIdx * 4.7);
+    });
 
+    const fullY = kpiY + 13.4 + (valFitted.lines.length - 1) * 4.7 + 4.4;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.1);
+    doc.setFontSize(fullFitted.fontSize);
     doc.setTextColor(...COLORS.inkSub);
-    doc.text(truncateTextToWidth(doc, card.fullVal, kpiW - 7), cx + 3.5, kpiY + 18.4);
+    fullFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, cx + 3.5, fullY + lIdx * 2.6);
+    });
 
+    const subY = fullY + (fullFitted.lines.length - 1) * 2.6 + 3.5;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.6);
+    doc.setFontSize(subFitted.fontSize);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(truncateTextToWidth(doc, card.sub, kpiW - 7), cx + 3.5, kpiY + 22.1);
+    subFitted.lines.forEach((line, lIdx) => {
+      doc.text(line, cx + 3.5, subY + lIdx * 2.4);
+    });
 
-    drawPill(doc, cx + 3.5, kpiY + 24.8, card.badge, card.pillFill, card.pillText, {
+    drawPill(doc, cx + 3.5, kpiY + kpiH - 6.4, card.badge, card.pillFill, card.pillText, {
       fontSize: 5.6,
       padX: 2.2,
       h: 4.2,
     });
   });
 
-  // 3. KESIMPULAN EKSEKUTIF & 4 PULSE RATIOS (y = 94..123.5, h = 29.5mm)
-  const conclY = 94;
-  const conclH = 29.5;
+  // 3. KESIMPULAN EKSEKUTIF & 4 PULSE RATIOS
+  page1CursorY = kpiY + kpiH + 2.4;
+  const conclY = page1CursorY;
   const conclLeftW = 113;
   const conclRightW = CONTENT_W - conclLeftW - 3;
 
-  drawCard(doc, MARGIN_X, conclY, conclLeftW, conclH, { radius: 2.8 });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Kesimpulan Analisis Otomatis', MARGIN_X + 4, conclY + 5.8);
-
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(...COLORS.inkSub);
-  const conclLines = wrapClampedLines(doc, result.conclusion, conclLeftW - 8, 3);
-  doc.text(conclLines, MARGIN_X + 4, conclY + 10.6);
+  let conclFontSize = 6.8;
+  let conclLineH = 2.85;
+  let conclLines = wrapFullLines(doc, result.conclusion, conclLeftW - 8);
+  for (const candidateSize of [6.8, 6.2, 5.7, 5.2]) {
+    doc.setFontSize(candidateSize);
+    const wrapped = wrapFullLines(doc, result.conclusion, conclLeftW - 8);
+    conclFontSize = candidateSize;
+    conclLineH = Number((candidateSize * 0.42).toFixed(2));
+    conclLines = wrapped;
+    if (wrapped.length <= 6) break;
+  }
 
-  // Peak highlight chip inside bottom of conclusion card
   const peakRevText = metrics.peakRevenueYear
     ? `Puncak Pendapatan: Thn ${metrics.peakRevenueYear.yearIndex} (${formatPdfMoney(metrics.peakRevenueYear.amount, g, { compact: true })})`
     : 'Puncak Pendapatan: -';
   const peakCfText = metrics.peakNetCashFlowYear
     ? `Arus Kas Tertinggi: Thn ${metrics.peakNetCashFlowYear.yearIndex} (${formatPdfMoney(metrics.peakNetCashFlowYear.amount, g, { compact: true })})`
     : '';
-  doc.setFillColor(...COLORS.bgCanvas);
-  doc.roundedRect(MARGIN_X + 4, conclY + 21.8, conclLeftW - 8, 5.4, 1.4, 1.4, 'F');
+  const peakCombined = `${peakRevText}${peakCfText ? `  |  ${peakCfText}` : ''}`;
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.1);
+  const peakFitted = fitOrWrapText(doc, peakCombined, conclLeftW - 11, 6.0, 5.1);
+  const peakBoxH = Math.max(5.4, peakFitted.lines.length * 2.4 + 2.6);
+  const conclH = Math.max(29.5, 10.4 + conclLines.length * conclLineH + 1.8 + peakBoxH + 2.2);
+
+  drawCard(doc, MARGIN_X, conclY, conclLeftW, conclH, { radius: 2.8 });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Kesimpulan Analisis Otomatis', MARGIN_X + 4, conclY + 5.6);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(conclFontSize);
+  doc.setTextColor(...COLORS.inkSub);
+  conclLines.forEach((line, lIdx) => {
+    doc.text(line, MARGIN_X + 4, conclY + 10.3 + lIdx * conclLineH);
+  });
+
+  // Peak highlight chip inside bottom of conclusion card
+  const peakBoxY = conclY + conclH - peakBoxH - 2.1;
+  doc.setFillColor(...COLORS.bgCanvas);
+  doc.roundedRect(MARGIN_X + 4, peakBoxY, conclLeftW - 8, peakBoxH, 1.4, 1.4, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(peakFitted.fontSize);
   doc.setTextColor(...COLORS.emeraldDark);
-  doc.text(
-    truncateTextToWidth(doc, `${peakRevText}${peakCfText ? `  |  ${peakCfText}` : ''}`, conclLeftW - 12),
-    MARGIN_X + 6.5,
-    conclY + 25.3,
-  );
+  peakFitted.lines.forEach((line, lIdx) => {
+    doc.text(line, MARGIN_X + 6.0, peakBoxY + 3.4 + lIdx * 2.4);
+  });
 
   // Right 2x2 Health Pulse Grid
   const pulseX = MARGIN_X + conclLeftW + 3;
@@ -1514,10 +1709,13 @@ export function buildInfographicPdfDocument(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.2);
     doc.setTextColor(...COLORS.ink);
-    doc.text(p.val, px + pulseCellW / 2, py + 11.3, { align: 'center' });
+    doc.text(p.val, px + pulseCellW / 2, py + Math.max(11.3, pulseCellH * 0.72), { align: 'center' });
   });
 
-  // 4. PAYBACK TIMELINE METER & TARGET BEP OPERASIONAL (y = 126..151.5, h = 25.5mm)
+  // 4. PAYBACK TIMELINE METER & TARGET BEP OPERASIONAL
+  page1CursorY = conclY + conclH + 2.4;
+  const bepLayout = prepareOperationalBepLayout(doc, state, bepReport, conclRightW);
+  const row4H = Math.max(25.5, bepLayout.minHeight);
   drawPaybackTimelineCard(
     doc,
     state,
@@ -1525,41 +1723,56 @@ export function buildInfographicPdfDocument(
     metrics.paybackHorizonRatioPct,
     metrics.remainingProductiveYears,
     MARGIN_X,
-    126,
+    page1CursorY,
     conclLeftW,
-    25.5,
+    row4H,
   );
   drawOperationalBepCard(
     doc,
     state,
     bepReport,
     MARGIN_X + conclLeftW + 3,
-    126,
+    page1CursorY,
     conclRightW,
-    25.5,
+    row4H,
   );
 
-  // 5. TWO VECTOR CHARTS SIDE-BY-SIDE (y = 154..218, h = 64mm)
-  const chartW = (CONTENT_W - 3) / 2;
-  drawRevenueVsCostChart(doc, state, result, MARGIN_X, 154, chartW, 64);
-  drawCumulativeCurveChart(doc, state, result, MARGIN_X + chartW + 3, 154, chartW, 64);
+  // 5 & 6. TWO VECTOR CHARTS & AKUMULASI NOMINAL (always fit strictly on Page 1)
+  page1CursorY += row4H + 2.2;
+  const page1BottomLimit = PAGE_H - 14.5;
+  const remainingPage1H = Math.max(82, page1BottomLimit - page1CursorY);
 
-  // 6. AKUMULASI NOMINAL & PROPORSI KEUANGAN (y = 220.5..274.5, h = 54mm)
-  const summaryY = 220.5;
-  const summaryH = 54;
+  const chartsY = page1CursorY;
+  let summaryH = 53.5;
+  let chartH = 64;
+
+  if (remainingPage1H >= 117.5) {
+    summaryH = 53.5;
+    chartH = Math.min(64, remainingPage1H - summaryH - 2.5);
+  } else {
+    summaryH = Math.max(40, Math.round(remainingPage1H * 0.46));
+    chartH = Math.max(40, remainingPage1H - summaryH - 2.2);
+  }
+  const summaryY = chartsY + chartH + (remainingPage1H >= 117.5 ? 2.5 : 2.2);
+
+  const chartW = (CONTENT_W - 3) / 2;
+  drawRevenueVsCostChart(doc, state, result, MARGIN_X, chartsY, chartW, chartH);
+  drawCumulativeCurveChart(doc, state, result, MARGIN_X + chartW + 3, chartsY, chartW, chartH);
+
+  // 6. AKUMULASI NOMINAL & PROPORSI KEUANGAN
   drawCard(doc, MARGIN_X, summaryY, CONTENT_W, summaryH, { radius: 3 });
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(...COLORS.ink);
-  doc.text(`Rekap Nilai Nominal Selama ${g.duration} Tahun Proyeksi`, MARGIN_X + 4.5, summaryY + 6);
+  doc.text(`Rekap Nilai Nominal Selama ${g.duration} Tahun Proyeksi`, MARGIN_X + 4.5, summaryY + 5.8);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.6);
+  doc.setFontSize(6.5);
   doc.setTextColor(...COLORS.inkMuted);
   doc.text(
     'Perbandingan skala nominal antara modal awal, pendapatan kotor, beban operasional, pajak, dan keuntungan bersih',
     MARGIN_X + 4.5,
-    summaryY + 10.2,
+    summaryY + 9.8,
   );
 
   const totalTax = result.cashFlows.reduce((s, cf) => s + cf.tax, 0);
@@ -1599,7 +1812,8 @@ export function buildInfographicPdfDocument(
   ];
 
   const maxRowAbs = Math.max(1, ...summaryRows.map((r) => Math.abs(r.value)));
-  let barRowY = summaryY + 15.8;
+  const rowStepSummary = (summaryH - 17) / summaryRows.length;
+  let barRowY = summaryY + 15.2;
   summaryRows.forEach((row) => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
@@ -1619,15 +1833,13 @@ export function buildInfographicPdfDocument(
     const trackX = MARGIN_X + 4.5;
     const trackW = CONTENT_W - 9;
     doc.setFillColor(...COLORS.track);
-    doc.roundedRect(trackX, barRowY + 1.4, trackW, 2.2, 0.9, 0.9, 'F');
+    doc.roundedRect(trackX, barRowY + 1.3, trackW, 2.1, 0.9, 0.9, 'F');
     const fillW = Math.max(2, (Math.abs(row.value) / maxRowAbs) * trackW);
     doc.setFillColor(...row.color);
-    doc.roundedRect(trackX, barRowY + 1.4, fillW, 2.2, 0.9, 0.9, 'F');
+    doc.roundedRect(trackX, barRowY + 1.3, fillW, 2.1, 0.9, 0.9, 'F');
 
-    barRowY += 7.5;
+    barRowY += rowStepSummary;
   });
-
-  drawFooter(doc, state, 1, 2);
 
   // ============================================================================
   // HALAMAN 2: STRUKTUR KOMPONEN (DONUT), SKENARIO & MATRIKS RISIKO
@@ -1641,9 +1853,20 @@ export function buildInfographicPdfDocument(
     rightBadgeFill: COLORS.slateDark,
   });
 
-  // 1. SLIM SECTION BANNER (y = 20..32.5, h = 12.5mm)
+  // 1. SLIM SECTION BANNER (dynamic height if projectTitle wraps)
+  doc.setFont('helvetica', 'bold');
+  let p2TitleFontSize = 10.5;
+  doc.setFontSize(p2TitleFontSize);
+  let p2TitleLines = wrapFullLines(doc, projectTitle, CONTENT_W - 52);
+  if (p2TitleLines.length > 2) {
+    p2TitleFontSize = 9.0;
+    doc.setFontSize(p2TitleFontSize);
+    p2TitleLines = wrapFullLines(doc, projectTitle, CONTENT_W - 52);
+  }
+  const p2BannerH = Math.max(12.5, 7.2 + p2TitleLines.length * 4.0 + 1.6);
+
   doc.setFillColor(...COLORS.slateDark);
-  doc.roundedRect(MARGIN_X, 20, CONTENT_W, 12.5, 3, 3, 'F');
+  doc.roundedRect(MARGIN_X, 20, CONTENT_W, p2BannerH, 3, 3, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6);
@@ -1651,9 +1874,11 @@ export function buildInfographicPdfDocument(
   doc.text('BEDAH KOMPONEN, SKENARIO, RASIO TAHUNAN & PETA RISIKO', MARGIN_X + 5, 24.4);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(p2TitleFontSize);
   doc.setTextColor(...COLORS.white);
-  doc.text(truncateTextToWidth(doc, projectTitle, 130), MARGIN_X + 5, 29.9);
+  p2TitleLines.forEach((line, idx) => {
+    doc.text(line, MARGIN_X + 5, 29.7 + idx * 4.0);
+  });
 
   drawPill(
     doc,
@@ -1665,328 +1890,35 @@ export function buildInfographicPdfDocument(
     { fontSize: 6.4, padX: 3.5, h: 4.8 },
   );
 
-  // 2. THREE VECTOR DONUT CARDS (y = 34.5..93.5, h = 59mm)
-  const donutY = 34.5;
-  const donutH = 59;
-  const donutGap = 3;
-  const donutW = (CONTENT_W - donutGap * 2) / 3;
-
-  drawDriverDonutCard(
-    doc,
-    'Sumber Pendapatan',
-    'Kontribusi tiap lini usaha',
-    metrics.revenueDrivers,
-    g,
-    COLORS.emeraldBright,
-    MARGIN_X,
-    donutY,
-    donutW,
-    donutH,
-  );
-  drawDriverDonutCard(
-    doc,
-    'Struktur Biaya Ops',
-    'Porsi pengeluaran operasional',
-    metrics.opexDrivers,
-    g,
-    COLORS.amberBright,
-    MARGIN_X + donutW + donutGap,
-    donutY,
-    donutW,
-    donutH,
-  );
-  drawDriverDonutCard(
-    doc,
-    'Alokasi Investasi',
-    'Sebaran CapEx & modal kerja',
-    metrics.investmentDrivers,
-    g,
-    COLORS.blue,
-    MARGIN_X + (donutW + donutGap) * 2,
-    donutY,
-    donutW,
-    donutH,
-  );
-
-  // 3. ANALISA 3 SKENARIO (y = 95.5..146.5, h = 51mm)
-  const scenY = 95.5;
-  const scenH = 51;
-  drawCard(doc, MARGIN_X, scenY, CONTENT_W, scenH, { radius: 3 });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Simulasi 3 Skenario (Uji Ketahanan Bisnis)', MARGIN_X + 4.5, scenY + 5.2);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.1);
-  doc.setTextColor(...COLORS.inkMuted);
-  doc.text(
-    'Dampak perubahan pendapatan & biaya terhadap kelayakan finansial proyek',
-    MARGIN_X + 4.5,
-    scenY + 8.7,
-  );
-
-  drawScenarioNpvMiniChart(
-    doc,
-    state,
-    metrics.scenarios,
-    MARGIN_X + 4.5,
-    scenY + 10.8,
-    63,
-    38,
-  );
-
-  // 3 Scenario comparison cards on right
-  const scenCardsX = MARGIN_X + 71;
-  const scenCardW = (CONTENT_W - 75.5 - 4) / 3;
-  const scenCardH = 38;
-  const scenCardTop = scenY + 10.8;
-
-  metrics.scenarios.forEach(({ config, result: sRes }, idx) => {
-    const sx = scenCardsX + idx * (scenCardW + 2);
-    const accent: Rgb =
-      config.key === 'pessimistic'
-        ? COLORS.rose
-        : config.key === 'optimistic'
-          ? COLORS.emeraldBright
-          : COLORS.blue;
-    drawCard(doc, sx, scenCardTop, scenCardW, scenCardH, {
-      radius: 2.4,
-      topAccent: accent,
-      fill: config.key === 'moderate' ? COLORS.blueLight : COLORS.white,
-    });
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...COLORS.ink);
-    doc.text(config.label, sx + 3, scenCardTop + 5.6);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.2);
-    doc.setTextColor(...COLORS.inkMuted);
-    const revSign = config.revenueDeltaPct >= 0 ? '+' : '';
-    const opSign = config.opexDeltaPct >= 0 ? '+' : '';
-    doc.text(
-      `Rev ${revSign}${config.revenueDeltaPct}% | Cost ${opSign}${config.opexDeltaPct}%`,
-      sx + 3,
-      scenCardTop + 8.9,
-    );
-
-    drawPill(
-      doc,
-      sx + 3,
-      scenCardTop + 10.7,
-      sRes.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK',
-      sRes.overallFeasible ? COLORS.emeraldLight : COLORS.roseLight,
-      sRes.overallFeasible ? COLORS.emeraldDark : COLORS.roseDark,
-      { fontSize: 5.1, padX: 1.9, h: 3.4 },
-    );
-
-    const rows: Array<{ k: string; v: string }> = [
-      { k: 'NPV', v: formatPdfMoney(sRes.npv, g, { compact: true }) },
-      { k: 'IRR', v: formatPdfPercent(sRes.irr.value, 1) },
-      { k: 'Payback', v: sanitizePdfText(sRes.simplePayback.formatted) },
-      { k: 'PI', v: formatPdfIndex(sRes.pi, 2) },
-    ];
-    let ry = scenCardTop + 18.2;
-    rows.forEach((r) => {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(5.7);
-      doc.setTextColor(...COLORS.inkMuted);
-      doc.text(r.k, sx + 3, ry);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6);
-      doc.setTextColor(...COLORS.ink);
-      doc.text(truncateTextToWidth(doc, r.v, scenCardW - 14), sx + scenCardW - 3, ry, {
-        align: 'right',
-      });
-
-      doc.setDrawColor(...COLORS.borderSoft);
-      doc.setLineWidth(0.2);
-      doc.line(sx + 3, ry + 1.4, sx + scenCardW - 3, ry + 1.4);
-      ry += 4.9;
-    });
-  });
-
-  // 3.5 RINGKASAN RASIO KEUANGAN TAHUNAN (y = 148.5..177, h = 28.5mm)
-  const ratioY = 148.5;
-  const ratioH = 28.5;
-  drawCard(doc, MARGIN_X, ratioY, CONTENT_W, ratioH, {
-    radius: 2.8,
-    topAccent: COLORS.cyan,
-  });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Rasio Keuangan Tahunan (Rata-rata Operasional)', MARGIN_X + 4.5, ratioY + 5.4);
-
-  const bestYrLabel = ratiosReport.summary.bestMarginYear
-    ? `Margin Terbaik: Thn ${ratiosReport.summary.bestMarginYear.yearIndex} (${formatPdfPercent(ratiosReport.summary.bestMarginYear.netMarginPct, 1)})`
-    : 'Margin Terbaik: -';
-  const trendVal = ratiosReport.summary.marginTrendDeltaPct;
-  const trendLabel =
-    trendVal !== null
-      ? `Tren Net Margin: ${trendVal >= 0 ? '+' : ''}${formatPdfPercent(trendVal, 1)}`
-      : '';
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(5.8);
-  doc.setTextColor(...COLORS.inkMuted);
-  doc.text(
-    truncateTextToWidth(
-      doc,
-      trendLabel ? `${bestYrLabel}  |  ${trendLabel}` : bestYrLabel,
-      98,
-    ),
-    MARGIN_X + CONTENT_W - 4.5,
-    ratioY + 5.4,
-    { align: 'right' },
-  );
-
-  const ratioBoxes = [
-    {
-      label: 'EBITDA Margin',
-      val: formatPdfPercent(ratiosReport.summary.avgEbitdaMarginPct, 1),
-      sub: `EBIT Avg: ${formatPdfPercent(ratiosReport.summary.avgEbitMarginPct, 1)}`,
-      accent: COLORS.emerald,
-      bg: COLORS.emeraldLight,
-    },
-    {
-      label: 'Net Profit Margin',
-      val: formatPdfPercent(ratiosReport.summary.avgNetMarginPct, 1),
-      sub:
-        trendVal !== null
-          ? `Tren: ${trendVal >= 0 ? '+' : ''}${formatPdfPercent(trendVal, 1)}`
-          : 'Laba bersih / rev',
-      accent:
-        (ratiosReport.summary.avgNetMarginPct ?? 0) >= 0 ? COLORS.blue : COLORS.roseDark,
-      bg: (ratiosReport.summary.avgNetMarginPct ?? 0) >= 0 ? COLORS.blueLight : COLORS.roseLight,
-    },
-    {
-      label: 'Rasio BOPO',
-      val: formatPdfPercent(ratiosReport.summary.avgOperatingRatioPct, 1),
-      sub: 'Beban ops / pendapatan',
-      accent: COLORS.amber,
-      bg: COLORS.amberLight,
-    },
-    {
-      label: 'ROIC Rata-rata',
-      val: formatPdfPercent(ratiosReport.summary.avgRoicPct, 1),
-      sub: `ROA Avg: ${formatPdfPercent(ratiosReport.summary.avgRoaPct, 1)}`,
-      accent: COLORS.purple,
-      bg: COLORS.purpleLight,
-    },
-    {
-      label: 'Konversi Kas',
-      val: formatPdfPercent(ratiosReport.summary.avgCashConversionPct, 1),
-      sub: `CapEx Ret: ${formatPdfPercent(ratiosReport.summary.avgCapexReturnPct, 1)}`,
-      accent: COLORS.cyan,
-      bg: COLORS.bgCanvas,
-    },
-  ];
-  const rBoxGap = 2.4;
-  const rBoxW = (CONTENT_W - 9 - rBoxGap * 4) / 5;
-  const rBoxY = ratioY + 8.2;
-  const rBoxH = 17.8;
-
-  ratioBoxes.forEach((rb, idx) => {
-    const bx = MARGIN_X + 4.5 + idx * (rBoxW + rBoxGap);
-    drawCard(doc, bx, rBoxY, rBoxW, rBoxH, { radius: 2, border: COLORS.borderSoft });
-
-    doc.setFillColor(...rb.bg);
-    doc.roundedRect(bx + 2, rBoxY + 1.8, rBoxW - 4, 3.6, 0.8, 0.8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.3);
-    doc.setTextColor(...rb.accent);
-    doc.text(rb.label, bx + rBoxW / 2, rBoxY + 4.4, { align: 'center' });
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.6);
-    doc.setTextColor(...COLORS.ink);
-    doc.text(rb.val, bx + rBoxW / 2, rBoxY + 10.6, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.1);
-    doc.setTextColor(...COLORS.inkMuted);
-    doc.text(truncateTextToWidth(doc, rb.sub, rBoxW - 4), bx + rBoxW / 2, rBoxY + 15.1, {
-      align: 'center',
-    });
-  });
-
-  // 3.75 KARTU BATAS AMAN PROYEK: SWITCHING VALUE & MARGIN OF SAFETY (y = 179..205.5, h = 26.5mm)
-  drawSafetyThresholdCard(doc, state, result, bepReport, MARGIN_X, 179, CONTENT_W, 26.5);
-
-  // 4. PROFIL BISNIS & MATRIKS RISIKO (y = 207.5..281.5, h = 74mm)
-  const bottomY = 207.5;
-  const bottomH = 74;
-  const leftNoteW = 86;
-  const rightRiskW = CONTENT_W - leftNoteW - 3;
-
-  // Left: Profil Bisnis & Asumsi Strategis
-  drawCard(doc, MARGIN_X, bottomY, leftNoteW, bottomH, { radius: 3 });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Profil Bisnis & Asumsi Kunci', MARGIN_X + 4.5, bottomY + 5.6);
-
+  // Prepare bottom-section content BEFORE drawing Page 2 cards so we know whether Page 2 top cards need compact spacing
   const lcfLabel = g.enableLossCarryForward ? 'Aktif (Kompensasi Rugi Fiskal)' : 'Nonaktif';
   const wcLabel = g.returnWorkingCapital ? 'Dikembalikan di akhir proyek' : 'Tidak dikembalikan';
   const revShareLabel = g.enableRevenueSharing
     ? `${formatPdfPercent(g.revenueSharingRate ?? 0, 1)} dari pendapatan`
     : 'Tidak ada';
 
-  const noteSections: Array<{ label: string; body: string; maxLines: number }> = [
+  const noteSections: Array<{ label: string; body: string }> = [
     {
       label: 'Asumsi Bisnis & Ruang Lingkup',
       body:
         state.notes?.businessAssumptions?.trim() ||
         `Proyek ${projectTitle} dirancang dengan durasi ${g.duration} tahun, total belanja modal ${formatPdfMoney(result.totalInvestmentNominal, g, { compact: true })}, dan estimasi pendapatan ${formatPdfMoney(result.totalRevenueNominal, g, { compact: true })}.`,
-      maxLines: 2,
     },
     {
       label: 'Target Pasar & Posisi Bisnis',
       body:
         state.notes?.targetMarket?.trim() ||
         'Segmen pasar utama sesuai lini pendapatan dan kapasitas operasional yang direncanakan.',
-      maxLines: 2,
     },
     {
       label: 'Parameter Finansial & Pajak',
       body: `WACC ${formatPdfPercent(g.discountRate, 1)}, Pajak ${formatPdfPercent(g.taxRate, 1)}, Tax LCF: ${lcfLabel}, Modal Kerja: ${wcLabel}, Bagi Hasil: ${revShareLabel}.`,
-      maxLines: 2,
     },
     {
       label: 'Rekomendasi Eksekutif',
       body: result.conclusion,
-      maxLines: 2,
     },
   ];
-
-  let ny = bottomY + 10.5;
-  noteSections.forEach((sec) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.1);
-    doc.setTextColor(...COLORS.blue);
-    doc.text(sec.label, MARGIN_X + 4.5, ny);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.9);
-    doc.setTextColor(...COLORS.inkSub);
-    const lines = wrapClampedLines(doc, sec.body, leftNoteW - 9, sec.maxLines);
-    doc.text(lines, MARGIN_X + 4.5, ny + 3.2);
-    ny += 3.9 + lines.length * 2.7 + 2.0;
-  });
-
-  // Right: Matriks Risiko & Mitigasi
-  const rx = MARGIN_X + leftNoteW + 3;
-  drawCard(doc, rx, bottomY, rightRiskW, bottomH, { radius: 3 });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.ink);
-  doc.text('Peta Risiko & Strategi Mitigasi', rx + 4.5, bottomY + 5.6);
 
   const userRisks = state.notes?.risks ?? [];
   const severityOrder: Record<RiskLevel, number> = { Tinggi: 0, Sedang: 1, Rendah: 2 };
@@ -2014,39 +1946,532 @@ export function buildInfographicPdfDocument(
       ? metrics.riskCounts.Rendah
       : sortedRisks.filter((r) => r.level === 'Rendah').length;
 
-  // Risk severity count pills
+  interface SolvedBottomLayout {
+    leftNoteW: number;
+    rightRiskW: number;
+    noteFont: number;
+    noteLabelFont: number;
+    noteLineH: number;
+    noteGap: number;
+    noteBlocks: Array<{ label: string; lines: string[]; height: number }>;
+    riskCols: 1 | 2;
+    riskTitleFont: number;
+    riskMitFont: number;
+    riskTitleLineH: number;
+    riskMitLineH: number;
+    riskCards: Array<{ level: RiskLevel; titleLines: string[]; mitLines: string[]; cardH: number }>;
+    riskColW: number;
+    riskRowGap: number;
+    fits: boolean;
+    scale: number;
+  }
+
+  const solveBottomSection = (availH: number): SolvedBottomLayout => {
+    const candidateWidths = [86, 78, 94, 70, 102];
+    const candidateScales = [1.0, 0.92, 0.85, 0.78, 0.72, 0.66, 0.60, 0.54, 0.48, 0.42, 0.36];
+    let bestFallback: SolvedBottomLayout | null = null;
+    let bestFallbackMaxH = Number.POSITIVE_INFINITY;
+
+    for (const scale of candidateScales) {
+      for (const leftNoteW of candidateWidths) {
+        const rightRiskW = CONTENT_W - leftNoteW - 3;
+
+        // Measure notes at this width + scale
+        const noteFont = Number((5.7 * scale).toFixed(2));
+        const noteLabelFont = Number((6.0 * Math.max(0.65, scale)).toFixed(2));
+        const noteLineH = Number((2.35 * scale).toFixed(2));
+        const noteGap = Number((1.7 * Math.max(0.45, scale)).toFixed(2));
+        const noteTitleGap = Number((3.2 * Math.max(0.65, scale)).toFixed(2));
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(noteFont);
+        const noteBlocks = noteSections.map((sec) => {
+          const lines = wrapFullLines(doc, sec.body, leftNoteW - 9);
+          return {
+            label: sec.label,
+            lines,
+            height: noteTitleGap + lines.length * noteLineH + noteGap,
+          };
+        });
+        const notesTotalH = 9.4 + noteBlocks.reduce((s, b) => s + b.height, 0);
+        const notesFit = notesTotalH <= availH - 1.2;
+
+        // Try 1 column of risk cards first, then 2 sub-columns if needed
+        const colOptions: Array<1 | 2> = sortedRisks.length >= 4 ? [1, 2] : [1];
+        for (const riskCols of colOptions) {
+          const colGap = 2.0;
+          const riskInnerW = rightRiskW - 9;
+          const riskColW = riskCols === 1 ? riskInnerW : (riskInnerW - colGap) / 2;
+          const badgeReserve = riskCols === 1 ? 25 : 18;
+          const riskTitleFont = Number((6.2 * scale).toFixed(2));
+          const riskMitFont = Number((5.5 * scale).toFixed(2));
+          const riskTitleLineH = Number((2.5 * scale).toFixed(2));
+          const riskMitLineH = Number((2.25 * scale).toFixed(2));
+          const riskRowGap = Number((1.05 * Math.max(0.55, scale)).toFixed(2));
+          const cardPadTop = Number((3.7 * Math.max(0.65, scale)).toFixed(2));
+          const cardPadMid = Number((2.9 * Math.max(0.65, scale)).toFixed(2));
+          const cardPadBot = Number((1.5 * Math.max(0.55, scale)).toFixed(2));
+          const minCardH = Number((7.8 * Math.max(0.65, scale)).toFixed(2));
+
+          const riskCards = sortedRisks.map((risk) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(riskTitleFont);
+            const titleLines = wrapFullLines(doc, risk.title, Math.max(20, riskColW - badgeReserve));
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(riskMitFont);
+            const mitLines = wrapFullLines(doc, `Mitigasi: ${risk.mitigation}`, Math.max(20, riskColW - 6));
+            const titleH = (titleLines.length - 1) * riskTitleLineH;
+            const mitH = mitLines.length * riskMitLineH;
+            const cardH = Math.max(minCardH, cardPadTop + titleH + cardPadMid + mitH + cardPadBot);
+            return { level: risk.level, titleLines, mitLines, cardH };
+          });
+
+          let risksGridH = 0;
+          if (riskCols === 1) {
+            risksGridH = riskCards.reduce((s, c) => s + c.cardH + riskRowGap, 0);
+          } else {
+            for (let i = 0; i < riskCards.length; i += 2) {
+              const rowH = Math.max(riskCards[i].cardH, riskCards[i + 1]?.cardH ?? 0);
+              risksGridH += rowH + riskRowGap;
+            }
+          }
+          const risksTotalH = 13.0 + risksGridH;
+          const risksFit = risksTotalH <= availH - 1.2;
+
+          const candidate: SolvedBottomLayout = {
+            leftNoteW,
+            rightRiskW,
+            noteFont,
+            noteLabelFont,
+            noteLineH,
+            noteGap,
+            noteBlocks,
+            riskCols,
+            riskTitleFont,
+            riskMitFont,
+            riskTitleLineH,
+            riskMitLineH,
+            riskCards,
+            riskColW,
+            riskRowGap,
+            fits: notesFit && risksFit,
+            scale,
+          };
+
+          if (candidate.fits) {
+            return candidate;
+          }
+          const candidateMaxH = Math.max(notesTotalH, risksTotalH);
+          if (!bestFallback || candidateMaxH < bestFallbackMaxH) {
+            bestFallback = candidate;
+            bestFallbackMaxH = candidateMaxH;
+          }
+        }
+      }
+    }
+
+    return bestFallback!;
+  };
+
+  // Measure Page 2 top stack (both standard and compact modes) so everything stays within Page 2
+  const measurePage2Top = (compact: boolean) => {
+    const gap = compact ? 1.35 : 1.8;
+    const dGap = 3;
+    const dW = (CONTENT_W - dGap * 2) / 3;
+    const rDL = prepareDriverDonutCardLayout(doc, metrics.revenueDrivers, dW, compact);
+    const oDL = prepareDriverDonutCardLayout(doc, metrics.opexDrivers, dW, compact);
+    const iDL = prepareDriverDonutCardLayout(doc, metrics.investmentDrivers, dW, compact);
+    const dH = Math.max(compact ? 50 : 57, rDL.minHeight, oDL.minHeight, iDL.minHeight);
+
+    const scW = (CONTENT_W - 75.5 - 4) / 3;
+    const scPrepared = metrics.scenarios.map(({ config, result: sRes }) => {
+      const rawRows: Array<{ k: string; v: string }> = [
+        { k: 'NPV', v: formatPdfMoney(sRes.npv, g, { compact: true }) },
+        { k: 'IRR', v: formatPdfPercent(sRes.irr.value, 1) },
+        { k: 'Payback', v: sanitizePdfText(sRes.simplePayback.formatted) },
+        { k: 'PI', v: formatPdfIndex(sRes.pi, 2) },
+      ];
+      const rowItems = rawRows.map((r) => {
+        doc.setFont('helvetica', 'bold');
+        const fitted = fitOrWrapText(doc, r.v, scW - 15.5, compact ? 5.7 : 6.0, 4.5);
+        return { ...r, fitted };
+      });
+      const rowsTotalH = rowItems.reduce(
+        (sum, item) => sum + (compact ? 2.3 : 2.7) + item.fitted.lines.length * 2.1,
+        0,
+      );
+      const neededCardH = Math.max(compact ? 33.5 : 37, (compact ? 16.0 : 17.5) + rowsTotalH);
+      return { config, sRes, rowItems, neededCardH };
+    });
+    const scCardH = Math.max(compact ? 33.5 : 37, ...scPrepared.map((s) => s.neededCardH));
+    const scH = scCardH + (compact ? 11.4 : 12.6);
+
+    const bestYrLabel = ratiosReport.summary.bestMarginYear
+      ? `Margin Terbaik: Thn ${ratiosReport.summary.bestMarginYear.yearIndex} (${formatPdfPercent(ratiosReport.summary.bestMarginYear.netMarginPct, 1)})`
+      : 'Margin Terbaik: -';
+    const trendVal = ratiosReport.summary.marginTrendDeltaPct;
+    const trendLabel =
+      trendVal !== null
+        ? `Tren Net Margin: ${trendVal >= 0 ? '+' : ''}${formatPdfPercent(trendVal, 1)}`
+        : '';
+    const ratioHeaderNote = trendLabel ? `${bestYrLabel}  |  ${trendLabel}` : bestYrLabel;
+
+    doc.setFont('helvetica', 'normal');
+    const ratioNoteFitted = fitOrWrapText(doc, ratioHeaderNote, 94, 5.7, 4.9);
+
+    const ratioBoxesRaw = [
+      {
+        label: 'EBITDA Margin',
+        val: formatPdfPercent(ratiosReport.summary.avgEbitdaMarginPct, 1),
+        sub: `EBIT Avg: ${formatPdfPercent(ratiosReport.summary.avgEbitMarginPct, 1)}`,
+        accent: COLORS.emerald,
+        bg: COLORS.emeraldLight,
+      },
+      {
+        label: 'Net Profit Margin',
+        val: formatPdfPercent(ratiosReport.summary.avgNetMarginPct, 1),
+        sub:
+          trendVal !== null
+            ? `Tren: ${trendVal >= 0 ? '+' : ''}${formatPdfPercent(trendVal, 1)}`
+            : 'Laba bersih / rev',
+        accent:
+          (ratiosReport.summary.avgNetMarginPct ?? 0) >= 0 ? COLORS.blue : COLORS.roseDark,
+        bg: (ratiosReport.summary.avgNetMarginPct ?? 0) >= 0 ? COLORS.blueLight : COLORS.roseLight,
+      },
+      {
+        label: 'Rasio BOPO',
+        val: formatPdfPercent(ratiosReport.summary.avgOperatingRatioPct, 1),
+        sub: 'Beban ops / pendapatan',
+        accent: COLORS.amber,
+        bg: COLORS.amberLight,
+      },
+      {
+        label: 'ROIC Rata-rata',
+        val: formatPdfPercent(ratiosReport.summary.avgRoicPct, 1),
+        sub: `ROA Avg: ${formatPdfPercent(ratiosReport.summary.avgRoaPct, 1)}`,
+        accent: COLORS.purple,
+        bg: COLORS.purpleLight,
+      },
+      {
+        label: 'Konversi Kas',
+        val: formatPdfPercent(ratiosReport.summary.avgCashConversionPct, 1),
+        sub: `CapEx Ret: ${formatPdfPercent(ratiosReport.summary.avgCapexReturnPct, 1)}`,
+        accent: COLORS.cyan,
+        bg: COLORS.bgCanvas,
+      },
+    ];
+    const rBoxGap = 2.4;
+    const rBoxW = (CONTENT_W - 9 - rBoxGap * 4) / 5;
+    const preparedRatioBoxes = ratioBoxesRaw.map((rb) => {
+      doc.setFont('helvetica', 'normal');
+      const subFitted = fitOrWrapText(doc, rb.sub, rBoxW - 3.6, 5.1, 4.4);
+      const valFitted = fitOrWrapText(doc, rb.val, rBoxW - 3.6, compact ? 9.0 : 9.5, 6.8);
+      const neededBoxH = Math.max(compact ? 15.8 : 17.2, (compact ? 12.6 : 13.6) + subFitted.lines.length * 2.1 + 1.2);
+      return { ...rb, subFitted, valFitted, neededBoxH };
+    });
+
+    const rBoxH = Math.max(compact ? 15.8 : 17.2, ...preparedRatioBoxes.map((r) => r.neededBoxH));
+    const rBoxOffset = Math.max(compact ? 7.2 : 8.0, 5.2 + ratioNoteFitted.lines.length * 2.2 + 0.6);
+    const ratioH = rBoxOffset + rBoxH + (compact ? 1.8 : 2.3);
+
+    const safetyLayout = prepareSafetyThresholdLayout(doc, state, result, bepReport, CONTENT_W);
+    const safetyH = compact ? Math.max(24.5, safetyLayout.minHeight - 1.5) : safetyLayout.minHeight;
+
+    const totalTopH = gap + dH + gap + scH + gap + ratioH + gap + safetyH + gap;
+    return {
+      gap,
+      donutW: dW,
+      donutGap: dGap,
+      donutH: dH,
+      scenCardW: scW,
+      preparedScenarios: scPrepared,
+      scenCardH: scCardH,
+      scenH: scH,
+      ratioNoteFitted,
+      rBoxGap,
+      rBoxW,
+      preparedRatioBoxes,
+      rBoxH,
+      rBoxOffset,
+      ratioH,
+      safetyH,
+      totalTopH,
+    };
+  };
+
+  const p2BannerEndY = 20 + p2BannerH;
+  const page2BottomLimit = PAGE_H - 14.2;
+
+  const stdLayout = measurePage2Top(false);
+  const stdBottomAvail = page2BottomLimit - (p2BannerEndY + stdLayout.totalTopH);
+  const stdBottomSolved = solveBottomSection(stdBottomAvail);
+
+  const useCompactPage2 = !stdBottomSolved.fits || stdBottomSolved.scale < 0.85;
+  const topLayout = useCompactPage2 ? measurePage2Top(true) : stdLayout;
+  const bottomY = p2BannerEndY + topLayout.totalTopH;
+  const bottomH = Math.max(40, page2BottomLimit - bottomY);
+  const bottomSolved = useCompactPage2 ? solveBottomSection(bottomH) : stdBottomSolved;
+
+  // 2. THREE VECTOR DONUT CARDS
+  let page2CursorY = p2BannerEndY + topLayout.gap;
+  drawDriverDonutCard(
+    doc,
+    'Sumber Pendapatan',
+    'Kontribusi tiap lini usaha',
+    metrics.revenueDrivers,
+    g,
+    COLORS.emeraldBright,
+    MARGIN_X,
+    page2CursorY,
+    topLayout.donutW,
+    topLayout.donutH,
+    useCompactPage2,
+  );
+  drawDriverDonutCard(
+    doc,
+    'Struktur Biaya Ops',
+    'Porsi pengeluaran operasional',
+    metrics.opexDrivers,
+    g,
+    COLORS.amberBright,
+    MARGIN_X + topLayout.donutW + topLayout.donutGap,
+    page2CursorY,
+    topLayout.donutW,
+    topLayout.donutH,
+    useCompactPage2,
+  );
+  drawDriverDonutCard(
+    doc,
+    'Alokasi Investasi',
+    'Sebaran CapEx & modal kerja',
+    metrics.investmentDrivers,
+    g,
+    COLORS.blue,
+    MARGIN_X + (topLayout.donutW + topLayout.donutGap) * 2,
+    page2CursorY,
+    topLayout.donutW,
+    topLayout.donutH,
+    useCompactPage2,
+  );
+
+  // 3. ANALISA 3 SKENARIO
+  page2CursorY += topLayout.donutH + topLayout.gap;
+  const scenY = page2CursorY;
+  const scenCardsX = MARGIN_X + 71;
+  drawCard(doc, MARGIN_X, scenY, CONTENT_W, topLayout.scenH, { radius: 3 });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.1);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Simulasi 3 Skenario (Uji Ketahanan Bisnis)', MARGIN_X + 4.5, scenY + (useCompactPage2 ? 4.6 : 5.0));
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.0);
+  doc.setTextColor(...COLORS.inkMuted);
+  doc.text(
+    'Dampak perubahan pendapatan & biaya terhadap kelayakan finansial proyek',
+    MARGIN_X + 4.5,
+    scenY + (useCompactPage2 ? 7.9 : 8.5),
+  );
+
+  const scenCardTop = scenY + (useCompactPage2 ? 9.6 : 10.6);
+  drawScenarioNpvMiniChart(
+    doc,
+    state,
+    metrics.scenarios,
+    MARGIN_X + 4.5,
+    scenCardTop,
+    63,
+    topLayout.scenCardH,
+  );
+
+  topLayout.preparedScenarios.forEach(({ config, sRes, rowItems }, idx) => {
+    const sx = scenCardsX + idx * (topLayout.scenCardW + 2);
+    const accent: Rgb =
+      config.key === 'pessimistic'
+        ? COLORS.rose
+        : config.key === 'optimistic'
+          ? COLORS.emeraldBright
+          : COLORS.blue;
+    drawCard(doc, sx, scenCardTop, topLayout.scenCardW, topLayout.scenCardH, {
+      radius: 2.4,
+      topAccent: accent,
+      fill: config.key === 'moderate' ? COLORS.blueLight : COLORS.white,
+    });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...COLORS.ink);
+    doc.text(config.label, sx + 3, scenCardTop + (useCompactPage2 ? 4.9 : 5.4));
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.1);
+    doc.setTextColor(...COLORS.inkMuted);
+    const revSign = config.revenueDeltaPct >= 0 ? '+' : '';
+    const opSign = config.opexDeltaPct >= 0 ? '+' : '';
+    doc.text(
+      `Rev ${revSign}${config.revenueDeltaPct}% | Cost ${opSign}${config.opexDeltaPct}%`,
+      sx + 3,
+      scenCardTop + (useCompactPage2 ? 8.0 : 8.7),
+    );
+
+    drawPill(
+      doc,
+      sx + 3,
+      scenCardTop + (useCompactPage2 ? 9.6 : 10.5),
+      sRes.overallFeasible ? 'LAYAK' : 'TIDAK LAYAK',
+      sRes.overallFeasible ? COLORS.emeraldLight : COLORS.roseLight,
+      sRes.overallFeasible ? COLORS.emeraldDark : COLORS.roseDark,
+      { fontSize: 5.0, padX: 1.9, h: 3.3 },
+    );
+
+    let ry = scenCardTop + (useCompactPage2 ? 16.4 : 17.8);
+    rowItems.forEach((r) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.6);
+      doc.setTextColor(...COLORS.inkMuted);
+      doc.text(r.k, sx + 3, ry);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(r.fitted.fontSize);
+      doc.setTextColor(...COLORS.ink);
+      r.fitted.lines.forEach((line, lIdx) => {
+        doc.text(line, sx + topLayout.scenCardW - 3, ry + lIdx * 2.1, { align: 'right' });
+      });
+
+      const lineSepY = ry + (r.fitted.lines.length - 1) * 2.1 + 1.3;
+      doc.setDrawColor(...COLORS.borderSoft);
+      doc.setLineWidth(0.2);
+      doc.line(sx + 3, lineSepY, sx + topLayout.scenCardW - 3, lineSepY);
+      ry = lineSepY + (useCompactPage2 ? 2.9 : 3.4);
+    });
+  });
+
+  // 3.5 RINGKASAN RASIO KEUANGAN TAHUNAN
+  page2CursorY = scenY + topLayout.scenH + topLayout.gap;
+  const ratioY = page2CursorY;
+
+  drawCard(doc, MARGIN_X, ratioY, CONTENT_W, topLayout.ratioH, {
+    radius: 2.8,
+    topAccent: COLORS.cyan,
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Rasio Keuangan Tahunan (Rata-rata Operasional)', MARGIN_X + 4.5, ratioY + 5.0);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(topLayout.ratioNoteFitted.fontSize);
+  doc.setTextColor(...COLORS.inkMuted);
+  topLayout.ratioNoteFitted.lines.forEach((line, lIdx) => {
+    doc.text(line, MARGIN_X + CONTENT_W - 4.5, ratioY + 5.0 + lIdx * 2.2, { align: 'right' });
+  });
+
+  const rBoxY = ratioY + topLayout.rBoxOffset;
+  topLayout.preparedRatioBoxes.forEach((rb, idx) => {
+    const bx = MARGIN_X + 4.5 + idx * (topLayout.rBoxW + topLayout.rBoxGap);
+    drawCard(doc, bx, rBoxY, topLayout.rBoxW, topLayout.rBoxH, { radius: 2, border: COLORS.borderSoft });
+
+    doc.setFillColor(...rb.bg);
+    doc.roundedRect(bx + 2, rBoxY + 1.6, topLayout.rBoxW - 4, 3.5, 0.8, 0.8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.3);
+    doc.setTextColor(...rb.accent);
+    doc.text(rb.label, bx + topLayout.rBoxW / 2, rBoxY + 4.2, { align: 'center' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(rb.valFitted.fontSize);
+    doc.setTextColor(...COLORS.ink);
+    doc.text(rb.valFitted.lines[0], bx + topLayout.rBoxW / 2, rBoxY + (useCompactPage2 ? 9.8 : 10.5), {
+      align: 'center',
+    });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(rb.subFitted.fontSize);
+    doc.setTextColor(...COLORS.inkMuted);
+    rb.subFitted.lines.forEach((line, lIdx) => {
+      doc.text(
+        line,
+        bx + topLayout.rBoxW / 2,
+        rBoxY + (useCompactPage2 ? 13.5 : 14.6) + lIdx * 2.1,
+        { align: 'center' },
+      );
+    });
+  });
+
+  // 3.75 KARTU BATAS AMAN PROYEK: SWITCHING VALUE & MARGIN OF SAFETY
+  page2CursorY = ratioY + topLayout.ratioH + topLayout.gap;
+  drawSafetyThresholdCard(doc, state, result, bepReport, MARGIN_X, page2CursorY, CONTENT_W, topLayout.safetyH);
+
+  // 4. PROFIL BISNIS & MATRIKS RISIKO (always fits completely on Page 2, zero overflow page, zero '...')
+  drawCard(doc, MARGIN_X, bottomY, bottomSolved.leftNoteW, bottomH, { radius: 3 });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Profil Bisnis & Asumsi Kunci', MARGIN_X + 4.5, bottomY + 5.2);
+
+  let ny = bottomY + 9.4;
+  bottomSolved.noteBlocks.forEach((sec) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(bottomSolved.noteLabelFont);
+    doc.setTextColor(...COLORS.blue);
+    doc.text(sec.label, MARGIN_X + 4.5, ny);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(bottomSolved.noteFont);
+    doc.setTextColor(...COLORS.inkSub);
+    const titleGap = Number((3.2 * Math.max(0.7, bottomSolved.scale)).toFixed(2));
+    sec.lines.forEach((line, lIdx) => {
+      doc.text(line, MARGIN_X + 4.5, ny + titleGap + lIdx * bottomSolved.noteLineH);
+    });
+    ny += sec.height;
+  });
+
+  const rx = MARGIN_X + bottomSolved.leftNoteW + 3;
+  drawCard(doc, rx, bottomY, bottomSolved.rightRiskW, bottomH, { radius: 3 });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...COLORS.ink);
+  doc.text('Peta Risiko & Strategi Mitigasi', rx + 4.5, bottomY + 5.2);
+
   let rpx = rx + 4.5;
-  rpx += drawPill(doc, rpx, bottomY + 8.1, `Tinggi: ${countHigh}`, COLORS.roseLight, COLORS.roseDark, {
+  rpx +=
+    drawPill(doc, rpx, bottomY + 7.6, `Tinggi: ${countHigh}`, COLORS.roseLight, COLORS.roseDark, {
+      fontSize: 5.5,
+      padX: 2.1,
+      h: 3.8,
+    }) + 2;
+  rpx +=
+    drawPill(doc, rpx, bottomY + 7.6, `Sedang: ${countMed}`, COLORS.amberLight, COLORS.amber, {
+      fontSize: 5.5,
+      padX: 2.1,
+      h: 3.8,
+    }) + 2;
+  drawPill(doc, rpx, bottomY + 7.6, `Rendah: ${countLow}`, COLORS.emeraldLight, COLORS.emeraldDark, {
     fontSize: 5.5,
     padX: 2.1,
-    h: 3.9,
-  }) + 2;
-  rpx += drawPill(doc, rpx, bottomY + 8.1, `Sedang: ${countMed}`, COLORS.amberLight, COLORS.amber, {
-    fontSize: 5.5,
-    padX: 2.1,
-    h: 3.9,
-  }) + 2;
-  drawPill(doc, rpx, bottomY + 8.1, `Rendah: ${countLow}`, COLORS.emeraldLight, COLORS.emeraldDark, {
-    fontSize: 5.5,
-    padX: 2.1,
-    h: 3.9,
+    h: 3.8,
   });
 
   if (userRisks.length === 0) {
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(5.3);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text('(Sorotan otomatis sensitivitas model)', rx + rightRiskW - 4.5, bottomY + 10.8, {
+    doc.text('(Sorotan otomatis sensitivitas model)', rx + bottomSolved.rightRiskW - 4.5, bottomY + 10.3, {
       align: 'right',
     });
   }
 
-  // Up to 4 risk cards
-  const visibleRisks = sortedRisks.slice(0, 4);
-  let rCardY = bottomY + 13.7;
-  const rCardH = 13.1;
-
-  visibleRisks.forEach((risk) => {
+  const colGap = 2.0;
+  let rCardY = bottomY + 13.0;
+  const drawSingleRiskCard = (
+    risk: { level: RiskLevel; titleLines: string[]; mitLines: string[]; cardH: number },
+    cardX: number,
+    cardY: number,
+    cardW: number,
+    cardH: number,
+  ) => {
     const levelBg: Rgb =
       risk.level === 'Tinggi'
         ? COLORS.roseLight
@@ -2069,43 +2494,72 @@ export function buildInfographicPdfDocument(
     doc.setFillColor(...COLORS.bgCanvas);
     doc.setDrawColor(...COLORS.borderSoft);
     doc.setLineWidth(0.25);
-    doc.roundedRect(rx + 4.5, rCardY, rightRiskW - 9, rCardH, 1.8, 1.8, 'FD');
+    doc.roundedRect(cardX, cardY, cardW, cardH, 1.6, 1.6, 'FD');
 
-    // Left colored stripe
     doc.setFillColor(...stripe);
-    doc.roundedRect(rx + 4.5, rCardY, 1.7, rCardH, 0.8, 0.8, 'F');
+    doc.roundedRect(cardX, cardY, 1.5, cardH, 0.7, 0.7, 'F');
 
+    const titleTop = Number((3.7 * Math.max(0.65, bottomSolved.scale)).toFixed(2));
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.4);
+    doc.setFontSize(bottomSolved.riskTitleFont);
     doc.setTextColor(...COLORS.ink);
-    doc.text(truncateTextToWidth(doc, risk.title, rightRiskW - 34), rx + 8.2, rCardY + 4.1);
-
-    drawPill(doc, rx + rightRiskW - 22.5, rCardY + 1.3, risk.level.toUpperCase(), levelBg, levelTxt, {
-      fontSize: 4.9,
-      padX: 1.9,
-      h: 3.4,
+    risk.titleLines.forEach((line, lIdx) => {
+      doc.text(line, cardX + 3.4, cardY + titleTop + lIdx * bottomSolved.riskTitleLineH);
     });
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.6);
-    doc.setTextColor(...COLORS.inkSub);
-    const mitLines = wrapClampedLines(doc, `Mitigasi: ${risk.mitigation}`, rightRiskW - 15, 2);
-    doc.text(mitLines, rx + 8.2, rCardY + 7.6);
-
-    rCardY += rCardH + 1.1;
-  });
-
-  if (sortedRisks.length > 4) {
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(5.4);
-    doc.setTextColor(...COLORS.inkMuted);
-    doc.text(
-      `+ ${sortedRisks.length - 4} risiko lainnya terdokumentasi di Laporan PDF lengkap.`,
-      rx + 4.5,
-      bottomY + bottomH - 1.9,
+    const badgeFont = Number((4.8 * Math.max(0.72, bottomSolved.scale)).toFixed(2));
+    const badgeW = bottomSolved.riskCols === 1 ? 18 : 13.5;
+    drawPill(
+      doc,
+      cardX + cardW - badgeW - 1.5,
+      cardY + 1.1,
+      risk.level.toUpperCase(),
+      levelBg,
+      levelTxt,
+      {
+        fontSize: badgeFont,
+        padX: bottomSolved.riskCols === 1 ? 1.8 : 1.2,
+        h: Number((3.3 * Math.max(0.72, bottomSolved.scale)).toFixed(2)),
+      },
     );
+
+    const mitTopGap = Number((2.9 * Math.max(0.65, bottomSolved.scale)).toFixed(2));
+    const mitStartY = cardY + titleTop + (risk.titleLines.length - 1) * bottomSolved.riskTitleLineH + mitTopGap;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(bottomSolved.riskMitFont);
+    doc.setTextColor(...COLORS.inkSub);
+    risk.mitLines.forEach((line, lIdx) => {
+      doc.text(line, cardX + 3.4, mitStartY + lIdx * bottomSolved.riskMitLineH);
+    });
+  };
+
+  if (bottomSolved.riskCols === 1) {
+    bottomSolved.riskCards.forEach((risk) => {
+      drawSingleRiskCard(risk, rx + 4.5, rCardY, bottomSolved.riskColW, risk.cardH);
+      rCardY += risk.cardH + bottomSolved.riskRowGap;
+    });
+  } else {
+    for (let i = 0; i < bottomSolved.riskCards.length; i += 2) {
+      const leftRisk = bottomSolved.riskCards[i];
+      const rightRisk = bottomSolved.riskCards[i + 1];
+      const rowH = Math.max(leftRisk.cardH, rightRisk?.cardH ?? 0);
+      drawSingleRiskCard(leftRisk, rx + 4.5, rCardY, bottomSolved.riskColW, rowH);
+      if (rightRisk) {
+        drawSingleRiskCard(
+          rightRisk,
+          rx + 4.5 + bottomSolved.riskColW + colGap,
+          rCardY,
+          bottomSolved.riskColW,
+          rowH,
+        );
+      }
+      rCardY += rowH + bottomSolved.riskRowGap;
+    }
   }
 
+  doc.setPage(1);
+  drawFooter(doc, state, 1, 2);
+  doc.setPage(2);
   drawFooter(doc, state, 2, 2);
 
   return doc;

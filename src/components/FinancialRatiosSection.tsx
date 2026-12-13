@@ -12,19 +12,27 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, Download, TrendingDown, TrendingUp } from 'lucide-react';
+import { Activity, Download, Image as ImageIcon, TrendingDown, TrendingUp } from 'lucide-react';
 import type { FeasibilityResult, ProjectState } from '../types/feasibility';
+import type { VisualAssetId } from '../utils/visualAssetSvgBuilder';
 import { computeAnnualFinancialRatios } from '../utils/financialRatios';
 import { formatPercent } from '../utils/formatters';
 import { InfoTooltip } from './InfoTooltip';
 import { MiniSparkline } from './MiniSparkline';
 import { AnimatePresence, motion } from 'motion/react';
 import { AnimatedNumber, IOS_SPRING, SMOOTH_EASE } from './MotionPrimitives';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildFinancialRatiosExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface FinancialRatiosSectionProps {
   state: ProjectState;
   result: FeasibilityResult;
   isDark: boolean;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 type RatioChartTab = 'margins' | 'returns';
@@ -51,6 +59,8 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
   state,
   result,
   isDark,
+  onOpenVisualAssets,
+  onExplainSection,
 }) => {
   const [chartTab, setChartTab] = useState<RatioChartTab>('margins');
   const [yearChunkIndex, setYearChunkIndex] = useState<number>(-1);
@@ -181,16 +191,40 @@ export const FinancialRatiosSection: React.FC<FinancialRatiosSectionProps> = ({
           </div>
         </div>
 
-        {hasOperationalData && (
-          <button
-            type="button"
-            onClick={handleExportRatiosCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
-            <span>Ekspor CSV Rasio</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onExplainSection && hasOperationalData && (
+            <ExplainSectionButton
+              title="Jelaskan rasio keuangan tahunan ini dengan AI"
+              testId="explain-financial-ratios"
+              onClick={() =>
+                onExplainSection(
+                  buildFinancialRatiosExplainRequest(state, result, chartTab),
+                )
+              }
+            />
+          )}
+          {onOpenVisualAssets && (
+            <button
+              type="button"
+              onClick={() => onOpenVisualAssets('financial_ratios')}
+              title="Ekspor kartu rasio keuangan ini ke PNG atau SVG"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+              <span>PNG/SVG</span>
+            </button>
+          )}
+          {hasOperationalData && (
+            <button
+              type="button"
+              onClick={handleExportRatiosCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+              <span>Ekspor CSV Rasio</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {!hasOperationalData ? (

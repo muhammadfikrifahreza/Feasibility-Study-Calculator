@@ -54,6 +54,29 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
         notes.targetMarket.trim() ||
         notes.risks.length > 0),
   );
+  const itemAssumptionNotes = [
+    ...state.revenues
+      .filter((item) => item.assumptionNote?.trim())
+      .map((item, idx) => ({
+        category: 'Pendapatan',
+        name: item.name.trim() || `Pendapatan #${idx + 1}`,
+        note: item.assumptionNote!.trim(),
+      })),
+    ...state.investments
+      .filter((item) => item.assumptionNote?.trim())
+      .map((item, idx) => ({
+        category: 'Investasi',
+        name: item.name.trim() || `Investasi #${idx + 1}`,
+        note: item.assumptionNote!.trim(),
+      })),
+    ...state.opex
+      .filter((item) => item.assumptionNote?.trim())
+      .map((item, idx) => ({
+        category: 'Biaya Ops',
+        name: item.name.trim() || `Biaya Ops #${idx + 1}`,
+        note: item.assumptionNote!.trim(),
+      })),
+  ];
 
   return (
     <div className="hidden print:block p-2 text-slate-900 text-xs space-y-4">
@@ -215,6 +238,33 @@ export const PrintReport: React.FC<PrintReportProps> = ({ state, result, scenari
               </tbody>
             </table>
           )}
+        </div>
+      )}
+
+      {/* Catatan Sumber Asumsi per Item */}
+      {itemAssumptionNotes.length > 0 && (
+        <div className="space-y-1.5 border border-slate-200 rounded p-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            Catatan Sumber Asumsi per Item
+          </h2>
+          <table className="w-full border-collapse text-[10px] border border-slate-200">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200">
+                <th className="py-1 px-2 text-left w-24">Kategori</th>
+                <th className="py-1 px-2 text-left w-52">Nama Item</th>
+                <th className="py-1 px-2 text-left">Sumber / Basis Asumsi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {itemAssumptionNotes.map((entry, idx) => (
+                <tr key={`${entry.category}-${idx}`}>
+                  <td className="py-1 px-2 font-semibold text-slate-600">{entry.category}</td>
+                  <td className="py-1 px-2 font-medium">{entry.name}</td>
+                  <td className="py-1 px-2 text-slate-700">{entry.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 

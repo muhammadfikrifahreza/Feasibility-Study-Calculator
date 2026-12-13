@@ -92,6 +92,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'rev-sample-1',
         name: 'Penjualan Kopi Sangrai (B2B Kafe)',
+        assumptionNote: 'Kontrak pasokan awal 18 kafe mitra (rata-rata Rp 185.000/kg, utilisasi 65%->85%)',
         yearlyValues: [900_000_000, 900_000_000, 900_000_000, 900_000_000, 900_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -102,6 +103,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'rev-sample-2',
         name: 'Penjualan Ritel & Langganan Online',
+        assumptionNote: 'Estimasi marketplace & D2C berbasis benchmark kompetitor sejenis',
         yearlyValues: [320_000_000, 320_000_000, 320_000_000, 320_000_000, 320_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -112,6 +114,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'rev-sample-3',
         name: 'Jasa Pelatihan Barista & Sewa Ruang',
+        assumptionNote: 'Target 4 kelas pelatihan/bulan untuk barista pemula & UMKM',
         yearlyValues: [110_000_000, 110_000_000, 110_000_000, 110_000_000, 110_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -124,6 +127,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'inv-sample-1',
         name: 'Mesin Roasting & Pengemasan Otomatis',
+        assumptionNote: 'Penawaran resmi vendor mesin kapasitas 30 kg/batch',
         timingMode: 'upfront',
         upfrontAmount: 650_000_000,
         stagedAmounts: [650_000_000, 0, 0, 0, 0, 0],
@@ -134,6 +138,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'inv-sample-2',
         name: 'Renovasi Fasilitas Produksi (Bertahap)',
+        assumptionNote: 'RAB kontraktor tahap 1 (Thn 0) & ekspansi gudang (Thn 1)',
         timingMode: 'staged',
         upfrontAmount: 420_000_000,
         stagedAmounts: [300_000_000, 120_000_000, 0, 0, 0, 0],
@@ -144,6 +149,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'inv-sample-3',
         name: 'Perizinan BPOM, Halal & Hak Merek',
+        assumptionNote: 'Estimasi PNBP resmi BPOM, BPJPH, dan DJKI plus konsultan',
         timingMode: 'upfront',
         upfrontAmount: 65_000_000,
         stagedAmounts: [65_000_000, 0, 0, 0, 0, 0],
@@ -156,6 +162,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'opex-sample-1',
         name: 'Bahan Baku Biji Kopi Hijau & Kemasan',
+        assumptionNote: 'Kontrak harga koperasi petani Aceh/Toraja/Flores & vendor pouch',
         yearlyValues: [420_000_000, 420_000_000, 420_000_000, 420_000_000, 420_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -166,6 +173,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'opex-sample-2',
         name: 'Gaji Tim Produksi & Pemasaran',
+        assumptionNote: '4 staf produksi/roaster + 2 sales/marketing sesuai UMP + BPJS',
         yearlyValues: [260_000_000, 260_000_000, 260_000_000, 260_000_000, 260_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -176,6 +184,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'opex-sample-3',
         name: 'Listrik, Gas, Sewa Gudang & Perawatan',
+        assumptionNote: 'Tarif sewa gudang komersial & estimasi pemakaian daya industri',
         yearlyValues: [120_000_000, 120_000_000, 120_000_000, 120_000_000, 120_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,
@@ -186,6 +195,7 @@ export function createSampleProjectState(): ProjectState {
       {
         id: 'opex-sample-4',
         name: 'Pemasaran Digital & Aktivasi Kafe',
+        assumptionNote: 'Anggaran iklan digital & sampel produk B2B Rp 6,25 jt/bulan',
         yearlyValues: [75_000_000, 75_000_000, 75_000_000, 75_000_000, 75_000_000],
         hasManualPerYearEdits: false,
         applyEscalationToManual: false,

@@ -21,8 +21,10 @@ import {
   Presentation,
   MessageSquareText,
   Film,
+  Image as ImageIcon,
 } from 'lucide-react';
-import type { ForeignCurrencyCode, ProjectState, SavedProject } from './types/feasibility';
+import type { ForeignCurrencyCode, ProjectState, RiskNote, SavedProject } from './types/feasibility';
+import { buildFsAiContext } from './utils/aiProjectContext';
 import {
   calculateFeasibility,
   validateProjectState,
@@ -65,6 +67,9 @@ import { ShareSaveModal } from './components/ShareSaveModal';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { PitchViewModal } from './components/PitchViewModal';
 import { FsVideoModal } from './components/FsVideoModal';
+import { VisualAssetExportModal } from './components/VisualAssetExportModal';
+import type { VisualAssetId } from './utils/visualAssetSvgBuilder';
+import type { AiSectionExplainRequest } from './utils/aiSectionExplain';
 import { AutoScrollText } from './components/AutoScrollText';
 import {
   IOS_SPRING,
@@ -118,9 +123,15 @@ export default function App() {
   const [isProjectsModalOpen, setIsProjectsModalOpen] = useState<boolean>(false);
   const [isAiImportOpen, setIsAiImportOpen] = useState<boolean>(false);
   const [isAiAdvisorOpen, setIsAiAdvisorOpen] = useState<boolean>(false);
+  const [aiExplainRequest, setAiExplainRequest] =
+    useState<AiSectionExplainRequest | null>(null);
   const [isShareSaveOpen, setIsShareSaveOpen] = useState<boolean>(false);
   const [isPitchViewOpen, setIsPitchViewOpen] = useState<boolean>(false);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState<boolean>(false);
+  const [isVisualExportOpen, setIsVisualExportOpen] = useState<boolean>(false);
+  const [visualExportInitialAsset, setVisualExportInitialAsset] = useState<
+    VisualAssetId | undefined
+  >(undefined);
   const [sharedBanner, setSharedBanner] = useState<string | null>(null);
   const [chartBuilderSignal, setChartBuilderSignal] = useState<number>(0);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
@@ -192,6 +203,18 @@ export default function App() {
       document.removeEventListener('keydown', handleEsc);
     };
   }, [isMoreMenuOpen]);
+
+  const handleOpenVisualAssets = (assetId?: VisualAssetId) => {
+    setIsMoreMenuOpen(false);
+    setVisualExportInitialAsset(assetId);
+    setIsVisualExportOpen(true);
+  };
+
+  const handleExplainSection = (req: AiSectionExplainRequest) => {
+    setIsMoreMenuOpen(false);
+    setAiExplainRequest(req);
+    setIsAiAdvisorOpen(true);
+  };
 
   const handleOpenChartBuilder = () => {
     setIsMoreMenuOpen(false);
@@ -505,6 +528,42 @@ export default function App() {
     });
   };
 
+  const handleGenerateAiRisks = async (
+    focusHint?: string,
+  ): Promise<{ summary?: string; risks: RiskNote[] }> => {
+    const projectContext = buildFsAiContext(state, result);
+    const response = await fetch('/api/generate-risks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        projectContext,
+        focusHint: focusHint?.trim() || undefined,
+        existingRisks: (state.notes?.risks ?? []).map((r) => ({
+          risk: r.risk,
+          level: r.level,
+        })),
+        count: 5,
+      }),
+    });
+
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      summary?: string;
+      risks?: RiskNote[];
+    };
+
+    if (!response.ok || !Array.isArray(data.risks)) {
+      throw new Error(
+        data.error || 'Gagal menyusun daftar risiko dengan AI. Silakan coba lagi.',
+      );
+    }
+
+    return {
+      summary: data.summary,
+      risks: data.risks,
+    };
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F5F5F7] flex flex-col overflow-x-clip transition-colors duration-200">
@@ -645,6 +704,16 @@ export default function App() {
                     >
                       <Film className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] shrink-0" aria-hidden="true" />
                       <span>Video Animasi Ringkas FS</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleOpenVisualAssets('kpi_scorecard')}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] rounded-[12px] text-left text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
+                    >
+                      <ImageIcon className="w-4 h-4 text-[#007AFF] dark:text-[#64D2FF] shrink-0" aria-hidden="true" />
+                      <span>Ekspor Kartu KPI &amp; Grafik</span>
                     </button>
 
                     <button
@@ -958,7 +1027,12 @@ export default function App() {
                 onOpenChartBuilder={handleOpenChartBuilder}
                 onOpenPitchView={() => setIsPitchViewOpen(true)}
                 onOpenVideoSummary={() => setIsVideoModalOpen(true)}
-                onOpenAiAdvisor={() => setIsAiAdvisorOpen(true)}
+                onOpenVisualAssets={handleOpenVisualAssets}
+                onOpenAiAdvisor={() => {
+                  setAiExplainRequest(null);
+                  setIsAiAdvisorOpen(true);
+                }}
+                onExplainSection={handleExplainSection}
                 onNotify={showToast}
                 onChangeDisplayCurrency={(displayCurrency) =>
                   setState((prev) => ({
@@ -991,6 +1065,12 @@ export default function App() {
             onRefreshExchangeRates={handleRefreshExchangeRates}
             isRefreshingRates={isRefreshingRates}
             rateRefreshError={rateRefreshError}
+            onGenerateAiRisks={handleGenerateAiRisks}
+            onExplainSection={() =>
+              import('./utils/aiSectionExplain').then((m) =>
+                handleExplainSection(m.buildGeneralParamsExplainRequest(state)),
+              )
+            }
           />
         )}
 
@@ -1072,7 +1152,12 @@ export default function App() {
                 chartBuilderOpenSignal={chartBuilderSignal}
                 onOpenPitchView={() => setIsPitchViewOpen(true)}
                 onOpenVideoSummary={() => setIsVideoModalOpen(true)}
-                onOpenAiAdvisor={() => setIsAiAdvisorOpen(true)}
+                onOpenVisualAssets={handleOpenVisualAssets}
+                onOpenAiAdvisor={() => {
+                  setAiExplainRequest(null);
+                  setIsAiAdvisorOpen(true);
+                }}
+                onExplainSection={handleExplainSection}
                 onNotify={showToast}
                 onChangeDisplayCurrency={(displayCurrency) =>
                   setState((prev) => ({
@@ -1214,12 +1299,24 @@ export default function App() {
         onNotify={showToast}
       />
 
+      {/* High-Res PNG & Vector SVG Card/Chart Export Studio */}
+      <VisualAssetExportModal
+        isOpen={isVisualExportOpen}
+        isDark={isDark}
+        state={state}
+        result={result}
+        initialAssetId={visualExportInitialAsset}
+        onClose={() => setIsVisualExportOpen(false)}
+        onNotify={showToast}
+      />
+
       {/* AI Financial Analyst Drawer */}
       <AiAdvisorDrawer
         isOpen={isAiAdvisorOpen}
         onClose={() => setIsAiAdvisorOpen(false)}
         state={state}
         result={result}
+        explainRequest={aiExplainRequest}
       />
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />

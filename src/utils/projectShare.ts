@@ -84,6 +84,10 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
     revenues: candidate.revenues.filter(isValidOperatingItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `rev-${idx + 1}`,
       name: item.name || `Pendapatan #${idx + 1}`,
+      assumptionNote:
+        typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
+          ? item.assumptionNote.trim().slice(0, 280)
+          : undefined,
       inputMode: item.inputMode === 'unit_price' ? 'unit_price' : 'direct',
       unitLabel: typeof item.unitLabel === 'string' ? item.unitLabel.slice(0, 40) : undefined,
       unitPrice: Number.isFinite(Number(item.unitPrice))
@@ -119,6 +123,10 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
     investments: candidate.investments.filter(isValidInvestmentItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `inv-${idx + 1}`,
       name: item.name || `Investasi #${idx + 1}`,
+      assumptionNote:
+        typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
+          ? item.assumptionNote.trim().slice(0, 280)
+          : undefined,
       inputMode: item.inputMode === 'unit_price' ? 'unit_price' : 'direct',
       unitLabel: typeof item.unitLabel === 'string' ? item.unitLabel.slice(0, 40) : undefined,
       unitPrice: Number.isFinite(Number(item.unitPrice))
@@ -150,6 +158,10 @@ function sanitizeImportedProjectState(raw: unknown): ProjectState | null {
     opex: candidate.opex.filter(isValidOperatingItem).map((item, idx) => ({
       id: typeof item.id === 'string' && item.id ? item.id : `opex-${idx + 1}`,
       name: item.name || `Biaya Operasional #${idx + 1}`,
+      assumptionNote:
+        typeof item.assumptionNote === 'string' && item.assumptionNote.trim()
+          ? item.assumptionNote.trim().slice(0, 280)
+          : undefined,
       inputMode: item.inputMode === 'unit_price' ? 'unit_price' : 'direct',
       unitLabel: typeof item.unitLabel === 'string' ? item.unitLabel.slice(0, 40) : undefined,
       unitPrice: Number.isFinite(Number(item.unitPrice))

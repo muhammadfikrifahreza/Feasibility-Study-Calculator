@@ -583,26 +583,8 @@ export function buildNarrativePdfDocument(
   });
 
   const bannerY = 9 + logoBarH + 3;
-  const bannerH = 22;
-  doc.setFillColor(...headerRgb);
-  doc.roundedRect(MARGIN_X, bannerY, CONTENT_W, bannerH, 2.8, 2.8, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.2);
-  doc.text(
-    sanitizePdfAscii(options?.subtitle || 'RINGKASAN NARATIF STUDI KELAYAKAN BISNIS'),
-    MARGIN_X + 4.5,
-    bannerY + 5.2,
-  );
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
-  let heroTitle = sanitizePdfAscii(options?.title || projectName);
-  while (heroTitle.length > 6 && doc.getTextWidth(heroTitle) > CONTENT_W - 48) {
-    heroTitle = `${heroTitle.slice(0, -4)}...`;
-  }
-  doc.text(heroTitle, MARGIN_X + 4.5, bannerY + 11.4);
+  const rawHeroTitle = sanitizePdfAscii(options?.title || projectName);
+  const subtitleText = sanitizePdfAscii(options?.subtitle || 'RINGKASAN NARATIF STUDI KELAYAKAN BISNIS');
 
   const currencyMeta =
     displayCurrency === 'IDR'
@@ -611,16 +593,48 @@ export function buildNarrativePdfDocument(
   const metaLine = sanitizePdfAscii(
     `Periode ${g.baseYear}-${g.baseYear + g.duration} (${g.duration} Thn) | WACC ${formatPercent(g.discountRate, 1)} | Pajak ${formatPercent(g.taxRate, 1)} | ${currencyMeta}`,
   );
+
+  doc.setFont('helvetica', 'bold');
+  const titleFontSize = 12.2;
+  doc.setFontSize(titleFontSize);
+  const titleLines = doc.splitTextToSize(rawHeroTitle, CONTENT_W - 52) as string[];
+
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.3);
-  doc.text(metaLine, MARGIN_X + 4.5, bannerY + 17.5);
+  const metaFontSize = 7.2;
+  doc.setFontSize(metaFontSize);
+  const metaLines = doc.splitTextToSize(metaLine, CONTENT_W - 9) as string[];
+
+  const titleLineH = 4.9;
+  const metaLineH = 3.4;
+  const metaStartYOffset = 7.4 + titleLines.length * titleLineH + 1.2;
+  const bannerH = Math.max(22, metaStartYOffset + metaLines.length * metaLineH + 1.8);
+
+  doc.setFillColor(...headerRgb);
+  doc.roundedRect(MARGIN_X, bannerY, CONTENT_W, bannerH, 2.8, 2.8, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.2);
+  doc.text(subtitleText, MARGIN_X + 4.5, bannerY + 5.2);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(titleFontSize);
+  titleLines.forEach((line, idx) => {
+    doc.text(line, MARGIN_X + 4.5, bannerY + 10.6 + idx * titleLineH);
+  });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(metaFontSize);
+  metaLines.forEach((line, idx) => {
+    doc.text(line, MARGIN_X + 4.5, bannerY + metaStartYOffset + idx * metaLineH);
+  });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
   doc.text(
     result.overallFeasible ? 'STATUS: LAYAK' : 'STATUS: BELUM LAYAK',
     PAGE_W - MARGIN_X - 4.5,
-    bannerY + 11.2,
+    bannerY + 10.6,
     { align: 'right' },
   );
 
@@ -628,7 +642,6 @@ export function buildNarrativePdfDocument(
   const kpiY = bannerY + bannerH + 3.2;
   const kpiGap = 2.6;
   const kpiW = (CONTENT_W - kpiGap * 3) / 4;
-  const kpiH = 14.5;
   const kpis = [
     {
       label: 'NPV',
@@ -656,7 +669,48 @@ export function buildNarrativePdfDocument(
     },
   ];
 
-  kpis.forEach((kpi, idx) => {
+  const kpiInnerW = kpiW - 5.4;
+  const kpiPrepared = kpis.map((kpi) => {
+    doc.setFont('helvetica', 'bold');
+    let valFontSize = 8.8;
+    doc.setFontSize(valFontSize);
+    while (valFontSize > 6.8 && doc.getTextWidth(kpi.value) > kpiInnerW) {
+      valFontSize = Number((valFontSize - 0.3).toFixed(2));
+      doc.setFontSize(valFontSize);
+    }
+    const valLines = (
+      doc.getTextWidth(kpi.value) <= kpiInnerW
+        ? [kpi.value]
+        : (doc.splitTextToSize(kpi.value, kpiInnerW) as string[])
+    );
+
+    doc.setFont('helvetica', 'bold');
+    let subFontSize = 6.2;
+    doc.setFontSize(subFontSize);
+    while (subFontSize > 5.4 && doc.getTextWidth(kpi.sub) > kpiInnerW) {
+      subFontSize = Number((subFontSize - 0.2).toFixed(2));
+      doc.setFontSize(subFontSize);
+    }
+    const subLines = (
+      doc.getTextWidth(kpi.sub) <= kpiInnerW
+        ? [kpi.sub]
+        : (doc.splitTextToSize(kpi.sub, kpiInnerW) as string[])
+    );
+
+    return { kpi, valFontSize, valLines, subFontSize, subLines };
+  });
+
+  const valLineH = 3.6;
+  const subLineH = 2.8;
+  const maxKpiH = Math.max(
+    14.5,
+    ...kpiPrepared.map(
+      (item) => 5.6 + item.valLines.length * valLineH + 0.8 + item.subLines.length * subLineH + 1.4,
+    ),
+  );
+  const kpiH = maxKpiH;
+
+  kpiPrepared.forEach(({ kpi, valFontSize, valLines, subFontSize, subLines }, idx) => {
     const kx = MARGIN_X + idx * (kpiW + kpiGap);
     doc.setFillColor(...COLORS.surface);
     doc.setDrawColor(...COLORS.border);
@@ -669,22 +723,19 @@ export function buildNarrativePdfDocument(
     doc.text(kpi.label, kx + 2.8, kpiY + 4.1);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.8);
+    doc.setFontSize(valFontSize);
     doc.setTextColor(...COLORS.ink);
-    let valText = kpi.value;
-    while (valText.length > 4 && doc.getTextWidth(valText) > kpiW - 5.6) {
-      valText = `${valText.slice(0, -4)}...`;
-    }
-    doc.text(valText, kx + 2.8, kpiY + 9.0);
+    valLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 2.8, kpiY + 8.6 + lIdx * valLineH);
+    });
 
+    const subBaseY = kpiY + 8.6 + (valLines.length - 1) * valLineH + 3.6;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.2);
+    doc.setFontSize(subFontSize);
     doc.setTextColor(...(kpi.ok ? COLORS.emerald : COLORS.rose));
-    let subText = kpi.sub;
-    while (subText.length > 4 && doc.getTextWidth(subText) > kpiW - 5.6) {
-      subText = `${subText.slice(0, -4)}...`;
-    }
-    doc.text(subText, kx + 2.8, kpiY + 12.6);
+    subLines.forEach((line, lIdx) => {
+      doc.text(line, kx + 2.8, subBaseY + lIdx * subLineH);
+    });
   });
 
   // ==========================================
@@ -838,15 +889,17 @@ export function buildNarrativePdfDocument(
     const fxNote = FOREIGN_CURRENCIES.filter((c) => usedForeignCurrencies.has(c))
       .map((code) => `1 ${code} = Rp ${Math.round(resolveCurrencyRateToIdr(code, g)).toLocaleString('id-ID')}`)
       .join(' | ');
-    ensureSpace(10);
+    const fxText = sanitizePdfAscii(`Catatan Kurs Valas: ${fxNote} (${g.exchangeRatesSource || 'Kurs Referensi'})`);
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(7.5);
     doc.setTextColor(...COLORS.inkMuted);
-    doc.text(
-      sanitizePdfAscii(`Catatan Kurs Valas: ${fxNote} (${g.exchangeRatesSource || 'Kurs Referensi'})`),
-      MARGIN_X,
-      cursorY + 2,
-    );
+    const fxLines = doc.splitTextToSize(fxText, CONTENT_W) as string[];
+    const fxHeight = fxLines.length * 3.6 + 4;
+    ensureSpace(fxHeight);
+    fxLines.forEach((line, idx) => {
+      doc.text(line, MARGIN_X, cursorY + 2 + idx * 3.6);
+    });
+    cursorY += fxHeight;
   }
 
   // Page footer numbering across every page

@@ -2110,3 +2110,137 @@ test('buildFallbackNarrativeMarkdown and buildNarrativePdfDocument produce valid
   assert.ok(new TextDecoder().decode(usdBytes.slice(0, 8)).startsWith('%PDF-1.'));
 });
 
+test('PDF exports (Infographic, Feasibility Report, Narrative) never truncate long sentences, titles, drivers, or risks into "..."', () => {
+  const sample = createSampleProjectState();
+  const longTitleSuffix = 'Tahap Akhir Proyek Nasional 2026';
+  const longRevSuffix = 'Komponen Akhir Pendapatan Ekspor';
+  const longAssumptionSuffix = 'Klausa Asumsi Strategis Selesai';
+  const longRisk6Title = 'Risiko Keenam Kegagalan Rantai Dingin Distribusi Antar Pulau';
+  const longRisk6Mitigation = 'Siapkan cold storage cadangan di pelabuhan utama dengan jaminan layanan penuh.';
+
+  const stressState: ProjectState = {
+    ...sample,
+    general: {
+      ...sample.general,
+      projectName: `Pengembangan Kawasan Agroindustri Kopi & Kakao Terpadu Nusantara ${longTitleSuffix}`,
+    },
+    revenues: [
+      {
+        ...sample.revenues[0],
+        name: `Ekspor Biji Kopi Specialty Grade-1 Kontrak Jangka Panjang Eropa ${longRevSuffix}`,
+        inputMode: 'unit_price',
+        unitLabel: 'kilogram bersih',
+        unitPrice: 185_000,
+        unitFrequency: 'monthly',
+        yearlyVolumes: [4200, 4600, 5000, 5400, 5800],
+      },
+      ...sample.revenues.slice(1),
+    ],
+    notes: {
+      businessAssumptions: `Asumsi kapasitas produksi awal 65% meningkat menjadi 90% pada tahun ketiga dengan kontrak offtake tetap dan pengamanan pasokan bahan baku nasional sehingga arus kas terjaga hingga ${longAssumptionSuffix}.`,
+      targetMarket:
+        'Pasar ekspor specialty coffee roaster di Jerman, Belanda, Jepang serta jaringan kafe premium domestik di seluruh kota besar Indonesia.',
+      risks: [
+        ...(sample.notes?.risks ?? []),
+        {
+          id: 'risk-4',
+          level: 'Sedang',
+          risk: 'Keterlambatan sertifikasi organik internasional untuk pasar ekspor',
+          mitigation: 'Ajukan audit pra-sertifikasi enam bulan sebelum panen perdana dimulai.',
+        },
+        {
+          id: 'risk-5',
+          level: 'Rendah',
+          risk: 'Kenaikan tarif angkutan kontainer antarkota pada musim puncak',
+          mitigation: 'Gunakan kontrak tarif logistik tahunan dengan dua operator pelayaran.',
+        },
+        {
+          id: 'risk-6',
+          level: 'Tinggi',
+          risk: longRisk6Title,
+          mitigation: longRisk6Mitigation,
+        },
+      ],
+    },
+  };
+
+  const stressResult = calculateFeasibility(stressState);
+
+  const collectPdfStreamText = (doc: ReturnType<typeof buildPdfDocument>): string => {
+    const pages = (doc as unknown as { internal: { pages: Array<string[] | undefined> } }).internal.pages;
+    return pages
+      .filter((p): p is string[] => Array.isArray(p))
+      .map((p) => p.join('\n'))
+      .join('\n');
+  };
+
+  const extractPdfRenderedText = (stream: string): string => {
+    const tokens: string[] = [];
+    const matches = stream.matchAll(/\(([^()]*)\)\s*Tj/g);
+    for (const m of matches) {
+      tokens.push(m[1].replace(/\\([()\\])/g, '$1'));
+    }
+    return tokens.join(' ').replace(/\s+/g, ' ');
+  };
+
+  // 1. Infographic PDF (strictly 2 pages max + zero "..." truncation)
+  const infoDoc = buildInfographicPdfDocument(stressState, stressResult);
+  assert.equal(infoDoc.getNumberOfPages(), 2, 'Infographic PDF must strictly be max 2 pages');
+  const infoStream = collectPdfStreamText(infoDoc);
+  const infoText = extractPdfRenderedText(infoStream);
+  assert.equal(infoStream.includes('...'), false, 'Infographic PDF must not contain "..." truncation');
+  assert.ok(infoText.includes(longTitleSuffix), 'Infographic PDF must retain full long project title');
+  assert.ok(infoText.includes(longRevSuffix), 'Infographic PDF must retain full revenue driver name');
+  assert.ok(infoText.includes(longAssumptionSuffix), 'Infographic PDF must retain full business assumptions');
+  assert.ok(infoText.includes('jaminan layanan penuh'), 'Infographic PDF must retain all 6 risks & full mitigation');
+
+  // Extreme 8-risk stress check for Infographic 2-page constraint
+  const eightRiskState: ProjectState = {
+    ...stressState,
+    notes: {
+      ...stressState.notes!,
+      risks: [
+        ...(stressState.notes?.risks ?? []),
+        {
+          id: 'risk-7',
+          level: 'Sedang',
+          risk: 'Volatilitas kurs valuta asing terhadap pendapatan ekspor bulanan',
+          mitigation: 'Lakukan lindung nilai natural dan klausul penyesuaian harga triwulanan.',
+        },
+        {
+          id: 'risk-8',
+          level: 'Rendah',
+          risk: 'Keterbatasan tenaga terampil sortasi mutu akhir di gudang daerah',
+          mitigation: 'Sertifikasi operator lokal secara berkala sebelum musim panen puncak.',
+        },
+      ],
+    },
+  };
+  const infoDoc8 = buildInfographicPdfDocument(eightRiskState, stressResult);
+  assert.equal(infoDoc8.getNumberOfPages(), 2, 'Infographic PDF with 8 risks must still stay strictly 2 pages');
+  const info8Stream = collectPdfStreamText(infoDoc8);
+  const info8Text = extractPdfRenderedText(info8Stream);
+  assert.equal(info8Stream.includes('...'), false, 'Infographic PDF (8 risks) must not contain "..."');
+  assert.ok(info8Text.includes('musim panen puncak'), 'Infographic PDF (8 risks) must retain 8th risk mitigation');
+
+  // 2. Full Feasibility Report PDF
+  const reportDoc = buildPdfDocument(stressState, stressResult);
+  assert.ok(reportDoc.getNumberOfPages() >= 5);
+  const reportStream = collectPdfStreamText(reportDoc);
+  const reportText = extractPdfRenderedText(reportStream);
+  assert.equal(reportStream.includes('...'), false, 'Report PDF must not contain "..." truncation');
+  assert.ok(reportText.includes(longTitleSuffix), 'Report PDF must retain full long project title');
+  assert.ok(reportText.includes(longRevSuffix), 'Report PDF must retain full driver name in Tornado/tables');
+  assert.ok(reportText.includes('jaminan layanan penuh'), 'Report PDF must retain full risk mitigation');
+
+  // 3. Narrative PDF
+  const narrativeMd = buildFallbackNarrativeMarkdown(stressState, stressResult);
+  const narrativeDoc = buildNarrativePdfDocument(stressState, stressResult, narrativeMd);
+  assert.ok(narrativeDoc.getNumberOfPages() >= 2);
+  const narrativeStream = collectPdfStreamText(narrativeDoc);
+  const narrativeText = extractPdfRenderedText(narrativeStream);
+  assert.equal(narrativeStream.includes('...'), false, 'Narrative PDF must not contain "..." truncation');
+  assert.ok(narrativeText.includes(longTitleSuffix), 'Narrative PDF must retain full long project title');
+});
+
+

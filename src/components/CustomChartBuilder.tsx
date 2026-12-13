@@ -22,6 +22,7 @@ import {
   Check,
   Copy,
   Download,
+  FileCode2,
   Pencil,
   PieChart as PieChartIcon,
   Plus,
@@ -53,7 +54,16 @@ import {
   getAvailableChartMetrics,
   type ChartMetricOption,
 } from '../utils/chartBuilderData';
+import {
+  downloadSvgAsset,
+  renderVisualAssetSvg,
+} from '../utils/visualAssetSvgBuilder';
 import { formatDisplayCurrency } from '../utils/formatters';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildCustomChartExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface CustomChartBuilderProps {
   state: ProjectState;
@@ -63,6 +73,7 @@ interface CustomChartBuilderProps {
   onChangeCharts: (charts: CustomChartConfig[]) => void;
   openRequestCounter?: number;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 const CHART_TYPE_OPTIONS: Array<{
@@ -359,6 +370,7 @@ interface SavedChartCardProps {
   onDuplicate: (chart: CustomChartConfig) => void;
   onDelete: (id: string) => void;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 const SavedChartCard: React.FC<SavedChartCardProps> = ({
@@ -370,6 +382,7 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
   onDuplicate,
   onDelete,
   onNotify,
+  onExplainSection,
 }) => {
   const chartWrapRef = useRef<HTMLDivElement | null>(null);
   const [downloaded, setDownloaded] = useState(false);
@@ -383,13 +396,24 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
     }
   };
 
+  const handleDownloadSvg = () => {
+    const asset = renderVisualAssetSvg(`custom:${chart.id}`, state, result, {
+      isDark,
+      transparentBg: false,
+      currency: normalizeCurrencyCode(state.general.displayCurrency),
+      showProjectHeader: true,
+    });
+    downloadSvgAsset(asset, state.general.projectName || 'studi-kelayakan');
+    onNotify?.(`Grafik "${chart.title || 'Grafik Kustom'}" diunduh sebagai SVG vektor`);
+  };
+
   return (
     <div
       data-testid={`saved-custom-chart-${chart.id}`}
       className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F9F9FB] dark:bg-[#2C2C2E]/55 p-4 flex flex-col gap-3 transition-colors"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="min-w-[200px] flex-1">
           <AutoScrollText
             as="h4"
             className="text-sm sm:text-base font-semibold text-[#1C1C1E] dark:text-white"
@@ -402,7 +426,17 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 shrink-0">
+          {onExplainSection && chart.seriesKeys.length > 0 && (
+            <ExplainSectionButton
+              compact
+              title={`Jelaskan grafik "${chart.title || 'Grafik Kustom'}" dengan AI`}
+              testId={`explain-custom-chart-${chart.id}`}
+              onClick={() =>
+                onExplainSection(buildCustomChartExplainRequest(chart, state, result))
+              }
+            />
+          )}
           <button
             type="button"
             onClick={handleDownloadPng}
@@ -416,6 +450,17 @@ const SavedChartCard: React.FC<SavedChartCardProps> = ({
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
             )}
             <span>{downloaded ? 'Tersimpan' : 'PNG'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadSvg}
+            title="Unduh vektor SVG"
+            aria-label={`Unduh SVG ${chart.title}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-[#7E22CE] dark:text-[#C084FC] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>SVG</span>
           </button>
 
           <button
@@ -470,6 +515,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
   onChangeCharts,
   openRequestCounter = 0,
   onNotify,
+  onExplainSection,
 }) => {
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [editingChartId, setEditingChartId] = useState<string | null>(null);
@@ -954,6 +1000,7 @@ export const CustomChartBuilder: React.FC<CustomChartBuilderProps> = ({
                     onDuplicate={handleDuplicate}
                     onDelete={handleDelete}
                     onNotify={onNotify}
+                    onExplainSection={onExplainSection}
                   />
                 </motion.div>
               ))}

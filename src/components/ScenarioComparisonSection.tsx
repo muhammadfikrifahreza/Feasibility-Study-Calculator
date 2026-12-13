@@ -10,8 +10,9 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
-import { CheckCircle2, AlertCircle, RotateCcw, GitCompare } from 'lucide-react';
+import { CheckCircle2, AlertCircle, RotateCcw, GitCompare, Image as ImageIcon } from 'lucide-react';
 import type { CurrencyCode, ProjectState, ScenarioConfig } from '../types/feasibility';
+import type { VisualAssetId } from '../utils/visualAssetSvgBuilder';
 import { normalizeCurrencyCode } from '../utils/currencies';
 import {
   calculateScenarioComparison,
@@ -21,10 +22,17 @@ import { formatDisplayCurrency, formatIndex, formatPercent } from '../utils/form
 import { InfoTooltip } from './InfoTooltip';
 import { AutoScrollText } from './AutoScrollText';
 import { AnimatedNumber } from './MotionPrimitives';
+import { ExplainSectionButton } from './ExplainSectionButton';
+import {
+  buildScenarioComparisonExplainRequest,
+  type AiSectionExplainRequest,
+} from '../utils/aiSectionExplain';
 
 interface ScenarioComparisonSectionProps {
   state: ProjectState;
   isDark: boolean;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
 }
 
 const SCENARIO_STYLE: Record<
@@ -62,6 +70,8 @@ const SCENARIO_STYLE: Record<
 export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps> = ({
   state,
   isDark,
+  onOpenVisualAssets,
+  onExplainSection,
 }) => {
   const [scenarios, setScenarios] = useState<ScenarioConfig[]>(DEFAULT_SCENARIOS);
   const displayCurrency: CurrencyCode = normalizeCurrencyCode(state.general.displayCurrency);
@@ -139,16 +149,40 @@ export const ScenarioComparisonSection: React.FC<ScenarioComparisonSectionProps>
           </div>
         </div>
 
-        {isCustomized && (
-          <button
-            type="button"
-            onClick={() => setScenarios(DEFAULT_SCENARIOS)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Reset Skenario Default</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onExplainSection && (
+            <ExplainSectionButton
+              title="Jelaskan perbandingan 3 skenario ini dengan AI"
+              testId="explain-scenario-comparison"
+              onClick={() =>
+                onExplainSection(
+                  buildScenarioComparisonExplainRequest(state, comparisons),
+                )
+              }
+            />
+          )}
+          {onOpenVisualAssets && (
+            <button
+              type="button"
+              onClick={() => onOpenVisualAssets('scenario_comparison')}
+              title="Ekspor perbandingan skenario ini ke PNG atau SVG"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+              <span>PNG/SVG</span>
+            </button>
+          )}
+          {isCustomized && (
+            <button
+              type="button"
+              onClick={() => setScenarios(DEFAULT_SCENARIOS)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Reset Skenario Default</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 3 Scenario Summary Cards */}

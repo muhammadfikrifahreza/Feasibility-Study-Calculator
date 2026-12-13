@@ -155,8 +155,11 @@ export function buildFsAiContext(
           : item.escalationMode === 'custom'
           ? 'eskalasi kustom tiap tahun'
           : 'tanpa eskalasi';
+      const noteDesc = item.assumptionNote?.trim()
+        ? ` | Sumber Asumsi: ${item.assumptionNote.trim()}`
+        : '';
       lines.push(
-        `${idx + 1}. ${item.name || `Pendapatan ${idx + 1}`}: Total ${fmtMoney(total)} (${formatPercent(share, 1)} dari total pendapatan) | Thn 1: ${fmtMoney(series[0] ?? 0)}, Thn ${duration}: ${fmtMoney(series[duration - 1] ?? 0)} | ${unitDesc}, ${escDesc}`,
+        `${idx + 1}. ${item.name || `Pendapatan ${idx + 1}`}: Total ${fmtMoney(total)} (${formatPercent(share, 1)} dari total pendapatan) | Thn 1: ${fmtMoney(series[0] ?? 0)}, Thn ${duration}: ${fmtMoney(series[duration - 1] ?? 0)} | ${unitDesc}, ${escDesc}${noteDesc}`,
       );
     });
   }
@@ -179,8 +182,11 @@ export function buildFsAiContext(
       const dep = item.isDepreciable
         ? `Susut ${item.usefulLife} thn, nilai sisa ${fmtMoney((item.salvageValue ?? 0) * mult)}`
         : 'Tidak disusutkan (misal tanah)';
+      const noteDesc = item.assumptionNote?.trim()
+        ? ` | Sumber Asumsi: ${item.assumptionNote.trim()}`
+        : '';
       lines.push(
-        `${idx + 1}. ${item.name || `Investasi ${idx + 1}`}: ${fmtMoney(nominalIdr)} | ${timing} | ${dep}`,
+        `${idx + 1}. ${item.name || `Investasi ${idx + 1}`}: ${fmtMoney(nominalIdr)} | ${timing} | ${dep}${noteDesc}`,
       );
     });
   }
@@ -205,8 +211,11 @@ export function buildFsAiContext(
           : item.escalationMode === 'custom'
           ? 'eskalasi kustom tiap tahun'
           : 'tanpa eskalasi';
+      const noteDesc = item.assumptionNote?.trim()
+        ? ` | Sumber Asumsi: ${item.assumptionNote.trim()}`
+        : '';
       lines.push(
-        `${idx + 1}. ${item.name || `Biaya Ops ${idx + 1}`}: Total ${fmtMoney(total)} (${formatPercent(share, 1)} dari total OpEx) | Thn 1: ${fmtMoney(series[0] ?? 0)}, Thn ${duration}: ${fmtMoney(series[duration - 1] ?? 0)} | ${escDesc}`,
+        `${idx + 1}. ${item.name || `Biaya Ops ${idx + 1}`}: Total ${fmtMoney(total)} (${formatPercent(share, 1)} dari total OpEx) | Thn 1: ${fmtMoney(series[0] ?? 0)}, Thn ${duration}: ${fmtMoney(series[duration - 1] ?? 0)} | ${escDesc}${noteDesc}`,
       );
     });
   }

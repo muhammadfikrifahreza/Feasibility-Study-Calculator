@@ -153,6 +153,38 @@ const EXTRACTION_SCHEMA = {
   },
 };
 
+const RISK_GENERATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    summary: {
+      type: Type.STRING,
+      description: 'Ringkasan singkat (1-2 kalimat) mengenai profil risiko utama proyek.',
+    },
+    risks: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          risk: {
+            type: Type.STRING,
+            description: 'Deskripsi risiko bisnis/finansial/operasional yang spesifik sesuai proyek (5-18 kata).',
+          },
+          level: {
+            type: Type.STRING,
+            description: 'Tingkat dampak risiko, harus tepat salah satu dari: Rendah, Sedang, Tinggi.',
+          },
+          mitigation: {
+            type: Type.STRING,
+            description: 'Langkah mitigasi konkret, terukur, dan dapat diterapkan langsung (10-28 kata).',
+          },
+        },
+        required: ['risk', 'level', 'mitigation'],
+      },
+    },
+  },
+  required: ['summary', 'risks'],
+};
+
 function createAiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
@@ -267,7 +299,7 @@ function isTransientError(err: unknown): boolean {
 
 function classifyGeminiError(
   err: unknown,
-  context: 'document' | 'memo' | 'chat' | 'voiceover' = 'document',
+  context: 'document' | 'memo' | 'chat' | 'voiceover' | 'risks' = 'document',
 ): { status: number; message: string } {
   const status = (err as { status?: number })?.status;
   const rawMessage = err instanceof Error ? err.message : String(err);
@@ -279,6 +311,8 @@ function classifyGeminiError(
       ? 'Kirim Pertanyaan'
       : context === 'voiceover'
       ? 'Buat Suara Narator'
+      : context === 'risks'
+      ? 'Buat Risiko dengan AI'
       : 'Analisis & Ekstrak Data';
 
   if (upper.includes('API_KEY_INVALID') || upper.includes('PERMISSION_DENIED') || status === 403 || upper.includes('403')) {
@@ -321,6 +355,8 @@ function classifyGeminiError(
         ? 'Gagal memproses pertanyaan dengan AI. Silakan coba beberapa saat lagi.'
         : context === 'voiceover'
         ? 'Gagal membuat suara narator AI. Silakan coba beberapa saat lagi.'
+        : context === 'risks'
+        ? 'Gagal menyusun daftar risiko & mitigasi dengan AI. Silakan coba beberapa saat lagi.'
         : 'Gagal memproses dokumen dengan AI. Pastikan isi dokumen terbaca jelas dan coba kembali.',
   };
 }
@@ -350,6 +386,48 @@ async function generateExtractionWithRetry(
           systemInstruction,
           responseMimeType: 'application/json',
           responseSchema: EXTRACTION_SCHEMA,
+          ...(useThinkingLow
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : {}),
+        },
+      });
+    } catch (err) {
+      lastError = err;
+      if (i < attempts.length - 1 && isTransientError(err)) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError;
+}
+
+async function generateRisksWithRetry(
+  ai: GoogleGenAI,
+  prompt: string,
+  systemInstruction: string,
+) {
+  const attempts: Array<{ model: string; useThinkingLow: boolean; delayBeforeMs: number }> = [
+    { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 0 },
+    { model: 'gemini-4-hydrogen', useThinkingLow: true, delayBeforeMs: 700 },
+    { model: 'gemini-3.5-flash-lite', useThinkingLow: false, delayBeforeMs: 250 },
+  ];
+
+  let lastError: unknown;
+  for (let i = 0; i < attempts.length; i++) {
+    const { model, useThinkingLow, delayBeforeMs } = attempts[i];
+    if (delayBeforeMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayBeforeMs));
+    }
+    try {
+      return await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          responseSchema: RISK_GENERATION_SCHEMA,
           ...(useThinkingLow
             ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
             : {}),
@@ -848,6 +926,137 @@ async function startServer(): Promise<void> {
       res.json({ voiceName, clips });
     } catch (err) {
       const classified = classifyGeminiError(err, 'voiceover');
+      res.status(classified.status).json({ error: classified.message });
+    }
+  });
+
+  app.post('/api/generate-risks', async (req, res) => {
+    const body = (req.body ?? {}) as {
+      projectContext?: unknown;
+      focusHint?: unknown;
+      existingRisks?: unknown;
+      count?: unknown;
+    };
+    const projectContext =
+      typeof body.projectContext === 'string' ? body.projectContext.trim() : '';
+
+    if (!projectContext) {
+      res.status(400).json({
+        error: 'Data proyek belum tersedia untuk menyusun daftar risiko.',
+      });
+      return;
+    }
+
+    if (projectContext.length > MAX_FS_CONTEXT_CHARS) {
+      res.status(413).json({
+        error: 'Ukuran ringkasan data proyek melebihi batas maksimal.',
+      });
+      return;
+    }
+
+    const focusHint =
+      typeof body.focusHint === 'string' ? body.focusHint.trim().slice(0, 400) : '';
+    const countRaw = Number(body.count);
+    const count = Number.isFinite(countRaw)
+      ? Math.max(3, Math.min(8, Math.round(countRaw)))
+      : 5;
+    const existingRisks = Array.isArray(body.existingRisks)
+      ? body.existingRisks
+          .slice(0, 12)
+          .map((item) => {
+            const obj = (item ?? {}) as { risk?: unknown; level?: unknown };
+            return {
+              risk: typeof obj.risk === 'string' ? obj.risk.trim().slice(0, 200) : '',
+              level: typeof obj.level === 'string' ? obj.level.trim().slice(0, 20) : '',
+            };
+          })
+          .filter((r) => r.risk.length > 0)
+      : [];
+
+    const ai = createAiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum dikonfigurasi di server. Tambahkan secret GEMINI_API_KEY di Settings > Secrets untuk mengaktifkan pembuatan risiko AI.',
+      });
+      return;
+    }
+
+    const systemInstruction = [
+      'Anda adalah konsultan manajemen risiko dan analis studi kelayakan bisnis (Feasibility Study) senior di Indonesia.',
+      `Tugas Anda: menyusun tepat ${count} risiko bisnis, finansial, operasional, pasar, atau regulasi yang spesifik dan relevan berdasarkan DATA PROYEK AKTIF.`,
+      'Aturan wajib:',
+      '- Sesuaikan setiap risiko dengan komponen nyata proyek (nama proyek, item pendapatan, CapEx, OpEx, valuta asing jika ada, titik sensitif / switching value, atau sumber asumsi item).',
+      '- Hindari risiko generik bila ada detail spesifik proyek yang dapat dirujuk.',
+      '- Setiap risiko harus memiliki tingkat dampak yang proporsional (campuran wajar dari Rendah, Sedang, Tinggi) dan rencana mitigasi yang konkret serta dapat dijalankan.',
+      '- Gunakan Bahasa Indonesia profesional yang ringkas dan jelas.',
+      existingRisks.length > 0
+        ? '- Hindari mengulang risiko yang sudah ada pada daftar risiko saat ini.'
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const promptParts = [
+      `Susun ${count} risiko utama dan mitigasinya untuk proyek berikut.`,
+      focusHint ? `Fokus tambahan dari pengguna: ${focusHint}` : '',
+      existingRisks.length > 0
+        ? `Risiko yang sudah tercatat saat ini (hindari duplikasi):\n${existingRisks
+            .map((r, i) => `${i + 1}. [${r.level || 'Sedang'}] ${r.risk}`)
+            .join('\n')}`
+        : '',
+      '=== DATA PROYEK AKTIF ===',
+      projectContext,
+    ].filter(Boolean);
+
+    try {
+      const response = await generateRisksWithRetry(
+        ai,
+        promptParts.join('\n\n'),
+        systemInstruction,
+      );
+      const rawJson = (response.text ?? '{}').trim();
+      const parsed = JSON.parse(rawJson) as {
+        summary?: unknown;
+        risks?: Array<{ risk?: unknown; level?: unknown; mitigation?: unknown }>;
+      };
+
+      const normalizeRiskLevel = (rawLevel: unknown): 'Rendah' | 'Sedang' | 'Tinggi' => {
+        const lower = typeof rawLevel === 'string' ? rawLevel.trim().toLowerCase() : '';
+        if (lower.includes('tinggi') || lower.includes('high')) return 'Tinggi';
+        if (lower.includes('rendah') || lower.includes('low')) return 'Rendah';
+        return 'Sedang';
+      };
+
+      const stamp = Date.now();
+      const risks = Array.isArray(parsed.risks)
+        ? parsed.risks
+            .map((item, idx) => ({
+              id: `risk-ai-${stamp}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              risk: typeof item?.risk === 'string' ? item.risk.trim().slice(0, 240) : '',
+              level: normalizeRiskLevel(item?.level),
+              mitigation:
+                typeof item?.mitigation === 'string' ? item.mitigation.trim().slice(0, 320) : '',
+            }))
+            .filter((item) => item.risk.length > 0 && item.mitigation.length > 0)
+            .slice(0, count)
+        : [];
+
+      if (risks.length === 0) {
+        res.status(502).json({
+          error: 'AI tidak mengembalikan daftar risiko yang valid. Silakan coba lagi.',
+        });
+        return;
+      }
+
+      const summary =
+        typeof parsed.summary === 'string' && parsed.summary.trim()
+          ? parsed.summary.trim().slice(0, 320)
+          : `${risks.length} risiko utama berhasil disusun berdasarkan struktur finansial dan asumsi proyek.`;
+
+      res.json({ summary, risks });
+    } catch (err) {
+      const classified = classifyGeminiError(err, 'risks');
       res.status(classified.status).json({ error: classified.message });
     }
   });

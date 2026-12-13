@@ -25,6 +25,7 @@ import {
   Pencil,
   Presentation,
   MessageSquareText,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type {
   CurrencyCode,
@@ -33,6 +34,7 @@ import type {
   ProjectState,
   RiskLevel,
 } from '../../types/feasibility';
+import type { VisualAssetId } from '../../utils/visualAssetSvgBuilder';
 import {
   CURRENCY_META,
   SUPPORTED_CURRENCIES,
@@ -58,6 +60,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AutoScrollText } from '../AutoScrollText';
 import { MiniSparkline } from '../MiniSparkline';
 import { AnimatedNumber, RevealSection, SMOOTH_EASE } from '../MotionPrimitives';
+import { ExplainSectionButton } from '../ExplainSectionButton';
+import {
+  buildCashflowCurveExplainRequest,
+  buildCashflowTableExplainRequest,
+  buildOverallConclusionExplainRequest,
+  buildRevenueOpexProfitExplainRequest,
+  buildSensitivitySimExplainRequest,
+  type AiSectionExplainRequest,
+} from '../../utils/aiSectionExplain';
 
 const RISK_LEVEL_BADGE: Record<RiskLevel, string> = {
   Rendah: 'bg-[#34C759]/15 text-[#15803D] dark:bg-[#30D158]/20 dark:text-[#30D158]',
@@ -74,7 +85,9 @@ interface ResultsAnalysisStepProps {
   chartBuilderOpenSignal?: number;
   onOpenPitchView?: () => void;
   onOpenVideoSummary?: () => void;
+  onOpenVisualAssets?: (assetId?: VisualAssetId) => void;
   onOpenAiAdvisor?: () => void;
+  onExplainSection?: (req: AiSectionExplainRequest) => void;
   onChangeDisplayCurrency?: (currency: CurrencyCode) => void;
   onNotify?: (text: string, tone?: 'success' | 'info') => void;
 }
@@ -88,7 +101,9 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
   chartBuilderOpenSignal = 0,
   onOpenPitchView,
   onOpenVideoSummary,
+  onOpenVisualAssets,
   onOpenAiAdvisor,
+  onExplainSection,
   onChangeDisplayCurrency,
   onNotify,
 }) => {
@@ -417,6 +432,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                     onDownloadPdf={handleDownloadPdf}
                     onDownloadNarrativePdf={handleDownloadNarrativePdf}
                     onOpenVideoSummary={onOpenVideoSummary}
+                    onOpenVisualAssets={() => onOpenVisualAssets?.('kpi_scorecard')}
                     onDownloadCsv={() => {
                       exportToCsv(state, result);
                       onNotify?.('File CSV arus kas berhasil diunduh.', 'success');
@@ -442,9 +458,21 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
         {/* Automatic Conclusion Paragraph & Aggregates */}
         <div className="p-5 sm:p-6 space-y-5">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1.5">
-              Kesimpulan Analisis Otomatis
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Kesimpulan Analisis Otomatis
+              </h3>
+              {onExplainSection && (
+                <ExplainSectionButton
+                  label="Jelaskan Kesimpulan"
+                  title="Jelaskan kesimpulan kelayakan proyek ini dengan AI"
+                  testId="explain-overall-conclusion"
+                  onClick={() =>
+                    onExplainSection(buildOverallConclusionExplainRequest(state, result))
+                  }
+                />
+              )}
+            </div>
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {result.conclusion}
             </p>
@@ -536,14 +564,38 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Chart (a): Pendapatan vs Biaya per Tahun */}
         <div className="ios-surface p-5 sm:p-6 transition-colors">
-          <div className="mb-4">
-            <h3 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
-              Pendapatan vs Biaya Operasional per Tahun
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Perbandingan arus pendapatan tahunan, biaya operasional, dan laba bersih (Tahun 1–
-              {state.general.duration}).
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2.5 mb-4">
+            <div className="min-w-[210px] flex-1">
+              <h3 className="text-base sm:text-lg font-semibold text-[#1C1C1E] dark:text-white">
+                Pendapatan vs Biaya Operasional per Tahun
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Perbandingan arus pendapatan tahunan, biaya operasional, dan laba bersih (Tahun 1–
+                {state.general.duration}).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  title="Jelaskan grafik Pendapatan vs Biaya Operasional ini dengan AI"
+                  testId="explain-revenue-opex"
+                  onClick={() =>
+                    onExplainSection(buildRevenueOpexProfitExplainRequest(state, result))
+                  }
+                />
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('revenue_opex_profit')}
+                  title="Ekspor grafik ini ke PNG atau SVG"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
+            </div>
           </div>
           <div className="h-[300px] w-full" data-testid="chart-revenue-cost">
             <ResponsiveContainer width="100%" height="100%">
@@ -586,8 +638,8 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
 
         {/* Chart (b): Arus Kas Kumulatif + Payback Marker */}
         <div id="section-payback-chart" className="scroll-mt-24 ios-surface p-5 sm:p-6 transition-colors">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 mb-4">
+            <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                 Arus Kas Kumulatif & Titik Payback
               </h3>
@@ -596,11 +648,33 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
                 {state.general.duration}.
               </p>
             </div>
-            {result.simplePayback.achieved && (
-              <span className="text-xs sm:text-sm font-semibold text-[#15803D] dark:text-[#30D158] tabular-nums">
-                Titik impas: {result.simplePayback.formatted}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+              {result.simplePayback.achieved && (
+                <span className="text-xs sm:text-sm font-semibold text-[#15803D] dark:text-[#30D158] tabular-nums">
+                  Titik impas: {result.simplePayback.formatted}
+                </span>
+              )}
+              {onExplainSection && (
+                <ExplainSectionButton
+                  title="Jelaskan kurva arus kas kumulatif & titik payback ini dengan AI"
+                  testId="explain-cashflow-curve"
+                  onClick={() =>
+                    onExplainSection(buildCashflowCurveExplainRequest(state, result))
+                  }
+                />
+              )}
+              {onOpenVisualAssets && (
+                <button
+                  type="button"
+                  onClick={() => onOpenVisualAssets('cashflow_curve')}
+                  title="Ekspor grafik ini ke PNG atau SVG"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#64D2FF]" aria-hidden="true" />
+                  <span>PNG/SVG</span>
+                </button>
+              )}
+            </div>
           </div>
           <div className="h-[300px] w-full" data-testid="chart-cumulative-cf">
             <ResponsiveContainer width="100%" height="100%">
@@ -661,7 +735,13 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
 
       {/* Tabel & Grafik Rasio Keuangan Tahunan */}
       <RevealSection>
-        <FinancialRatiosSection state={state} result={result} isDark={isDark} />
+        <FinancialRatiosSection
+          state={state}
+          result={result}
+          isDark={isDark}
+          onOpenVisualAssets={onOpenVisualAssets}
+          onExplainSection={onExplainSection}
+        />
       </RevealSection>
 
       {/* Pembuat Grafik Kustom Interaktif */}
@@ -674,6 +754,7 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
           onChangeCharts={onChangeCustomCharts}
           openRequestCounter={chartBuilderOpenSignal}
           onNotify={onNotify}
+          onExplainSection={onExplainSection}
         />
       </RevealSection>
 
@@ -693,19 +774,38 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
               Geser slider atau pilih preset cepat untuk melihat dampak perubahan pendapatan dan biaya operasional terhadap NPV dan IRR.
             </p>
           </div>
-          {(revenueDeltaPct !== 0 || opexDeltaPct !== 0) && (
-            <button
-              type="button"
-              onClick={() => {
-                setRevenueDeltaPct(0);
-                setOpexDeltaPct(0);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Kembalikan ke 0%</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onExplainSection && (
+              <ExplainSectionButton
+                title="Jelaskan hasil simulasi sensitivitas saat ini dengan AI"
+                testId="explain-sensitivity-sim"
+                onClick={() =>
+                  onExplainSection(
+                    buildSensitivitySimExplainRequest(
+                      state,
+                      result,
+                      revenueDeltaPct,
+                      opexDeltaPct,
+                      sensitivity,
+                    ),
+                  )
+                }
+              />
+            )}
+            {(revenueDeltaPct !== 0 || opexDeltaPct !== 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRevenueDeltaPct(0);
+                  setOpexDeltaPct(0);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Kembalikan ke 0%</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -869,17 +969,33 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
 
       {/* Perbandingan Skenario (Pesimis, Moderat, Optimis) */}
       <RevealSection>
-        <ScenarioComparisonSection state={state} isDark={isDark} />
+        <ScenarioComparisonSection
+          state={state}
+          isDark={isDark}
+          onOpenVisualAssets={onOpenVisualAssets}
+          onExplainSection={onExplainSection}
+        />
       </RevealSection>
 
       {/* Diagram Tornado & Matriks Sensitivitas 2D */}
       <RevealSection>
-        <TornadoAndMatrixSection state={state} result={result} />
+        <TornadoAndMatrixSection
+          state={state}
+          result={result}
+          onOpenVisualAssets={onOpenVisualAssets}
+          onExplainSection={onExplainSection}
+        />
       </RevealSection>
 
       {/* Analisa Titik Impas (BEP) & Batas Aman (Switching Value) */}
       <RevealSection>
-        <BreakEvenSwitchingSection state={state} result={result} isDark={isDark} />
+        <BreakEvenSwitchingSection
+          state={state}
+          result={result}
+          isDark={isDark}
+          onOpenVisualAssets={onOpenVisualAssets}
+          onExplainSection={onExplainSection}
+        />
       </RevealSection>
 
       {/* Ringkasan Catatan Asumsi & Profil Risiko */}
@@ -1002,6 +1118,15 @@ export const ResultsAnalysisStep: React.FC<ResultsAnalysisStepProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onExplainSection && (
+              <ExplainSectionButton
+                title="Jelaskan tabel proyeksi arus kas lengkap ini dengan AI"
+                testId="explain-cashflow-table"
+                onClick={() =>
+                  onExplainSection(buildCashflowTableExplainRequest(state, result))
+                }
+              />
+            )}
             {/* Row Density Toggle */}
             <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E]">
               <button
