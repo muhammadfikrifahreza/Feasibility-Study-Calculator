@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
+  CheckSquare,
   ChevronDown,
+  Loader2,
   Plus,
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -21,6 +24,10 @@ import { InfoTooltip } from '../InfoTooltip';
 import { CurrencyInput } from '../CurrencyInput';
 import { IOSSwitch } from '../IOSSwitch';
 import { StepVisualBanner } from '../StepVisualBanner';
+import { AutoScrollText } from '../AutoScrollText';
+import { AnimatePresence, motion } from 'motion/react';
+import { CollapsibleContent, IOS_SPRING, PROMOTION_EASE } from '../MotionPrimitives';
+import { ExplainSectionButton } from '../ExplainSectionButton';
 import {
   CURRENCY_META,
   FOREIGN_CURRENCIES,
@@ -40,6 +47,8 @@ interface GeneralParamsStepProps {
   onRefreshExchangeRates?: () => Promise<void>;
   isRefreshingRates?: boolean;
   rateRefreshError?: string | null;
+  onGenerateAiRisks?: (focusHint?: string) => Promise<{ summary?: string; risks: RiskNote[] }>;
+  onExplainSection?: () => void;
 }
 
 const RISK_LEVEL_BADGE: Record<RiskLevel, string> = {
@@ -74,9 +83,17 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
   onRefreshExchangeRates,
   isRefreshingRates = false,
   rateRefreshError = null,
+  onGenerateAiRisks,
+  onExplainSection,
 }) => {
   const [showAdvancedTax, setShowAdvancedTax] = useState<boolean>(false);
   const [showNotesSection, setShowNotesSection] = useState<boolean>(false);
+  const [showAiRiskPanel, setShowAiRiskPanel] = useState<boolean>(false);
+  const [aiRiskFocusHint, setAiRiskFocusHint] = useState<string>('');
+  const [isGeneratingAiRisks, setIsGeneratingAiRisks] = useState<boolean>(false);
+  const [aiRiskError, setAiRiskError] = useState<string | null>(null);
+  const [aiRiskSummary, setAiRiskSummary] = useState<string | null>(null);
+  const [generatedRisks, setGeneratedRisks] = useState<Array<RiskNote & { selected: boolean }>>([]);
 
   const exchangeRates = resolveExchangeRates(general);
   const rateMode = general.exchangeRateMode ?? 'auto';
@@ -129,6 +146,51 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
     });
   };
 
+  const handleRunAiRiskGenerator = async () => {
+    if (!onGenerateAiRisks || isGeneratingAiRisks) return;
+    setIsGeneratingAiRisks(true);
+    setAiRiskError(null);
+    try {
+      const response = await onGenerateAiRisks(aiRiskFocusHint);
+      setAiRiskSummary(response.summary ?? null);
+      setGeneratedRisks(response.risks.map((r) => ({ ...r, selected: true })));
+    } catch (err) {
+      setAiRiskError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membuat daftar risiko dengan AI. Silakan coba kembali.',
+      );
+    } finally {
+      setIsGeneratingAiRisks(false);
+    }
+  };
+
+  const handleToggleGeneratedRisk = (id: string) => {
+    setGeneratedRisks((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, selected: !item.selected } : item)),
+    );
+  };
+
+  const handleApplyGeneratedRisks = (mode: 'append' | 'replace') => {
+    const selected = generatedRisks
+      .filter((r) => r.selected)
+      .map(({ selected: _sel, ...risk }, idx) => ({
+        ...risk,
+        id: `risk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      }));
+    if (selected.length === 0) return;
+    onNotesChange({
+      ...notes,
+      risks: mode === 'replace' ? selected : [...notes.risks, ...selected],
+    });
+    setGeneratedRisks([]);
+    setAiRiskSummary(null);
+    setAiRiskError(null);
+    setShowAiRiskPanel(false);
+  };
+
+  const selectedGeneratedCount = generatedRisks.filter((r) => r.selected).length;
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <StepVisualBanner
@@ -139,15 +201,28 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
         metricLabel="Periode Analisis"
         metricValue={`${general.baseYear}–${general.baseYear + general.duration} (${general.duration} Thn)`}
         action={
-          onOpenAiImport ? (
-            <button
-              type="button"
-              onClick={onOpenAiImport}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Isi Otomatis dari Dokumen (AI)</span>
-            </button>
+          onOpenAiImport || onExplainSection ? (
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+              {onExplainSection && (
+                <ExplainSectionButton
+                  label="Jelaskan Pengaturan"
+                  title="Jelaskan arti dan dampak pengaturan asumsi dasar proyek ini dengan AI"
+                  testId="explain-general-params"
+                  onClick={onExplainSection}
+                  className="w-full sm:w-auto justify-center min-h-[40px] rounded-[12px]"
+                />
+              )}
+              {onOpenAiImport && (
+                <button
+                  type="button"
+                  onClick={onOpenAiImport}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] w-full sm:w-auto rounded-[12px] bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] text-xs font-semibold hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35 transition-colors text-center cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Isi Otomatis dari Dokumen (AI)</span>
+                </button>
+              )}
+            </div>
           ) : undefined
         }
       />
@@ -163,20 +238,18 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
             >
               Nama Proyek / Bisnis
             </label>
-              <input
-                id="project-name"
-                name="projectName"
-                type="text"
-                autoComplete="off"
-                value={general.projectName}
-                onChange={(e) => onChange({ projectName: e.target.value })}
-                placeholder="Contoh: Kedai Kopi Nusantara atau Pabrik Roti…"
-                className={`w-full rounded-[11px] border px-3.5 py-2 min-h-[42px] text-sm font-medium text-[#0F172A] dark:text-white bg-slate-50/90 dark:bg-[#1A2130] focus:bg-white dark:focus:bg-[#1F283B] focus:outline-none focus:ring-[3px] focus:ring-[#1D4ED8]/18 transition-colors duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
-                  errors.projectName
-                    ? 'border-[#BE123C] focus:border-[#BE123C] focus:ring-[#BE123C]/20'
-                    : 'border-slate-900/[0.1] dark:border-white/[0.12] focus:border-[#1D4ED8] dark:focus:border-[#3B82F6]'
-                }`}
-              />
+            <input
+              id="project-name"
+              type="text"
+              value={general.projectName}
+              onChange={(e) => onChange({ projectName: e.target.value })}
+              placeholder="Contoh: Kedai Kopi Nusantara atau Pabrik Roti"
+              className={`w-full rounded-[13px] border px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-[#1C1C1E] dark:text-white ios-glass-input focus:outline-none focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500 ${
+                errors.projectName
+                  ? 'border-[#FF3B30] focus:border-[#FF3B30] focus:ring-[#FF3B30]/20'
+                  : 'border-black/[0.08] dark:border-white/[0.12] focus:border-[#007AFF] dark:focus:border-[#0A84FF]'
+              }`}
+            />
             {errors.projectName && (
               <p className="mt-1 text-xs text-[#C81E1E] dark:text-[#FF6961]">
                 {errors.projectName}
@@ -199,10 +272,10 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     key={yr}
                     type="button"
                     onClick={() => onDurationChange(yr)}
-                    className={`px-2 py-0.5 rounded-[7px] text-xs font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
+                    className={`px-2 py-0.5 rounded-[8px] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                       general.duration === yr
-                        ? 'bg-[#1D4ED8] text-white'
-                        : 'bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.14]'
+                        ? 'bg-[#007AFF] text-white shadow-xs'
+                        : 'ios-glass-control text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {yr} Thn
@@ -219,7 +292,10 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 value={general.duration}
                 onChange={(e) => onDurationChange(Number(e.target.value))}
                 aria-label="Slider lama proyek"
-                className="flex-1 ios-slider accent-[#007AFF]"
+                style={{
+                  background: `linear-gradient(to right, #007AFF 0%, #007AFF ${Math.max(0, Math.min(100, ((general.duration - 1) / 29) * 100))}%, rgba(120, 120, 128, 0.24) ${Math.max(0, Math.min(100, ((general.duration - 1) / 29) * 100))}%, rgba(120, 120, 128, 0.24) 100%)`,
+                }}
+                className="flex-1 ios-slider accent-[#007AFF] cursor-pointer"
               />
               <div className="w-24">
                 <CurrencyInput
@@ -337,14 +413,14 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
               </span>
             </span>
             <ChevronDown
-              className={`w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0 ${
+              className={`w-4 h-4 text-slate-400 ios-chevron-spring shrink-0 ${
                 showAdvancedTax ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
             />
           </button>
 
-          {showAdvancedTax && (
+          <CollapsibleContent isOpen={showAdvancedTax}>
             <div className="mt-4 pt-4 border-t border-black/[0.05] dark:border-white/[0.06] space-y-5">
               {/* Top row: Mode Kurs + Mata Uang Utama Ringkasan */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -374,20 +450,28 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     )}
                   </div>
 
-                  <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                  <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                     <button
                       type="button"
                       onClick={() => {
                         onChange({ exchangeRateMode: 'auto' });
                         void onRefreshExchangeRates?.();
                       }}
-                      className={`px-3.5 py-2 min-h-[38px] rounded-[9px] text-xs font-semibold transition-all cursor-pointer ${
+                      className={`relative px-3.5 py-2 min-h-[38px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                         rateMode === 'auto'
-                          ? 'bg-white dark:bg-[#3A3A3C] text-[#1C1C1E] dark:text-white shadow-xs'
+                          ? 'text-[#1C1C1E] dark:text-white'
                           : 'text-slate-600 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white'
                       }`}
                     >
-                      Otomatis (Terkini)
+                      {rateMode === 'auto' && (
+                        <motion.span
+                          layoutId="fx-mode-pill"
+                          transition={IOS_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">Otomatis (Terkini)</span>
                     </button>
                     <button
                       type="button"
@@ -397,13 +481,21 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                           exchangeRatesSource: 'Input Manual',
                         })
                       }
-                      className={`px-3.5 py-2 min-h-[38px] rounded-[9px] text-xs font-semibold transition-all cursor-pointer ${
+                      className={`relative px-3.5 py-2 min-h-[38px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                         rateMode === 'manual'
-                          ? 'bg-white dark:bg-[#3A3A3C] text-[#1C1C1E] dark:text-white shadow-xs'
+                          ? 'text-[#1C1C1E] dark:text-white'
                           : 'text-slate-600 dark:text-slate-400 hover:text-[#1C1C1E] dark:hover:text-white'
                       }`}
                     >
-                      Input Manual
+                      {rateMode === 'manual' && (
+                        <motion.span
+                          layoutId="fx-mode-pill"
+                          transition={IOS_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-[9px] bg-white/75 dark:bg-white/[0.18] backdrop-blur-md shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">Input Manual</span>
                     </button>
                   </div>
 
@@ -432,7 +524,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     onChange={(e) =>
                       onChange({ displayCurrency: e.target.value as CurrencyCode })
                     }
-                    className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors"
+                    className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors"
                   >
                     {SUPPORTED_CURRENCIES.map((code) => {
                       const meta = CURRENCY_META[code];
@@ -467,14 +559,17 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                       <div key={code}>
                         <label
                           htmlFor={`fx-rate-${code}`}
-                          className="flex items-center justify-between gap-1 text-xs font-semibold text-[#1C1C1E] dark:text-slate-200 mb-1"
+                          className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1C1C1E] dark:text-slate-200 mb-1 min-w-0"
                         >
-                          <span>
+                          <span className="shrink-0">
                             {code} ({meta.symbol})
                           </span>
-                          <span className="font-normal text-xs text-slate-500 dark:text-slate-400 truncate">
+                          <AutoScrollText
+                            align="right"
+                            className="font-normal text-xs text-slate-500 dark:text-slate-400 flex-1"
+                          >
                             {meta.name}
-                          </span>
+                          </AutoScrollText>
                         </label>
                         <CurrencyInput
                           id={`fx-rate-${code}`}
@@ -513,7 +608,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 />
               </div>
             </div>
-          )}
+          </CollapsibleContent>
         </div>
       </div>
 
@@ -537,12 +632,12 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {hasAnyNotes
                     ? `· ${notes.risks.length} risiko tercatat`
-                    : '· Untuk kelengkapan laporan PDF & Excel'}
+                    : '· Isi manual atau buat otomatis dengan AI'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              <AutoScrollText as="p" className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Tambahkan catatan kapasitas produksi, target pasar, atau mitigasi risiko jika perlu.
-              </p>
+              </AutoScrollText>
             </div>
           </div>
 
@@ -557,7 +652,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
           </span>
         </button>
 
-        {showNotesSection && (
+        <CollapsibleContent isOpen={showNotesSection}>
           <div className="mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
@@ -575,7 +670,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     onNotesChange({ ...notes, businessAssumptions: e.target.value })
                   }
                   placeholder="Contoh: Kapasitas produksi 1.200 kg/bulan, utilisasi tahun ke-1 65%, harga jual rata-rata..."
-                  className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -592,7 +687,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                   value={notes.targetMarket}
                   onChange={(e) => onNotesChange({ ...notes, targetMarket: e.target.value })}
                   placeholder="Contoh: Kafe independen, hotel butik, dan langganan ritel online di area Jabodetabek..."
-                  className="w-full rounded-[13px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full rounded-[13px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 text-sm text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -607,15 +702,176 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                     Catat potensi kendala beserta langkah pengendaliannya.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddRisk}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Tambah Risiko</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onGenerateAiRisks && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAiRiskPanel((prev) => !prev);
+                        setAiRiskError(null);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        showAiRiskPanel
+                          ? 'bg-[#5856D6] text-white'
+                          : 'bg-[#5856D6]/12 dark:bg-[#5E5CE6]/25 text-[#5856D6] dark:text-[#A78BFA] hover:bg-[#5856D6]/20 dark:hover:bg-[#5E5CE6]/35'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Buat Risiko dengan AI</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddRisk}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-[12px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Tambah Risiko</span>
+                  </button>
+                </div>
               </div>
+
+              {onGenerateAiRisks && (
+                <CollapsibleContent isOpen={showAiRiskPanel}>
+                  <div className="rounded-[14px] border border-[#5856D6]/25 dark:border-[#5E5CE6]/35 bg-[#5856D6]/[0.04] dark:bg-[#5E5CE6]/[0.1] p-4 space-y-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                      <div className="flex-1">
+                        <label
+                          htmlFor="ai-risk-focus"
+                          className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                        >
+                          Fokus Risiko (Opsional)
+                        </label>
+                        <input
+                          id="ai-risk-focus"
+                          type="text"
+                          maxLength={300}
+                          value={aiRiskFocusHint}
+                          onChange={(e) => setAiRiskFocusHint(e.target.value)}
+                          placeholder="Misal: Fokus pada pasokan bahan baku, fluktuasi kurs, atau kompetisi pasar"
+                          className="w-full rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5856D6]"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void handleRunAiRiskGenerator()}
+                          disabled={isGeneratingAiRisks}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-[11px] bg-[#5856D6] hover:bg-[#4644B8] disabled:opacity-60 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          {isGeneratingAiRisks ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                              <span>Menyusun Risiko...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {generatedRisks.length > 0
+                                  ? 'Buat Ulang'
+                                  : 'Buat 5 Risiko dengan AI'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowAiRiskPanel(false)}
+                          className="px-3 py-2 min-h-[40px] rounded-[11px] bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-black/[0.1] dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
+
+                    {aiRiskError && (
+                      <div className="rounded-[11px] border border-[#FF3B30]/30 bg-[#FF3B30]/[0.08] px-3 py-2 text-xs text-[#C81E1E] dark:text-[#FF6961]">
+                        {aiRiskError}
+                      </div>
+                    )}
+
+                    {generatedRisks.length > 0 && (
+                      <div className="space-y-3 pt-1">
+                        {aiRiskSummary && (
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
+                            {aiRiskSummary}
+                          </p>
+                        )}
+
+                        <div className="space-y-2">
+                          {generatedRisks.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleToggleGeneratedRisk(item.id)}
+                              className={`w-full text-left rounded-[12px] border px-3.5 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer ${
+                                item.selected
+                                  ? 'border-[#5856D6]/40 ios-glass-tile'
+                                  : 'border-black/[0.06] dark:border-white/[0.08] ios-glass-tile opacity-60'
+                              }`}
+                            >
+                              {item.selected ? (
+                                <CheckSquare
+                                  className="w-4 h-4 text-[#5856D6] dark:text-[#A78BFA] mt-0.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Square
+                                  className="w-4 h-4 text-slate-400 mt-0.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${RISK_LEVEL_BADGE[item.level]}`}
+                                  >
+                                    {item.level}
+                                  </span>
+                                  <span className="text-xs sm:text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                                    {item.risk}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
+                                  <span className="font-semibold">Mitigasi:</span> {item.mitigation}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {selectedGeneratedCount} dari {generatedRisks.length} risiko dipilih
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {notes.risks.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={selectedGeneratedCount === 0}
+                                onClick={() => handleApplyGeneratedRisks('replace')}
+                                className="px-3 py-2 min-h-[38px] rounded-[11px] border border-[#5856D6]/35 text-xs font-semibold text-[#5856D6] dark:text-[#A78BFA] hover:bg-[#5856D6]/10 disabled:opacity-50 transition-colors cursor-pointer"
+                              >
+                                Ganti Daftar Saat Ini
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={selectedGeneratedCount === 0}
+                              onClick={() => handleApplyGeneratedRisks('append')}
+                              className="px-3.5 py-2 min-h-[38px] rounded-[11px] bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              Tambahkan Terpilih ({selectedGeneratedCount})
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CollapsibleContent>
+              )}
 
               {notes.risks.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
@@ -623,8 +879,17 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                 </p>
               ) : (
                 <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                  <AnimatePresence initial={false}>
                   {notes.risks.map((riskItem, idx) => (
-                    <div key={riskItem.id} className="py-3.5 first:pt-1 last:pb-0 space-y-2.5">
+                    <motion.div
+                      key={riskItem.id}
+                      layout="position"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                      transition={{ duration: 0.15, ease: PROMOTION_EASE }}
+                      className="py-3.5 first:pt-1 last:pb-0 space-y-2.5 overflow-hidden"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -659,7 +924,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                               handleUpdateRisk(riskItem.id, { risk: e.target.value })
                             }
                             placeholder="Contoh: Kenaikan harga bahan baku"
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           />
                         </div>
 
@@ -674,7 +939,7 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                                 level: e.target.value as RiskLevel,
                               })
                             }
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           >
                             <option value="Rendah">Rendah</option>
                             <option value="Sedang">Sedang</option>
@@ -693,17 +958,18 @@ export const GeneralParamsStep: React.FC<GeneralParamsStepProps> = ({
                               handleUpdateRisk(riskItem.id, { mitigation: e.target.value })
                             }
                             placeholder="Contoh: Kontrak pasokan jangka panjang"
-                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           />
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
+                  </AnimatePresence>
                 </div>
               )}
             </div>
           </div>
-        )}
+        </CollapsibleContent>
       </div>
     </div>
   );

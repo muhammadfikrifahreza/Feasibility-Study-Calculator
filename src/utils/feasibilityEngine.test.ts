@@ -10,6 +10,11 @@ import {
   validateProjectState,
 } from './feasibilityEngine';
 import { createSampleProjectState } from './sampleData';
+import {
+  computeBreakEvenAndSwitching,
+  computeSensitivityMatrix2D,
+  computeTornadoAnalysis,
+} from './advancedAnalysis';
 import type { OperatingLineItem, ProjectState } from '../types/feasibility';
 
 test('computeEscalatedSeries handles fixed, custom, none, and avoids double escalation', () => {
@@ -828,6 +833,7 @@ async function assertWorkbookMatchesFeasibility(state: ProjectState, label: stri
       '4. Biaya Operasional',
       '5. Proyeksi Arus Kas',
       '6. Skenario & Sensitivitas',
+      '7. Rasio Keuangan Tahunan',
     ],
     `${label}: sheet order mismatch`,
   );
@@ -836,7 +842,7 @@ async function assertWorkbookMatchesFeasibility(state: ProjectState, label: stri
   assert.ok(summaryWsRaw.getCell('A1').fill, `${label}: banner should be styled`);
   assert.ok(summaryWsRaw.getCell('A5').border?.bottom, `${label}: table header should have border`);
 
-  // Evaluate EVERY formula cell across all 6 sheets to catch any #REF!, #DIV/0!, #NUM!, NaN
+  // Evaluate EVERY formula cell across all 7 sheets to catch any #REF!, #DIV/0!, #NUM!, NaN
   for (const name of wb.SheetNames) {
     const ws = wb.Sheets[name];
     const refStr = ws['!ref'];
@@ -924,6 +930,57 @@ async function assertWorkbookMatchesFeasibility(state: ProjectState, label: stri
       `${label}: CashFlow t=${t} NCF mismatch (${excelNcf} vs ${cf.netCashFlow})`,
     );
   });
+
+  // Verify Sheet 1 Section E: Audit Konsistensi & Integritas Model all evaluate to OK
+  const auditTotalRow = findSummaryRow('STATUS AUDIT MODEL KESELURUHAN');
+  const auditOverall = String(evalCell(summarySheet, auditTotalRow, 3));
+  assert.equal(auditOverall, 'SEMUA LULUS (5/5 OK)', `${label}: Model audit overall mismatch`);
+  const auditDiffSum = Number(evalCell(summarySheet, auditTotalRow, 1));
+  assert.ok(auditDiffSum <= 1, `${label}: Model audit diff sum unexpectedly high: ${auditDiffSum}`);
+
+  // Verify Sheet 6: WACC matrix, BEP & Margin of Safety, Switching Value, and Tornado sections exist and evaluate cleanly
+  const scenSheet = '6. Skenario & Sensitivitas';
+  const scenWs = wb.Sheets[scenSheet];
+  const scenRng = XLSX.utils.decode_range(scenWs['!ref']!);
+  const scenLabels: string[] = [];
+  for (let r = scenRng.s.r; r <= scenRng.e.r; r++) {
+    const v = scenWs[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+    if (typeof v === 'string') scenLabels.push(v);
+  }
+  assert.ok(
+    scenLabels.some((s) => s.startsWith('C. Matriks Sensitivitas NPV 2D (Perubahan Pendapatan vs Tingkat Diskonto')),
+    `${label}: Missing Sheet 6 Rev vs WACC matrix`,
+  );
+  assert.ok(
+    scenLabels.some((s) => s.startsWith('D. Analisis Titik Impas (BEP)')),
+    `${label}: Missing Sheet 6 BEP & MoS section`,
+  );
+  assert.ok(
+    scenLabels.some((s) => s.startsWith('E. Batas Aman Kelayakan (Switching Value')),
+    `${label}: Missing Sheet 6 Switching Value section`,
+  );
+  assert.ok(
+    scenLabels.some((s) => s.startsWith('F. Peringkat Driver Sensitivitas NPV (Diagram Tornado')),
+    `${label}: Missing Sheet 6 Tornado section`,
+  );
+
+  const bepReport = computeBreakEvenAndSwitching(state, result);
+  let bepAvgRow = -1;
+  for (let r = scenRng.s.r; r <= scenRng.e.r; r++) {
+    const v = scenWs[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+    if (typeof v === 'string' && v.startsWith(`RATA-RATA (${state.general.duration} THN)`)) {
+      bepAvgRow = r;
+      break;
+    }
+  }
+  assert.ok(bepAvgRow >= 0, `${label}: Missing BEP average row on Sheet 6`);
+  if (bepReport.avgBepEbitdaRevenue !== null) {
+    const excelAvgBepKas = Number(evalCell(scenSheet, bepAvgRow, 4));
+    assert.ok(
+      Math.abs(excelAvgBepKas - bepReport.avgBepEbitdaRevenue) < 1,
+      `${label}: Sheet 6 avg BEP Kas mismatch (${excelAvgBepKas} vs ${bepReport.avgBepEbitdaRevenue})`,
+    );
+  }
 }
 
 test('Excel workbook formulas match calculateFeasibility across samples, unit pricing, loss carry-forward, and edge cases', async () => {
@@ -1547,6 +1604,27 @@ test('buildInfographicPdfDocument generates a valid 2-page PDF across standard, 
   assert.equal(lossDoc.getNumberOfPages(), 2);
   const lossBytes = new Uint8Array(lossDoc.output('arraybuffer'));
   assert.equal(new TextDecoder('ascii').decode(lossBytes.slice(0, 5)), '%PDF-');
+
+  // Unit-price mode + long risk list edge case
+  const unitInfoProject: ProjectState = {
+    ...sample,
+    revenues: [
+      {
+        ...sample.revenues[0],
+        inputMode: 'unit_price',
+        unitLabel: 'cup',
+        unitPrice: 28_000,
+        unitFrequency: 'daily',
+        yearlyVolumes: [120, 130, 140, 150, 160],
+      },
+      ...sample.revenues.slice(1),
+    ],
+  };
+  const unitInfoResult = calculateFeasibility(unitInfoProject);
+  const unitInfoDoc = buildInfographicPdfDocument(unitInfoProject, unitInfoResult);
+  assert.equal(unitInfoDoc.getNumberOfPages(), 2);
+  const unitInfoBytes = new Uint8Array(unitInfoDoc.output('arraybuffer'));
+  assert.equal(new TextDecoder('ascii').decode(unitInfoBytes.slice(0, 5)), '%PDF-');
 });
 
 import {
@@ -1713,6 +1791,539 @@ test('Duration slider round-trip (5 -> 1 -> 5 and 5 -> 10 -> 5) preserves all pe
   }
   assertSameFeasibility(richInitial, richCurrent, 'rich 5->1->normalize->5');
   assert.equal(validateProjectState(richCurrent).hasErrors, false);
+});
+
+import { computeAnnualFinancialRatios } from './financialRatios';
+
+test('computeAnnualFinancialRatios, Excel 7th sheet ratios, displayCurrency USD equivalence, and buildPdfDocument work accurately', async () => {
+  const sample = createSampleProjectState();
+  const sampleResult = calculateFeasibility(sample);
+  const sampleRatios = computeAnnualFinancialRatios(sample, sampleResult);
+
+  assert.equal(sampleRatios.yearlyRatios.length, sample.general.duration);
+  assert.ok((sampleRatios.summary.avgEbitdaMarginPct ?? 0) > 0);
+  assert.ok((sampleRatios.summary.avgRoicPct ?? 0) > 0);
+  assert.ok(sampleRatios.summary.bestMarginYear !== null);
+
+  // Edge case: zero revenue & negative EBITDA should safely produce null ratios instead of NaN/Infinity
+  const zeroRevProject: ProjectState = {
+    ...sample,
+    revenues: [],
+  };
+  const zeroRevResult = calculateFeasibility(zeroRevProject);
+  const zeroRevRatios = computeAnnualFinancialRatios(zeroRevProject, zeroRevResult);
+  assert.equal(zeroRevRatios.yearlyRatios[0].ebitdaMarginPct, null);
+  assert.equal(zeroRevRatios.yearlyRatios[0].cashConversionPct, null);
+  assert.equal(zeroRevRatios.summary.avgEbitdaMarginPct, null);
+
+  // Full PDF document includes ratios section and respects displayCurrency (USD)
+  const usdDisplayProject: ProjectState = {
+    ...sample,
+    general: {
+      ...sample.general,
+      displayCurrency: 'USD',
+      exchangeRates: {
+        ...sample.general.exchangeRates,
+        USD: 16_000,
+      },
+      usdToIdrRate: 16_000,
+    },
+  };
+  const usdResult = calculateFeasibility(usdDisplayProject);
+  const pdfDoc = buildPdfDocument(usdDisplayProject, usdResult);
+  assert.ok(pdfDoc.getNumberOfPages() >= 5);
+  const pdfBytes = new Uint8Array(pdfDoc.output('arraybuffer'));
+  assert.equal(new TextDecoder('ascii').decode(pdfBytes.slice(0, 5)), '%PDF-');
+
+  // Excel workbook with displayCurrency='USD' evaluates Sheet 1 USD NPV equivalence & Sheet 7 ratios accurately
+  const rawWb = buildFeasibilityExcelWorkbook(usdDisplayProject, usdResult);
+  const buf = Buffer.from(await rawWb.xlsx.writeBuffer());
+  const wb = XLSX.read(buf, { type: 'buffer', cellFormula: true });
+  const { evalCell } = createWorkbookEvaluator(wb);
+
+  const summaryWs = wb.Sheets['1. Ringkasan Eksekutif'];
+  const summaryRng = XLSX.utils.decode_range(summaryWs['!ref']!);
+  let usdNpvRow = -1;
+  for (let r = summaryRng.s.r; r <= summaryRng.e.r; r++) {
+    const labelCell = summaryWs[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+    if (typeof labelCell === 'string' && labelCell.startsWith('Ekuivalen NPV (USD)')) {
+      usdNpvRow = r;
+      break;
+    }
+  }
+  assert.ok(usdNpvRow >= 0, 'Expected USD NPV row on Summary sheet');
+  const evaluatedUsdNpv = Number(evalCell('1. Ringkasan Eksekutif', usdNpvRow, 1));
+  assert.ok(Math.abs(evaluatedUsdNpv - usdResult.npv / 16_000) < 1e-2);
+
+  const ratiosWs = wb.Sheets['7. Rasio Keuangan Tahunan'];
+  const ratiosRng = XLSX.utils.decode_range(ratiosWs['!ref']!);
+  let ebitdaMarginRow = -1;
+  for (let r = ratiosRng.s.r; r <= ratiosRng.e.r; r++) {
+    const labelCell = ratiosWs[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+    if (labelCell === 'EBITDA Margin (%)') {
+      ebitdaMarginRow = r;
+      break;
+    }
+  }
+  assert.ok(ebitdaMarginRow >= 0, 'Expected EBITDA Margin (%) row on Ratios sheet');
+  const yr1EbitdaMarginPct =
+    Number(evalCell('7. Rasio Keuangan Tahunan', ebitdaMarginRow, 2)) * 100;
+  assert.ok(
+    Math.abs(yr1EbitdaMarginPct - (sampleRatios.yearlyRatios[0].ebitdaMarginPct ?? 0)) < 1e-4,
+  );
+  const avgEbitdaMarginPct =
+    Number(
+      evalCell('7. Rasio Keuangan Tahunan', ebitdaMarginRow, 2 + usdDisplayProject.general.duration),
+    ) * 100;
+  assert.ok(
+    Math.abs(avgEbitdaMarginPct - (sampleRatios.summary.avgEbitdaMarginPct ?? 0)) < 1e-4,
+  );
+});
+
+test('computeBreakEvenAndSwitching computes accurate BEP, unit BEP, and NPV=0 switching thresholds', () => {
+  const sample = createSampleProjectState();
+  const baseResult = calculateFeasibility(sample);
+  const report = computeBreakEvenAndSwitching(sample, baseResult);
+
+  assert.equal(report.yearlyRows.length, sample.general.duration);
+  assert.ok((report.avgBepEbitdaRevenue ?? 0) > 0);
+  assert.ok((report.avgBepEbitRevenue ?? 0) >= (report.avgBepEbitdaRevenue ?? 0));
+  assert.equal(report.unitSummary, null);
+
+  // Verify unit BEP calculation when primary revenue uses unit_price
+  const unitProject: ProjectState = {
+    ...sample,
+    revenues: [
+      {
+        ...sample.revenues[0],
+        inputMode: 'unit_price',
+        unitLabel: 'kg',
+        unitPrice: 250_000,
+        unitFrequency: 'monthly',
+        yearlyVolumes: [300, 300, 300, 300, 300],
+      },
+      ...sample.revenues.slice(1),
+    ],
+  };
+  const unitReport = computeBreakEvenAndSwitching(unitProject);
+  assert.ok(unitReport.unitSummary !== null, 'Expected unit BEP summary for unit_price project');
+  assert.equal(unitReport.unitSummary.unitLabel, 'kg');
+  assert.ok((unitReport.unitSummary.bepEbitdaVolume ?? 0) > 0);
+
+  // Verify switching values satisfy NPV ≈ 0, IRR ≈ WACC, and PI ≈ 1.00 across all 3 criteria
+  const revSwitch = report.switchingValues.find((s) => s.key === 'revenue');
+  assert.ok(revSwitch && revSwitch.status === 'found' && revSwitch.deltaPct !== null);
+  assert.ok(revSwitch.criteria.npv.status === 'found' && revSwitch.criteria.npv.deltaPct !== null);
+  assert.ok(revSwitch.criteria.irr.status === 'found' && revSwitch.criteria.irr.deltaPct !== null);
+  assert.ok(revSwitch.criteria.pi.status === 'found' && revSwitch.criteria.pi.deltaPct !== null);
+
+  const revAtNpv = calculateFeasibility(sample, {
+    revenueMultiplier: 1 + revSwitch.criteria.npv.deltaPct / 100,
+  });
+  assert.ok(Math.abs(revAtNpv.npv) < 5_000, `Expected NPV near 0 at revenue switch, got ${revAtNpv.npv}`);
+
+  const revAtIrr = calculateFeasibility(sample, {
+    revenueMultiplier: 1 + revSwitch.criteria.irr.deltaPct / 100,
+  });
+  assert.ok(
+    revAtIrr.irr.value !== null && Math.abs(revAtIrr.irr.value - sample.general.discountRate) < 0.02,
+    `Expected IRR near WACC at revenue IRR switch, got ${revAtIrr.irr.value}`,
+  );
+
+  const revAtPi = calculateFeasibility(sample, {
+    revenueMultiplier: 1 + revSwitch.criteria.pi.deltaPct / 100,
+  });
+  assert.ok(
+    revAtPi.pi !== null && Math.abs(revAtPi.pi - 1) < 0.005,
+    `Expected PI near 1.00 at revenue PI switch, got ${revAtPi.pi}`,
+  );
+
+  const opexSwitch = report.switchingValues.find((s) => s.key === 'opex');
+  assert.ok(opexSwitch && opexSwitch.status === 'found' && opexSwitch.deltaPct !== null);
+  const opexAtSwitch = calculateFeasibility(sample, {
+    opexMultiplier: 1 + opexSwitch.criteria.npv.deltaPct! / 100,
+  });
+  assert.ok(Math.abs(opexAtSwitch.npv) < 5_000, `Expected NPV near 0 at opex switch, got ${opexAtSwitch.npv}`);
+
+  const capexSwitch = report.switchingValues.find((s) => s.key === 'capex');
+  assert.ok(capexSwitch && capexSwitch.status === 'found' && capexSwitch.deltaPct !== null);
+  const capexAtSwitch = calculateFeasibility(sample, {
+    capexMultiplier: 1 + capexSwitch.criteria.pi.deltaPct! / 100,
+  });
+  assert.ok(
+    capexAtSwitch.pi !== null && Math.abs(capexAtSwitch.pi - 1) < 0.005,
+    `Expected PI near 1.00 at capex switch, got ${capexAtSwitch.pi}`,
+  );
+
+  const waccSwitch = report.switchingValues.find((s) => s.key === 'wacc');
+  assert.ok(waccSwitch && waccSwitch.status === 'found' && waccSwitch.thresholdValuePct !== null);
+  const waccAtSwitch = calculateFeasibility(sample, {
+    discountRateOverridePct: waccSwitch.criteria.npv.thresholdValuePct!,
+  });
+  assert.ok(Math.abs(waccAtSwitch.npv) < 5_000, `Expected NPV near 0 at WACC switch, got ${waccAtSwitch.npv}`);
+  assert.ok(
+    waccSwitch.criteria.irr.status === 'found' &&
+      baseResult.irr.value !== null &&
+      Math.abs(waccSwitch.criteria.irr.thresholdValuePct! - baseResult.irr.value) < 0.02,
+  );
+  const waccAtPi = calculateFeasibility(sample, {
+    discountRateOverridePct: waccSwitch.criteria.pi.thresholdValuePct!,
+  });
+  assert.ok(waccAtPi.pi !== null && Math.abs(waccAtPi.pi - 1) < 0.005);
+
+  // Custom stricter targets: Target IRR = WACC + 4%, Target PI = 1.20x
+  const strictReport = computeBreakEvenAndSwitching(sample, baseResult, {
+    targetNpv: 0,
+    targetIrrPct: sample.general.discountRate + 4,
+    targetPi: 1.2,
+  });
+  const strictRev = strictReport.switchingValues.find((s) => s.key === 'revenue')!;
+  const strictCapex = strictReport.switchingValues.find((s) => s.key === 'capex')!;
+  const strictWacc = strictReport.switchingValues.find((s) => s.key === 'wacc')!;
+
+  // Stricter IRR & PI targets must leave strictly smaller safety tolerance than NPV=0
+  assert.ok(
+    strictRev.criteria.irr.deltaPct! > strictRev.criteria.npv.deltaPct!,
+    'Higher IRR target must tighten revenue drop tolerance',
+  );
+  assert.ok(
+    strictRev.criteria.pi.deltaPct! > strictRev.criteria.npv.deltaPct!,
+    'Higher PI target must tighten revenue drop tolerance',
+  );
+  assert.ok(
+    strictCapex.criteria.pi.deltaPct! < strictCapex.criteria.npv.deltaPct!,
+    'Higher PI target must tighten CapEx rise tolerance',
+  );
+  assert.ok(!strictCapex.bindingCriteria.includes('npv'), 'NPV=0 should not be binding under strict IRR/PI targets');
+
+  const strictRevAtIrr = calculateFeasibility(sample, {
+    revenueMultiplier: 1 + strictRev.criteria.irr.deltaPct! / 100,
+  });
+  assert.ok(
+    strictRevAtIrr.irr.value !== null &&
+      Math.abs(strictRevAtIrr.irr.value - (sample.general.discountRate + 4)) < 0.05,
+  );
+
+  const strictCapexAtPi = calculateFeasibility(sample, {
+    capexMultiplier: 1 + strictCapex.criteria.pi.deltaPct! / 100,
+  });
+  assert.ok(strictCapexAtPi.pi !== null && Math.abs(strictCapexAtPi.pi - 1.2) < 0.01);
+
+  if (baseResult.irr.value !== null) {
+    assert.ok(
+      Math.abs(strictWacc.criteria.irr.thresholdValuePct! - (baseResult.irr.value - 4)) < 0.02,
+      'WACC IRR ceiling must reflect the 4% spread above WACC',
+    );
+  }
+
+  // Edge case: zero investment & zero working capital -> PI is not_applicable, NPV & IRR still solve safely
+  const zeroInvProject: ProjectState = {
+    ...sample,
+    general: {
+      ...sample.general,
+      initialWorkingCapital: 0,
+    },
+    investments: [],
+  };
+  const zeroInvReport = computeBreakEvenAndSwitching(zeroInvProject);
+  const zeroInvRev = zeroInvReport.switchingValues.find((s) => s.key === 'revenue')!;
+  assert.equal(zeroInvRev.criteria.pi.status, 'not_applicable');
+  assert.equal(zeroInvRev.criteria.npv.status, 'found');
+
+  // Edge case: zero investment, zero working capital, and zero opex -> both PI & IRR WACC ceiling are not_applicable, NPV is always_feasible
+  const pureInflowProject: ProjectState = {
+    ...zeroInvProject,
+    opex: [],
+  };
+  const pureInflowReport = computeBreakEvenAndSwitching(pureInflowProject);
+  const pureInflowRev = pureInflowReport.switchingValues.find((s) => s.key === 'revenue')!;
+  const pureInflowWacc = pureInflowReport.switchingValues.find((s) => s.key === 'wacc')!;
+  assert.equal(pureInflowRev.criteria.pi.status, 'not_applicable');
+  assert.equal(pureInflowRev.criteria.npv.status, 'always_feasible');
+  assert.equal(pureInflowWacc.criteria.irr.status, 'not_applicable');
+});
+
+test('computeTornadoAnalysis and computeSensitivityMatrix2D produce valid sorted outputs', () => {
+  const sample = createSampleProjectState();
+  const baseResult = calculateFeasibility(sample);
+
+  const tornado = computeTornadoAnalysis(sample, 20, baseResult);
+  assert.ok(tornado.length >= 3);
+  for (let i = 1; i < tornado.length; i++) {
+    assert.ok(tornado[i - 1].spread >= tornado[i].spread, 'Tornado bars must be sorted descending by spread');
+  }
+
+  const matrixRevOpex = computeSensitivityMatrix2D(sample, 'revenue_vs_opex');
+  assert.equal(matrixRevOpex.cells.length, 5);
+  assert.equal(matrixRevOpex.cells[0].length, 5);
+  assert.equal(matrixRevOpex.cells[2][2].isBaseCase, true);
+  assert.ok(Math.abs(matrixRevOpex.cells[2][2].npv - baseResult.npv) < 1e-3);
+
+  const matrixRevWacc = computeSensitivityMatrix2D(sample, 'revenue_vs_wacc');
+  assert.equal(matrixRevWacc.cells[2][2].isBaseCase, true);
+  assert.ok(Math.abs(matrixRevWacc.cells[2][2].npv - baseResult.npv) < 1e-3);
+});
+
+import {
+  buildFallbackNarrativeMarkdown,
+  buildNarrativePdfDocument,
+  generateNarrativeMarkdownWithFallback,
+  getCachedDetailedNarrative,
+  isCompleteDetailedNarrative,
+} from './narrativePdfBuilder';
+
+test('buildFallbackNarrativeMarkdown and buildNarrativePdfDocument produce valid multi-page narrative PDFs', () => {
+  const sample = createSampleProjectState();
+  const sampleResult = calculateFeasibility(sample);
+
+  const fallbackMd = buildFallbackNarrativeMarkdown(sample, sampleResult);
+  assert.ok(fallbackMd.includes('## 1. Pendahuluan'));
+  assert.ok(fallbackMd.includes('## 4. Evaluasi Kelayakan Finansial'));
+  assert.ok(fallbackMd.includes('## 7. Risiko Utama'));
+
+  const markdownWithTable = [
+    fallbackMd,
+    '',
+    '### Ringkasan Skenario',
+    '| Skenario | NPV | Status |',
+    '| --- | --- | --- |',
+    '| Moderat | Rp 1,2 M | Layak |',
+    '| Pesimis | Rp 400 Jt | Layak |',
+  ].join('\n');
+
+  const doc = buildNarrativePdfDocument(sample, sampleResult, markdownWithTable);
+  const bytes = new Uint8Array(doc.output('arraybuffer'));
+  const header = new TextDecoder().decode(bytes.slice(0, 8));
+  assert.ok(header.startsWith('%PDF-1.'), 'Expected valid PDF header');
+  assert.ok(doc.getNumberOfPages() >= 2, 'Detailed 7-section narrative should span >= 2 pages');
+
+  // Foreign currency display (USD) + empty loss case
+  const usdEmpty: ProjectState = {
+    ...sample,
+    general: {
+      ...sample.general,
+      displayCurrency: 'USD',
+    },
+    revenues: [],
+  };
+  const usdRes = calculateFeasibility(usdEmpty);
+  const usdMd = buildFallbackNarrativeMarkdown(usdEmpty, usdRes);
+  const usdDoc = buildNarrativePdfDocument(usdEmpty, usdRes, usdMd);
+  const usdBytes = new Uint8Array(usdDoc.output('arraybuffer'));
+  assert.ok(new TextDecoder().decode(usdBytes.slice(0, 8)).startsWith('%PDF-1.'));
+});
+
+test('PDF exports (Infographic, Feasibility Report, Narrative) never truncate long sentences, titles, drivers, or risks into "..."', () => {
+  const sample = createSampleProjectState();
+  const longTitleSuffix = 'Tahap Akhir Proyek Nasional 2026';
+  const longRevSuffix = 'Komponen Akhir Pendapatan Ekspor';
+  const longAssumptionSuffix = 'Klausa Asumsi Strategis Selesai';
+  const longRisk6Title = 'Risiko Keenam Kegagalan Rantai Dingin Distribusi Antar Pulau';
+  const longRisk6Mitigation = 'Siapkan cold storage cadangan di pelabuhan utama dengan jaminan layanan penuh.';
+
+  const stressState: ProjectState = {
+    ...sample,
+    general: {
+      ...sample.general,
+      projectName: `Pengembangan Kawasan Agroindustri Kopi & Kakao Terpadu Nusantara ${longTitleSuffix}`,
+    },
+    revenues: [
+      {
+        ...sample.revenues[0],
+        name: `Ekspor Biji Kopi Specialty Grade-1 Kontrak Jangka Panjang Eropa ${longRevSuffix}`,
+        inputMode: 'unit_price',
+        unitLabel: 'kilogram bersih',
+        unitPrice: 185_000,
+        unitFrequency: 'monthly',
+        yearlyVolumes: [4200, 4600, 5000, 5400, 5800],
+      },
+      ...sample.revenues.slice(1),
+    ],
+    notes: {
+      businessAssumptions: `Asumsi kapasitas produksi awal 65% meningkat menjadi 90% pada tahun ketiga dengan kontrak offtake tetap dan pengamanan pasokan bahan baku nasional sehingga arus kas terjaga hingga ${longAssumptionSuffix}.`,
+      targetMarket:
+        'Pasar ekspor specialty coffee roaster di Jerman, Belanda, Jepang serta jaringan kafe premium domestik di seluruh kota besar Indonesia.',
+      risks: [
+        ...(sample.notes?.risks ?? []),
+        {
+          id: 'risk-4',
+          level: 'Sedang',
+          risk: 'Keterlambatan sertifikasi organik internasional untuk pasar ekspor',
+          mitigation: 'Ajukan audit pra-sertifikasi enam bulan sebelum panen perdana dimulai.',
+        },
+        {
+          id: 'risk-5',
+          level: 'Rendah',
+          risk: 'Kenaikan tarif angkutan kontainer antarkota pada musim puncak',
+          mitigation: 'Gunakan kontrak tarif logistik tahunan dengan dua operator pelayaran.',
+        },
+        {
+          id: 'risk-6',
+          level: 'Tinggi',
+          risk: longRisk6Title,
+          mitigation: longRisk6Mitigation,
+        },
+      ],
+    },
+  };
+
+  const stressResult = calculateFeasibility(stressState);
+
+  const collectPdfStreamText = (doc: ReturnType<typeof buildPdfDocument>): string => {
+    const pages = (doc as unknown as { internal: { pages: Array<string[] | undefined> } }).internal.pages;
+    return pages
+      .filter((p): p is string[] => Array.isArray(p))
+      .map((p) => p.join('\n'))
+      .join('\n');
+  };
+
+  const extractPdfRenderedText = (stream: string): string => {
+    const tokens: string[] = [];
+    const matches = stream.matchAll(/\(([^()]*)\)\s*Tj/g);
+    for (const m of matches) {
+      tokens.push(m[1].replace(/\\([()\\])/g, '$1'));
+    }
+    return tokens.join(' ').replace(/\s+/g, ' ');
+  };
+
+  // 1. Infographic PDF (strictly 2 pages max + zero "..." truncation)
+  const infoDoc = buildInfographicPdfDocument(stressState, stressResult);
+  assert.equal(infoDoc.getNumberOfPages(), 2, 'Infographic PDF must strictly be max 2 pages');
+  const infoStream = collectPdfStreamText(infoDoc);
+  const infoText = extractPdfRenderedText(infoStream);
+  assert.equal(infoStream.includes('...'), false, 'Infographic PDF must not contain "..." truncation');
+  assert.ok(infoText.includes(longTitleSuffix), 'Infographic PDF must retain full long project title');
+  assert.ok(infoText.includes(longRevSuffix), 'Infographic PDF must retain full revenue driver name');
+  assert.ok(infoText.includes(longAssumptionSuffix), 'Infographic PDF must retain full business assumptions');
+  assert.ok(infoText.includes('jaminan layanan penuh'), 'Infographic PDF must retain all 6 risks & full mitigation');
+
+  // Extreme 8-risk stress check for Infographic 2-page constraint
+  const eightRiskState: ProjectState = {
+    ...stressState,
+    notes: {
+      ...stressState.notes!,
+      risks: [
+        ...(stressState.notes?.risks ?? []),
+        {
+          id: 'risk-7',
+          level: 'Sedang',
+          risk: 'Volatilitas kurs valuta asing terhadap pendapatan ekspor bulanan',
+          mitigation: 'Lakukan lindung nilai natural dan klausul penyesuaian harga triwulanan.',
+        },
+        {
+          id: 'risk-8',
+          level: 'Rendah',
+          risk: 'Keterbatasan tenaga terampil sortasi mutu akhir di gudang daerah',
+          mitigation: 'Sertifikasi operator lokal secara berkala sebelum musim panen puncak.',
+        },
+      ],
+    },
+  };
+  const infoDoc8 = buildInfographicPdfDocument(eightRiskState, stressResult);
+  assert.equal(infoDoc8.getNumberOfPages(), 2, 'Infographic PDF with 8 risks must still stay strictly 2 pages');
+  const info8Stream = collectPdfStreamText(infoDoc8);
+  const info8Text = extractPdfRenderedText(info8Stream);
+  assert.equal(info8Stream.includes('...'), false, 'Infographic PDF (8 risks) must not contain "..."');
+  assert.ok(info8Text.includes('musim panen puncak'), 'Infographic PDF (8 risks) must retain 8th risk mitigation');
+
+  // 2. Full Feasibility Report PDF
+  const reportDoc = buildPdfDocument(stressState, stressResult);
+  assert.ok(reportDoc.getNumberOfPages() >= 5);
+  const reportStream = collectPdfStreamText(reportDoc);
+  const reportText = extractPdfRenderedText(reportStream);
+  assert.equal(reportStream.includes('...'), false, 'Report PDF must not contain "..." truncation');
+  assert.ok(reportText.includes(longTitleSuffix), 'Report PDF must retain full long project title');
+  assert.ok(reportText.includes(longRevSuffix), 'Report PDF must retain full driver name in Tornado/tables');
+  assert.ok(reportText.includes('jaminan layanan penuh'), 'Report PDF must retain full risk mitigation');
+
+  // 3. Narrative PDF
+  const narrativeMd = buildFallbackNarrativeMarkdown(stressState, stressResult);
+  const narrativeDoc = buildNarrativePdfDocument(stressState, stressResult, narrativeMd);
+  assert.ok(narrativeDoc.getNumberOfPages() >= 2);
+  const narrativeStream = collectPdfStreamText(narrativeDoc);
+  const narrativeText = extractPdfRenderedText(narrativeStream);
+  assert.equal(narrativeStream.includes('...'), false, 'Narrative PDF must not contain "..." truncation');
+  assert.ok(narrativeText.includes(longTitleSuffix), 'Narrative PDF must retain full long project title');
+});
+
+test('isCompleteDetailedNarrative and generateNarrativeMarkdownWithFallback reject mid-stream SSE errors or truncated outputs', async () => {
+  const sample = createSampleProjectState();
+  const sampleResult = calculateFeasibility(sample);
+  const fullFallback = buildFallbackNarrativeMarkdown(sample, sampleResult);
+
+  assert.equal(isCompleteDetailedNarrative(fullFallback), true);
+  assert.equal(
+    isCompleteDetailedNarrative(
+      '## 1. Pendahuluan, Profil Proyek & Asumsi Dasar\n' +
+        'Proyek dirancang menggunakan tingkat diskonto 12,00% dan tarif pajak 22,00% dengan fasilitas kompensasi rugi fisk',
+    ),
+    false,
+  );
+
+  const originalFetch = globalThis.fetch;
+  try {
+    // Case A: SSE stream emits partial text (>300 chars) then mid-stream error event
+    const sseChunks = [
+      `data: ${JSON.stringify({
+        delta:
+          '## 1. Pendahuluan, Profil Proyek & Asumsi Dasar\n' +
+          'Proyek dirancang untuk menangkap peluang pasar nasional selama 5 tahun operasional. ' +
+          'Dalam pemodelan finansial ini digunakan WACC 12,00% dan tarif pajak 22,00% dengan fasilitas kompensasi rugi fisk',
+      })}\n\n`,
+      `data: ${JSON.stringify({ error: 'Stream terputus di tengah.' })}\n\n`,
+    ];
+
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            const encoder = new TextEncoder();
+            for (const c of sseChunks) controller.enqueue(encoder.encode(c));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      )) as typeof fetch;
+
+    const ctxKeyA = `test-ctx-err-${Date.now()}`;
+    const resA = await generateNarrativeMarkdownWithFallback(
+      sample,
+      sampleResult,
+      ctxKeyA,
+      'Buatkan narasi lengkap',
+    );
+    assert.equal(resA.usedAi, false);
+    assert.ok(resA.markdown.includes('## 7. Risiko Utama'));
+    assert.equal(getCachedDetailedNarrative(ctxKeyA), null);
+
+    // Case B: Stream closes without done:true even with 600+ chars
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                `data: ${JSON.stringify({ delta: fullFallback.slice(0, 700) })}\n\n`,
+              ),
+            );
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      )) as typeof fetch;
+
+    const ctxKeyB = `test-ctx-nodone-${Date.now()}`;
+    const resB = await generateNarrativeMarkdownWithFallback(
+      sample,
+      sampleResult,
+      ctxKeyB,
+      'Buatkan narasi lengkap',
+    );
+    assert.equal(resB.usedAi, false);
+    assert.ok(isCompleteDetailedNarrative(resB.markdown));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 

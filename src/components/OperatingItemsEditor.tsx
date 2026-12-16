@@ -36,6 +36,10 @@ import { formatCurrency, formatPercent, formatRupiah } from '../utils/formatters
 import { CurrencyInput } from './CurrencyInput';
 import { IOSSwitch } from './IOSSwitch';
 import { StepVisualBanner, type BannerTheme } from './StepVisualBanner';
+import { AutoScrollText } from './AutoScrollText';
+import { MiniSparkline } from './MiniSparkline';
+import { AnimatePresence, motion } from 'motion/react';
+import { CollapsibleContent, PROMOTION_EASE } from './MotionPrimitives';
 
 interface OperatingItemsEditorProps {
   kicker: string;
@@ -253,11 +257,13 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
         theme={theme}
         metricLabel={`Total ${duration} Tahun`}
         metricValue={formatRupiah(grandTotal)}
+        metricNumericValue={grandTotal}
+        metricFormatter={formatRupiah}
         action={
           <button
             type="button"
             onClick={handleAddItem}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-[10px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] w-full sm:w-auto rounded-[12px] bg-[#007AFF] hover:bg-[#0062CC] text-white text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>{addButtonLabel}</span>
@@ -270,34 +276,34 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
       {/* Toolbar: Item count, Global Escalation trigger, Expand/Collapse All */}
       {items.length > 0 && (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div className="rounded-[16px] ios-glass-tile px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 px-0.5">
               Daftar {itemNoun} ({items.length})
             </span>
-            <div className="flex flex-wrap items-center gap-3">
-              {items.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShowGlobalEscalation((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:underline cursor-pointer"
-                  >
-                    <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Samakan Kenaikan Semua Item</span>
-                  </button>
-                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
-                    ·
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleToggleAll}
-                    className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#1C1C1E] dark:hover:text-white cursor-pointer"
-                  >
-                    {allExpanded ? 'Ringkas Semua' : 'Buka Semua'}
-                  </button>
-                </>
-              )}
-            </div>
+            {items.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowGlobalEscalation((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    showGlobalEscalation
+                      ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-xs'
+                      : 'ios-glass-control text-[#007AFF] dark:text-[#64D2FF] hover:bg-white/85 dark:hover:bg-white/[0.14]'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Samakan Kenaikan</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleAll}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{allExpanded ? 'Ringkas Semua' : 'Buka Semua'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {showGlobalEscalation && items.length > 1 && (
@@ -314,7 +320,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                     aria-label={`Mode eskalasi global untuk ${itemNoun}`}
                     value={globalMode}
                     onChange={(e) => setGlobalMode(e.target.value as EscalationMode)}
-                    className="rounded-[11px] border border-black/[0.07] dark:border-white/[0.11] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF]"
+                    className="rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF]"
                   >
                     <option value="fixed">Tetap per tahun (%)</option>
                     <option value="custom">Berbeda tiap tahun</option>
@@ -339,7 +345,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                   <button
                     type="button"
                     onClick={handleApplyGlobalEscalation}
-                    className="px-3.5 py-2 min-h-[40px] rounded-[11px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3.5 py-2 min-h-[40px] rounded-[11px] bg-[#007AFF] text-white text-xs font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Terapkan
                   </button>
@@ -365,7 +371,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
           <button
             type="button"
             onClick={handleAddItem}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[13px] bg-[#007AFF] text-white text-sm font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-all cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-[13px] bg-[#007AFF] text-white text-sm font-semibold hover:bg-[#0062CC] active:scale-[0.98] transition-[transform,background-color] duration-150 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>{addButtonLabel}</span>
@@ -373,23 +379,29 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item, itemIdx) => {
-            const effectiveSeries = escalatedPerItem[itemIdx] ?? [];
-            const effectiveRawSeries = escalatedRawPerItem[itemIdx] ?? [];
-            const itemTotalIdr = effectiveSeries.reduce((sum, v) => sum + v, 0);
-            const itemTotalRaw = effectiveRawSeries.reduce((sum, v) => sum + v, 0);
-            const itemCurrency = normalizeCurrencyCode(item.currency);
-            const isForeign = itemCurrency !== 'IDR';
-            const itemMeta = CURRENCY_META[itemCurrency];
-            const effectiveRateToIdr = resolveCurrencyRateToIdr(itemCurrency, rateSource);
-            const itemErrors = errors[item.id] ?? [];
-            const expanded = isItemExpanded(item);
+          <AnimatePresence initial={false}>
+            {items.map((item, itemIdx) => {
+              const effectiveSeries = escalatedPerItem[itemIdx] ?? [];
+              const effectiveRawSeries = escalatedRawPerItem[itemIdx] ?? [];
+              const itemTotalIdr = effectiveSeries.reduce((sum, v) => sum + v, 0);
+              const itemTotalRaw = effectiveRawSeries.reduce((sum, v) => sum + v, 0);
+              const itemCurrency = normalizeCurrencyCode(item.currency);
+              const isForeign = itemCurrency !== 'IDR';
+              const itemMeta = CURRENCY_META[itemCurrency];
+              const effectiveRateToIdr = resolveCurrencyRateToIdr(itemCurrency, rateSource);
+              const itemErrors = errors[item.id] ?? [];
+              const expanded = isItemExpanded(item);
 
-            return (
-              <div
-                key={item.id}
-                className="ios-surface overflow-hidden transition-colors"
-              >
+              return (
+                <motion.div
+                  key={item.id}
+                  layout="position"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={{ duration: 0.16, ease: PROMOTION_EASE }}
+                  className="ios-surface overflow-hidden transition-colors"
+                >
                 {/* Compact Header Bar (Always Visible) */}
                 <div className="px-4 py-3.5 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
                   <button
@@ -398,15 +410,15 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                     aria-expanded={expanded}
                     className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer group"
                   >
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-[9px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-[9px] ios-glass-control text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
                       {itemIdx + 1}
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white truncate group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF] transition-colors">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <AutoScrollText className="text-sm sm:text-base font-bold text-[#1C1C1E] dark:text-white group-hover:text-[#007AFF] dark:group-hover:text-[#64D2FF] transition-colors">
                           {item.name.trim() || `${itemNoun} #${itemIdx + 1}`}
-                        </span>
+                        </AutoScrollText>
                         {itemErrors.length > 0 && (
                           <AlertTriangle
                             className="w-4 h-4 text-[#FF3B30] dark:text-[#FF453A] shrink-0"
@@ -414,13 +426,34 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                           />
                         )}
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <AutoScrollText as="p" className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                         {getItemSummaryText(item)}
-                      </p>
+                      </AutoScrollText>
+                      {item.assumptionNote?.trim() && (
+                        <AutoScrollText
+                          as="p"
+                          className="text-[11px] sm:text-xs text-[#007AFF] dark:text-[#64D2FF] mt-0.5 font-medium"
+                        >
+                          Sumber: {item.assumptionNote.trim()}
+                        </AutoScrollText>
+                      )}
                     </div>
                   </button>
 
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    {duration >= 2 && (
+                      <div
+                        className="hidden md:flex items-center px-2 py-1 rounded-[10px] ios-glass-control"
+                        title={`Tren ${duration} tahun`}
+                      >
+                        <MiniSparkline
+                          values={effectiveSeries}
+                          width={72}
+                          height={22}
+                          color={theme === 'emerald' ? '#10B981' : theme === 'violet' ? '#8B5CF6' : '#007AFF'}
+                        />
+                      </div>
+                    )}
                     <div className="text-right">
                       <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                         Total {duration} Thn
@@ -439,35 +472,37 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleExpanded(item.id)}
-                      aria-label={expanded ? `Tutup rincian ${item.name}` : `Edit rincian ${item.name}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-[11px] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer"
-                    >
-                      <span className="hidden sm:inline">{expanded ? 'Tutup' : 'Edit'}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 transition-transform duration-150 ${
-                          expanded ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(item.id)}
+                        aria-label={expanded ? `Tutup rincian ${item.name}` : `Edit rincian ${item.name}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-[10px] ios-glass-control text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/85 dark:hover:bg-white/[0.14] active:scale-[0.96] transition-[transform,background-color] duration-150 cursor-pointer"
+                      >
+                        <span className="hidden sm:inline">{expanded ? 'Tutup' : 'Edit'}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 ios-chevron-spring ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteItem(item.id)}
-                      aria-label={`Hapus ${item.name || itemNoun}`}
-                      title={`Hapus ${item.name || itemNoun}`}
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-[11px] text-slate-400 hover:text-[#C81E1E] dark:hover:text-[#FF6961] hover:bg-[#FF3B30]/10 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteItem(item.id)}
+                        aria-label={`Hapus ${item.name || itemNoun}`}
+                        title={`Hapus ${item.name || itemNoun}`}
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] ios-glass-control text-slate-400 hover:text-[#C81E1E] dark:hover:text-[#FF6961] hover:bg-[#FF3B30]/10 active:scale-[0.94] transition-[transform,background-color,color] duration-150 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 {/* Expanded Editor Body (Flattened, No Nested Cards) */}
-                {expanded && (
+                <CollapsibleContent isOpen={expanded}>
                   <div className="px-4 pb-5 pt-4 sm:px-5 border-t border-black/[0.06] dark:border-white/[0.08] space-y-5">
                     {itemErrors.length > 0 && (
                       <div className="rounded-[12px] bg-[#FF3B30]/[0.08] border border-[#FF3B30]/25 px-3.5 py-2.5 text-xs text-[#C81E1E] dark:text-[#FF6961]">
@@ -495,7 +530,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                               updateItem(item.id, (prev) => ({ ...prev, name: e.target.value }))
                             }
                             placeholder={`Contoh: ${defaultNewName}`}
-                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#3A3A3C] px-3.5 py-2 min-h-[42px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-all"
+                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2 min-h-[42px] text-sm font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150"
                           />
                         </div>
 
@@ -516,7 +551,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                                 currency: e.target.value as CurrencyCode,
                               }))
                             }
-                            className="rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2 min-h-[42px] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors cursor-pointer"
+                            className="rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2 min-h-[42px] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-colors cursor-pointer"
                           >
                             {SUPPORTED_CURRENCIES.map((code) => (
                               <option key={code} value={code}>
@@ -531,10 +566,10 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                         type="button"
                         onClick={() => handleQuickFillFromYear1(item.id)}
                         title="Salin nilai Tahun 1 ke seluruh tahun berikutnya"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-[12px] bg-[#007AFF]/10 dark:bg-[#0A84FF]/20 text-xs font-semibold text-[#007AFF] dark:text-[#64D2FF] hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30 active:scale-[0.98] transition-[transform,background-color] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <CopyCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Samakan Nilai dari Tahun 1</span>
+                        <span>Samakan dari Thn 1</span>
                       </button>
                     </div>
 
@@ -544,6 +579,30 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                       </p>
                     )}
 
+                    {/* Assumption Source Note */}
+                    <div>
+                      <label
+                        htmlFor={`item-assumption-${item.id}`}
+                        className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                      >
+                        Catatan Sumber Asumsi (Opsional)
+                      </label>
+                      <input
+                        id={`item-assumption-${item.id}`}
+                        type="text"
+                        maxLength={240}
+                        value={item.assumptionNote ?? ''}
+                        onChange={(e) =>
+                          updateItem(item.id, (prev) => ({
+                            ...prev,
+                            assumptionNote: e.target.value,
+                          }))
+                        }
+                        placeholder="Misal: Kontrak B2B 18 kafe, survei harga pasar Q1, atau utilisasi awal 65%"
+                        className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2 min-h-[40px] text-xs sm:text-sm text-[#1C1C1E] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF] focus:ring-[3px] focus:ring-[#007AFF]/20 transition-[background-color,border-color,box-shadow] duration-150"
+                      />
+                    </div>
+
                     {/* Row 2: Input Mode & Escalation Controls */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4 border-t border-black/[0.05] dark:border-white/[0.06]">
                       {/* Input Method */}
@@ -551,7 +610,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                         <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                           Cara Mengisi Nilai
                         </span>
-                        <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                        <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                           {(
                             [
                               { id: 'direct', label: `Nominal Langsung (${itemMeta.symbol})` },
@@ -609,9 +668,9 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                                     };
                                   })
                                 }
-                                className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-[9px] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                                className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-[9px] transition-[background-color,color] duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                                   active
-                                    ? 'bg-white dark:bg-[#3A3A3C] text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                                    ? 'bg-white/75 dark:bg-white/[0.18] backdrop-blur-md text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
@@ -628,7 +687,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                           Kenaikan Tahunan (Inflasi / Pertumbuhan)
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="inline-flex items-center gap-1 p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-[12px]">
+                          <div className="inline-flex items-center gap-1 p-1 ios-glass-nav rounded-[12px]">
                             {(
                               [
                                 { id: 'fixed', label: 'Tetap / thn' },
@@ -645,9 +704,9 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                                     escalationMode: mode.id,
                                   }))
                                 }
-                                className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-[9px] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                                className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-[9px] transition-[background-color,color] duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                                   item.escalationMode === mode.id
-                                    ? 'bg-white dark:bg-[#3A3A3C] text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                                    ? 'bg-white/75 dark:bg-white/[0.18] backdrop-blur-md text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
@@ -737,7 +796,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                               }))
                             }
                             placeholder={unitPlaceholder}
-                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3.5 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                           />
                         </div>
 
@@ -772,7 +831,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                                 };
                               });
                             }}
-                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                            className="w-full rounded-[12px] border border-black/[0.08] dark:border-white/[0.12] ios-glass-input px-3 py-2.5 min-h-[44px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#007AFF]"
                           >
                             <option value="yearly">Per Tahun (×1)</option>
                             <option value="monthly">Per Bulan (×12)</option>
@@ -814,7 +873,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                         <table className="w-full border-collapse text-xs sm:text-sm">
                           <thead>
                             <tr className="border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
-                              <th className="py-2 pr-3 text-left font-medium whitespace-nowrap min-w-[145px]">
+                              <th className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2 pr-3 text-left font-medium whitespace-nowrap min-w-[145px] border-r border-black/[0.06] dark:border-white/[0.08]">
                                 Komponen
                               </th>
                               {Array.from({ length: duration }, (_, i) => (
@@ -827,11 +886,11 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                          <tbody className="divide-y divide-slate-100/70 dark:divide-white/[0.06]">
                             {item.inputMode === 'unit_price' ? (
                               <>
                                 <tr>
-                                  <td className="py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.08]">
                                     Volume ({item.unitLabel?.trim() || 'unit'}/{getFrequencyShortLabel(item.unitFrequency)})
                                   </td>
                                   {Array.from({ length: duration }, (_, idx) => {
@@ -877,13 +936,13 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                                   })}
                                 </tr>
                                 <tr>
-                                  <td className="py-2.5 pr-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                  <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 pr-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.08]">
                                     Nilai Dasar (Vol × Harga)
                                   </td>
                                   {Array.from({ length: duration }, (_, idx) => (
                                     <td
                                       key={idx}
-                                      className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                                      className="py-2.5 px-3 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap"
                                     >
                                       {formatCurrency(item.yearlyValues[idx] ?? 0, itemCurrency)}
                                     </td>
@@ -892,7 +951,7 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                               </>
                             ) : (
                               <tr>
-                                <td className="py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.08]">
                                   {`Nilai Dasar (${itemMeta.symbol})`}
                                 </td>
                                 {Array.from({ length: duration }, (_, idx) => {
@@ -934,13 +993,13 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
 
                             {item.escalationMode === 'custom' && (
                               <tr>
-                                <td className="py-2.5 pr-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                <td className="sticky left-0 z-10 bg-white/80 dark:bg-[#161B28]/82 backdrop-blur-md py-2.5 pr-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.08]">
                                   Kenaikan (%)
                                 </td>
                                 {Array.from({ length: duration }, (_, idx) => (
                                   <td key={idx} className="py-2 px-1.5">
                                     {idx === 0 ? (
-                                      <div className="text-right pr-3 py-2 text-slate-400 dark:text-slate-500 font-mono tabular-nums">
+                                      <div className="text-right pr-3 py-2 text-slate-400 dark:text-slate-500 tabular-nums">
                                         Dasar (0%)
                                       </div>
                                     ) : (
@@ -970,14 +1029,14 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                               </tr>
                             )}
 
-                            <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E]/60">
-                              <td className="py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                            <tr className="bg-black/[0.03] dark:bg-white/[0.05]">
+                              <td className="sticky left-0 z-10 bg-white/85 dark:bg-[#1B2233]/88 backdrop-blur-md py-2.5 pr-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap border-r border-black/[0.06] dark:border-white/[0.08]">
                                 {isForeign ? 'Efektif (Setara Rp)' : 'Nilai Efektif Akhir'}
                               </td>
                               {effectiveSeries.map((effIdr, idx) => (
                                 <td
                                   key={idx}
-                                  className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap"
+                                  className="py-2.5 px-3 text-right tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap"
                                 >
                                   {isForeign ? (
                                     <div>
@@ -1002,60 +1061,71 @@ export const OperatingItemsEditor: React.FC<OperatingItemsEditorProps> = ({
                       </div>
                     </div>
                   </div>
-                )}
-              </div>
+                </CollapsibleContent>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
 
           {/* Total Summary Footer Row */}
           <div className="ios-surface p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <span className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
-                  Total {itemNoun} Efektif per Tahun
-                </span>
-                {additionalYearlyCosts && additionalCostLabel && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Termasuk {additionalCostLabel}:{' '}
-                    <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-200">
-                      {formatRupiah(additionalTotal)}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <span className="text-sm font-semibold text-[#1C1C1E] dark:text-white">
+                      Total {itemNoun} Efektif per Tahun
                     </span>
-                  </p>
-                )}
+                    {additionalYearlyCosts && additionalCostLabel && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Termasuk {additionalCostLabel}:{' '}
+                        <span className="tabular-nums font-medium text-slate-700 dark:text-slate-200">
+                          {formatRupiah(additionalTotal)}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {duration >= 2 && (
+                      <MiniSparkline
+                        values={yearlyTotals}
+                        width={76}
+                        height={22}
+                        color="#15803D"
+                      />
+                    )}
+                    <span className="text-sm font-bold font-kpi text-[#15803D] dark:text-[#30D158]">
+                      Total {duration} Tahun: {formatRupiah(grandTotal)}
+                    </span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
+                        {yearlyTotals.map((_, idx) => (
+                          <th
+                            key={idx}
+                            className="py-1.5 px-2 text-right font-medium whitespace-nowrap"
+                          >
+                            Thn {idx + 1}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        {yearlyTotals.map((tot, idx) => (
+                          <td
+                            key={idx}
+                            className="py-2 px-2 text-right tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap"
+                          >
+                            {formatRupiah(tot)}
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-              <span className="text-sm font-bold font-mono tabular-nums text-[#15803D] dark:text-[#30D158]">
-                Total {duration} Tahun: {formatRupiah(grandTotal)}
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
-                    {yearlyTotals.map((_, idx) => (
-                      <th
-                        key={idx}
-                        className="py-1.5 px-2 text-right font-medium whitespace-nowrap"
-                      >
-                        Thn {idx + 1}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    {yearlyTotals.map((tot, idx) => (
-                      <td
-                        key={idx}
-                        className="py-2 px-2 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white whitespace-nowrap"
-                      >
-                        {formatRupiah(tot)}
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
     </div>

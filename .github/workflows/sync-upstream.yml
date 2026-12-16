@@ -1,0 +1,58 @@
+name: Sync Upstream Repository
+
+on:
+  schedule:
+    # Check upstream updates twice daily (00:00 and 12:00 UTC)
+    - cron: '0 0,12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/rizkyanputraa/Feasibility-Study-Calculator.git
+          git fetch upstream main
+
+      - name: Check for updates
+        id: check
+        run: |
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          echo "behind=$BEHIND" >> "$GITHUB_OUTPUT"
+          echo "Upstream commits ahead of main: $BEHIND"
+
+      - name: Merge upstream into main (or open PR on conflict)
+        if: steps.check.outputs.behind != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git merge upstream/main --no-edit -m "chore: sync updates from upstream/main"; then
+            git push origin main
+          else
+            git merge --abort
+            SYNC_BRANCH="sync/upstream-$(date +%Y%m%d-%H%M)"
+            git checkout -b "$SYNC_BRANCH"
+            git merge -X theirs upstream/main --no-edit -m "chore: sync updates from upstream/main (prefer upstream on conflicts)"
+            git push -u origin "$SYNC_BRANCH"
+            gh pr create \
+              --base main \
+              --head "$SYNC_BRANCH" \
+              --title "Sync upstream updates ($(date +%Y-%m-%d))" \
+              --body "Automated sync from \`rizkyanputraa/Feasibility-Study-Calculator\` hit a conflict with local Vercel/custom changes and resolved conflicts using \`-X theirs\`. Please review before merging."
+          fi

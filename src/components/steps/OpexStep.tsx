@@ -6,6 +6,8 @@ import { CurrencyInput } from '../CurrencyInput';
 import { InfoTooltip } from '../InfoTooltip';
 import { IOSSwitch } from '../IOSSwitch';
 import { OperatingItemsEditor } from '../OperatingItemsEditor';
+import { AutoScrollText } from '../AutoScrollText';
+import { CollapsibleContent } from '../MotionPrimitives';
 
 interface OpexStepProps {
   opex: OperatingLineItem[];
@@ -61,9 +63,9 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                 description="Bagi hasil, royalti, atau komisi mitra yang dihitung otomatis sebesar persentase tertentu dari total pendapatan kotor setiap tahun."
               />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <AutoScrollText as="p" className="text-xs text-slate-500 dark:text-slate-400">
               Aktifkan jika ada komisi atau bagi hasil yang dihitung otomatis dari omzet kotor.
-            </p>
+            </AutoScrollText>
           </div>
         </div>
 
@@ -77,7 +79,7 @@ export const OpexStep: React.FC<OpexStepProps> = ({
         </div>
       </div>
 
-      {enableRevenueSharing && (
+      <CollapsibleContent isOpen={enableRevenueSharing}>
         <div className="pt-3.5 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="w-full md:max-w-xs">
@@ -128,11 +130,11 @@ export const OpexStep: React.FC<OpexStepProps> = ({
             </div>
           </div>
 
-          {showTablePreview && (
+          <CollapsibleContent isOpen={showTablePreview}>
             <div className="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
               <table className="w-full border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-[#F9F9FB] dark:bg-[#2C2C2E] border-b border-slate-200 dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
+                  <tr className="bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.1] text-slate-500 dark:text-slate-400">
                     <th className="py-2 px-3 text-left font-medium whitespace-nowrap">
                       Komponen
                     </th>
@@ -143,7 +145,7 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100/70 dark:divide-white/[0.06]">
                   <tr>
                     <td className="py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       Pendapatan Kotor
@@ -151,20 +153,20 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                     {grossRevenueYearly.map((rev, idx) => (
                       <td
                         key={idx}
-                        className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap"
+                        className="py-2 px-3 text-right tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap"
                       >
                         {formatRupiah(rev)}
                       </td>
                     ))}
                   </tr>
-                  <tr className="bg-[#F5F3FF]/60 dark:bg-[#2B1F3D]/50 font-semibold">
+                  <tr className="bg-[#AF52DE]/[0.08] dark:bg-[#AF52DE]/[0.14] font-semibold">
                     <td className="py-2 px-3 text-slate-900 dark:text-white whitespace-nowrap">
                       Bagi Hasil ({formatPercent(revenueSharingRate, 1)})
                     </td>
                     {revenueSharingYearly.map((rs, idx) => (
                       <td
                         key={idx}
-                        className="py-2 px-3 text-right font-mono tabular-nums text-[#7E22CE] dark:text-[#D8B4FE] whitespace-nowrap"
+                        className="py-2 px-3 text-right tabular-nums text-[#7E22CE] dark:text-[#D8B4FE] whitespace-nowrap"
                       >
                         {formatRupiah(rs)}
                       </td>
@@ -173,9 +175,9 @@ export const OpexStep: React.FC<OpexStepProps> = ({
                 </tbody>
               </table>
             </div>
-          )}
+          </CollapsibleContent>
         </div>
-      )}
+      </CollapsibleContent>
     </div>
   );
 

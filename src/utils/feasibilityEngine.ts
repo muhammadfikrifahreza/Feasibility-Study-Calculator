@@ -378,16 +378,30 @@ export function computePaybackPeriod(
   };
 }
 
+export interface FeasibilityCalculationOptions {
+  revenueMultiplier?: number;
+  opexMultiplier?: number;
+  capexMultiplier?: number;
+  discountRateOverridePct?: number;
+  itemRevenueMultipliers?: Record<string, number>;
+  itemOpexMultipliers?: Record<string, number>;
+  itemInvestmentMultipliers?: Record<string, number>;
+}
+
 /**
  * Full Feasibility Study Calculation Engine.
  */
 export function calculateFeasibility(
   state: ProjectState,
-  options?: { revenueMultiplier?: number; opexMultiplier?: number },
+  options?: FeasibilityCalculationOptions,
 ): FeasibilityResult {
   const duration = Math.max(1, Math.min(30, Math.round(state.general.duration || 1)));
   const baseYear = Math.round(state.general.baseYear || new Date().getFullYear());
-  const discountRatePct = Number.isFinite(state.general.discountRate) ? state.general.discountRate : 0;
+  const rawDiscountRate =
+    options?.discountRateOverridePct !== undefined
+      ? options.discountRateOverridePct
+      : state.general.discountRate;
+  const discountRatePct = Number.isFinite(rawDiscountRate) ? rawDiscountRate : 0;
   const discountRate = discountRatePct / 100;
   const taxRatePct = Math.max(0, Number.isFinite(state.general.taxRate) ? state.general.taxRate : 0);
   const taxRate = taxRatePct / 100;
@@ -411,38 +425,46 @@ export function calculateFeasibility(
 
   const revenueMultiplier = options?.revenueMultiplier ?? 1;
   const opexMultiplier = options?.opexMultiplier ?? 1;
+  const capexMultiplier = options?.capexMultiplier ?? 1;
 
   // Precompute escalated series for revenues and opex (Years 1..duration, converted to IDR)
-  const revenueSchedules = state.revenues.map((item) => ({
-    id: item.id,
-    name: item.name || 'Sumber Pendapatan',
-    values: computeEscalatedSeries(
-      item,
-      duration,
-      revenueMultiplier,
-      getCurrencyMultiplier(item.currency, state.general),
-    ),
-  }));
+  const revenueSchedules = state.revenues.map((item) => {
+    const itemMult = options?.itemRevenueMultipliers?.[item.id] ?? 1;
+    return {
+      id: item.id,
+      name: item.name || 'Sumber Pendapatan',
+      values: computeEscalatedSeries(
+        item,
+        duration,
+        revenueMultiplier * itemMult,
+        getCurrencyMultiplier(item.currency, state.general),
+      ),
+    };
+  });
 
-  const opexSchedules = state.opex.map((item) => ({
-    id: item.id,
-    name: item.name || 'Biaya Operasional',
-    values: computeEscalatedSeries(
-      item,
-      duration,
-      opexMultiplier,
-      getCurrencyMultiplier(item.currency, state.general),
-    ),
-  }));
+  const opexSchedules = state.opex.map((item) => {
+    const itemMult = options?.itemOpexMultipliers?.[item.id] ?? 1;
+    return {
+      id: item.id,
+      name: item.name || 'Biaya Operasional',
+      values: computeEscalatedSeries(
+        item,
+        duration,
+        opexMultiplier * itemMult,
+        getCurrencyMultiplier(item.currency, state.general),
+      ),
+    };
+  });
 
   // Precompute investments & depreciation (Years 0..duration, converted to IDR)
-  const investmentSchedules = state.investments.map((item) =>
-    computeItemDepreciation(
+  const investmentSchedules = state.investments.map((item) => {
+    const itemMult = options?.itemInvestmentMultipliers?.[item.id] ?? 1;
+    return computeItemDepreciation(
       item,
       duration,
-      getCurrencyMultiplier(item.currency, state.general),
-    ),
-  );
+      getCurrencyMultiplier(item.currency, state.general) * capexMultiplier * itemMult,
+    );
+  });
 
   const totalSalvageAtEnd = investmentSchedules.reduce((sum, s) => sum + s.totalSalvageAtEnd, 0);
 
